@@ -1,0 +1,13 @@
+:root {
+  --bg: #ffffff;
+  --fg: #0f172a;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+h1 { margin: 0 0 0.5rem 0 }
