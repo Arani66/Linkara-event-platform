@@ -1,3 +1,20 @@
+# Frontend (Vite + React)
+
+Setup
+
+```bash
+cd frontend
+npm install
+```
+
+Run
+
+```bash
+npm run dev
+```
+
+Notes
+- During development the frontend proxies `/api` requests to `http://localhost:5000` (see `vite.config.js`).
 # SDGP Frontend (Vite + React)
 
 This folder contains a minimal Vite + React scaffold to get the frontend running.

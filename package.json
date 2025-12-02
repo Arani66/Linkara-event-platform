@@ -1,0 +1,13 @@
+{
+  "name": "sdgp-monorepo",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "dev": "concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev -- --host"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  }
+}
