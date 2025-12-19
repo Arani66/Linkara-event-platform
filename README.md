@@ -2,50 +2,68 @@
 
 This repository contains a minimal PERN (Postgres, Express, React, Node) authentication example with signup and signin pages.
 
-Structure
-- `backend/` — Node + Express API (routes under `/api/auth`)
-- `frontend/` — Vite + React app with simple Sign In / Sign Up pages
+## Structure
+- `backend/` — Node + Express + TypeScript API (routes under `/api/auth`)
+- `frontend/` — Vite + React + TypeScript app with Sign In / Sign Up pages
 - `database/init.sql` — SQL to create the `users` table
 
-# SDGP — Quick Start
+## Port Configuration
+- Frontend: http://localhost:5000
+- Backend API: http://localhost:5001
+- Database: localhost:5002
 
-Run these three commands in separate terminals to start the services for development:
+## Quick Start
 
-
-1) Database
+### 1. Start the Database
 ```bash
-# Start Postgres container (runs in background)
-docker run --rm --name sdgp-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=sdgp -p 5432:5432 -d postgres:15
+# Start Postgres container (runs in background on port 5002)
+docker run --rm --name sdgp-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=sdgp -p 5002:5432 -d postgres:15
 
-# Copy schema and apply it (wait for container to be ready)
+# Apply schema
 docker cp database/init.sql sdgp-postgres:/init.sql
-docker exec -i sdgp-postgres bash -lc "until pg_isready -U postgres -d sdgp; do sleep 1; done; psql -U postgres -d sdgp -f /init.sql"
+docker exec -i sdgp-postgres bash -c "until pg_isready -U postgres -d sdgp; do sleep 1; done; psql -U postgres -d sdgp -f /init.sql"
 ```
-2) Backend
 
+### 2. Install Dependencies
 ```bash
-cd /workspaces/SDGP/backend
+# Install all dependencies (backend + frontend)
+npm run install:all
+```
 
-# install dependencies (first time only)
-npm install
-
-# copy env example and edit if you want secrets, or leave as the defaults for local dev
-cp .env.example .env
-# optionally edit .env to set JWT_SECRET or DATABASE_URL
-
-# run backend in dev mode (nodemon)
+### 3. Start Development Servers
+```bash
+# Start both backend and frontend together
 npm run dev
 ```
 
-3) Frontend
+This will start:
+- Backend on port 5001
+- Frontend on port 5000 (with API proxy to backend)
 
+### Alternative: Run Separately
+
+**Backend:**
 ```bash
-cd /workspaces/SDGP/frontend
-
-# install deps (first time only)
-npm install
-
-# start Vite and bind to host so remote/browser can access
-npm run dev -- --host
+cd backend
+npm run dev
 ```
+
+**Frontend:**
+```bash
+cd frontend
+npm run dev
+```
+
+## Environment Variables
+
+The backend uses a `.env` file. Copy from the example:
+```bash
+cd backend
+cp .env.example .env
+```
+
+Default values (suitable for local development):
+- `PORT=5001`
+- `DATABASE_URL=postgresql://postgres:postgres@localhost:5002/sdgp`
+- `JWT_SECRET=replace_with_secure_secret`
 
