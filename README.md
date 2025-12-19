@@ -22,6 +22,13 @@ docker run --rm --name sdgp-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_D
 # Apply schema
 docker cp database/init.sql sdgp-postgres:/init.sql
 docker exec -i sdgp-postgres bash -c "until pg_isready -U postgres -d sdgp; do sleep 1; done; psql -U postgres -d sdgp -f /init.sql"
+<<<<<<< HEAD
+=======
+```
+```bash
+#To stop the database container: 
+docker stop sdgp-postgres
+>>>>>>> 142d22ce1aef87a7f969e56f1d0f152dfae2826d
 ```
 
 ### 2. Install Dependencies
