@@ -14,12 +14,16 @@ Run these three commands in separate terminals to start the services for develop
 
 1) Database
 ```bash
-# Start Postgres container (runs in background)
-docker run --rm --name sdgp-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=sdgp -p 5432:5432 -d postgres:15
+# Start Postgres container (runs in background on port 5002)
+docker run --rm --name sdgp-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=sdgp -p 5002:5432 -d postgres:15
 
-# Copy schema and apply it (wait for container to be ready)
+# Apply schema
 docker cp database/init.sql sdgp-postgres:/init.sql
-docker exec -i sdgp-postgres bash -lc "until pg_isready -U postgres -d sdgp; do sleep 1; done; psql -U postgres -d sdgp -f /init.sql"
+docker exec -i sdgp-postgres bash -c "until pg_isready -U postgres -d sdgp; do sleep 1; done; psql -U postgres -d sdgp -f /init.sql"
+```
+```bash
+#To stop the database container: 
+docker stop sdgp-postgres
 ```
 2) Backend
 
