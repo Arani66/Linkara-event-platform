@@ -1,6 +1,21 @@
 import React, { useState } from 'react'
 import InterestCard from '../components/InterestCard'
 
+type Role = 'user' | 'sponsor' | 'community_admin'
+type User = { id: number; email: string }
+type AuthResponse = { user: User; token: string; error?: string }
+
+type Psychographic = Record<string, string>
+
+type FormState = {
+  first_name: string
+  email: string
+  password: string
+  company_name: string
+  club_name: string
+  proof_of_community: string
+}
+
 const PSYCHO_QUESTIONS = [
   {
     id: 'weekend',
@@ -32,27 +47,34 @@ const PSYCHO_QUESTIONS = [
 ]
 
 const INTEREST_CATEGORIES = [
-  { id: 'technology', label: 'Technology', img: '' },
-  { id: 'music', label: 'Music', img: '' },
-  { id: 'environment', label: 'Environment', img: '' },
-  { id: 'business', label: 'Business', img: '' },
-  { id: 'art', label: 'Art', img: '' },
-  { id: 'sports', label: 'Sports', img: '' }
+  { id: 'technology', label: 'Technology' },
+  { id: 'music', label: 'Music' },
+  { id: 'environment', label: 'Environment' },
+  { id: 'business', label: 'Business' },
+  { id: 'art', label: 'Art' },
+  { id: 'sports', label: 'Sports' }
 ]
 
-export default function SignUpFlow({ onBack, onCreated }) {
-  const [step, setStep] = useState(1)
-  const [role, setRole] = useState(null)
-  const [form, setForm] = useState({ first_name: '', email: '', password: '', company_name: '', club_name: '', proof_of_community: '' })
-  const [psychographic, setPsychographic] = useState({})
-  const [interests, setInterests] = useState([])
-  const [error, setError] = useState(null)
+interface SignUpFlowProps {
+  onBack: () => void
+  onCreated?: (user: User) => void
+}
+
+export default function SignUpFlow({ onBack, onCreated }: SignUpFlowProps) {
+  const [step, setStep] = useState<number>(1)
+  const [role, setRole] = useState<Role | null>(null)
+  const [form, setForm] = useState<FormState>({ first_name: '', email: '', password: '', company_name: '', club_name: '', proof_of_community: '' })
+  const [psychographic, setPsychographic] = useState<Psychographic>({})
+  const [interests, setInterests] = useState<string[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  function updateField(k, v) { setForm(prev => ({ ...prev, [k]: v })) }
+  function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm(prev => ({ ...prev, [key]: value }))
+  }
 
-  function toggleInterest(id) {
-    setInterests(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  function toggleInterest(id: string) {
+    setInterests(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
   }
 
   async function submitAll() {
@@ -75,13 +97,15 @@ export default function SignUpFlow({ onBack, onCreated }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       })
-      const data = await res.json()
+      const data = (await res.json()) as AuthResponse
       if (!res.ok) throw new Error(data.error || 'Signup failed')
       localStorage.setItem('token', data.token)
-      onCreated && onCreated(data.user)
+      onCreated?.(data.user)
     } catch (err) {
-      setError(err.message)
-    } finally { setLoading(false) }
+      setError(err instanceof Error ? err.message : 'Signup failed')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -132,7 +156,14 @@ export default function SignUpFlow({ onBack, onCreated }) {
                 <div style={{ fontWeight: 600 }}>{q.q}</div>
                 <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                   {q.options.map(o => (
-                    <button key={o.id} type="button" className={`btn ${psychographic[q.id] === o.id ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setPsychographic(prev => ({ ...prev, [q.id]: o.id }))}>{o.label}</button>
+                    <button
+                      key={o.id}
+                      type="button"
+                      className={`btn ${psychographic[q.id] === o.id ? 'btn-primary' : 'btn-ghost'}`}
+                      onClick={() => setPsychographic(prev => ({ ...prev, [q.id]: o.id }))}
+                    >
+                      {o.label}
+                    </button>
                   ))}
                 </div>
               </div>

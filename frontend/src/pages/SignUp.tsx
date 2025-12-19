@@ -1,12 +1,19 @@
 import React, { useState } from 'react'
 
-export default function SignUp({ onSuccess }) {
+type User = { id: number; email: string }
+type AuthResponse = { user: User; token: string; error?: string }
+
+interface SignUpProps {
+  onSuccess?: (user: User) => void
+}
+
+export default function SignUp({ onSuccess }: SignUpProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState(null)
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function submit(e) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
     setLoading(true)
@@ -16,12 +23,12 @@ export default function SignUp({ onSuccess }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       })
-      const data = await res.json()
+      const data = (await res.json()) as AuthResponse
       if (!res.ok) throw new Error(data.error || 'Signup failed')
       localStorage.setItem('token', data.token)
-      onSuccess && onSuccess(data.user)
+      onSuccess?.(data.user)
     } catch (err) {
-      setError(err.message)
+      setError(err instanceof Error ? err.message : 'Signup failed')
     } finally {
       setLoading(false)
     }
@@ -39,7 +46,6 @@ export default function SignUp({ onSuccess }) {
           <label>Email</label>
           <input value={email} onChange={e => setEmail(e.target.value)} type="email" required />
         </div>
-
         <div className="form-row">
           <label>Password</label>
           <input value={password} onChange={e => setPassword(e.target.value)} type="password" required />

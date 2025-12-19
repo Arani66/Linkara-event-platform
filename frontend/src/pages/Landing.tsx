@@ -1,6 +1,11 @@
 import React from 'react'
 
-export default function Landing({ onLogin, onSignup }) {
+interface LandingProps {
+  onLogin: () => void
+  onSignup: () => void
+}
+
+export default function Landing({ onLogin, onSignup }: LandingProps) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '70vh' }}>
       <div className="landing-hero">
