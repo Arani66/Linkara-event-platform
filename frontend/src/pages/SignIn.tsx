@@ -1,12 +1,20 @@
 import React, { useState } from 'react'
 
-export default function SignIn({ onSuccess }) {
+type User = { id: number; email: string }
+
+type AuthResponse = { user: User; token: string; error?: string }
+
+interface SignInProps {
+  onSuccess?: (user: User) => void
+}
+
+export default function SignIn({ onSuccess }: SignInProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState(null)
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function submit(e) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
     setLoading(true)
@@ -16,12 +24,12 @@ export default function SignIn({ onSuccess }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       })
-      const data = await res.json()
+      const data = (await res.json()) as AuthResponse
       if (!res.ok) throw new Error(data.error || 'Signin failed')
       localStorage.setItem('token', data.token)
-      onSuccess && onSuccess(data.user)
+      onSuccess?.(data.user)
     } catch (err) {
-      setError(err.message)
+      setError(err instanceof Error ? err.message : 'Signin failed')
     } finally {
       setLoading(false)
     }

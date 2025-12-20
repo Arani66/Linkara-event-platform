@@ -4,11 +4,14 @@ import SignUp from './pages/SignUp'
 import Landing from './pages/Landing'
 import SignUpFlow from './pages/SignUpFlow'
 
-export default function App() {
-  const [view, setView] = useState('landing') // 'landing' | 'signin' | 'signup' | 'signupflow' | 'home'
-  const [user, setUser] = useState(null)
+type View = 'landing' | 'signin' | 'signup' | 'signupflow' | 'home'
+type User = { id: number; email: string }
 
-  function onSuccess(u) {
+export default function App() {
+  const [view, setView] = useState<View>('landing')
+  const [user, setUser] = useState<User | null>(null)
+
+  function onSuccess(u: User) {
     setUser(u)
     setView('home')
   }
