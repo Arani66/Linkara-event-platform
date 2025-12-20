@@ -198,17 +198,7 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
         </CalendarGrid>
       </Box>
 
-      <Box sx={{ padding: 2, borderTop: 1, borderColor: 'divider' }}>
-        <Typography variant="caption" color="text.secondary">
-          • Click on a date to view or add events
-        </Typography>
-        <Typography variant="caption" color="text.secondary" display="block">
-          • Dots indicate days with events
-        </Typography>
-        <Typography variant="caption" color="text.secondary" display="block">
-          • Google Calendar integration ready for backend implementation
-        </Typography>
-      </Box>
+      
     </Paper>
   );
 };
