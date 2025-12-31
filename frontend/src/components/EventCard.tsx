@@ -44,7 +44,7 @@ export default function EventCard({
   location = 'Spencer Building',
   eventDate = 'Feb 12',
   eventTime = '1:30pm',
-  imageUrl,
+  imageUrl = 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=500&h=300&fit=crop',
   clubName = 'IT Rotaract Club',
   onDelete,
   onEdit,
@@ -113,49 +113,15 @@ export default function EventCard({
           boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
         }
       }}>
-      {/* Image with favorite heart overlay */}
+      {/* Image with overlays */}
       <Box sx={{ position: 'relative' }}>
         <CardMedia
           component="img"
           height="200"
-          image={imageUrl || 'https://via.placeholder.com/345x200?text=Event+Image'}
+          image={imageUrl}
           alt={title}
           sx={{ objectFit: 'cover' }}
         />
-        
-        {/* Heart icon overlay */}
-        <Box
-          sx={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            backgroundColor: 'white',
-            borderRadius: '50%',
-            width: 60,
-            height: 60,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-          }}
-        >
-          <IconButton
-            onClick={handleFavoriteClick}
-            sx={{
-              color: isFavorite ? '#ff4444' : '#ddd',
-              '&:hover': {
-                backgroundColor: 'transparent',
-              },
-            }}
-          >
-            {isFavorite ? (
-              <FavoriteIcon sx={{ fontSize: 32 }} />
-            ) : (
-              <FavoriteBorderIcon sx={{ fontSize: 32 }} />
-            )}
-          </IconButton>
-        </Box>
 
         {/* Category badge */}
         <Box
@@ -170,6 +136,7 @@ export default function EventCard({
             fontSize: '12px',
             fontWeight: 500,
             textTransform: 'lowercase',
+            zIndex: 2,
           }}
         >
           {category}
@@ -189,10 +156,9 @@ export default function EventCard({
               handleMenuClick(e);
             }}
             sx={{
-              backgroundColor: 'white',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+              color: 'white',
               '&:hover': {
-                backgroundColor: 'white',
+                backgroundColor: 'rgba(255, 255, 255, 0.2)',
               },
             }}
           >
@@ -237,7 +203,8 @@ export default function EventCard({
       </Menu>
 
       {/* Card content */}
-      <CardContent sx={{ pt: 4 }}>
+      <CardContent sx={{ pt: 3, pb: 2 }}>  
+        {/* Title */}
         <Typography 
           variant="h6" 
           component="div" 
@@ -245,12 +212,13 @@ export default function EventCard({
             fontWeight: 600,
             mb: 0.5,
             fontSize: '18px',
-            color: '#04445F'
+            color: '#04445F',
+            lineHeight: 1.3
           }}
         >
           {title}
         </Typography>
-        
+              
         {/* Club name */}
         <Typography 
           variant="body2" 
