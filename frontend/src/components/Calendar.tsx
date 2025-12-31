@@ -1,69 +1,17 @@
 import * as React from 'react';
-import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-
-const CalendarHeader = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  padding: theme.spacing(2),
-  borderBottom: `1px solid ${theme.palette.divider}`,
-}));
-
-const DayCell = styled(Paper)<{ isToday?: boolean; hasEvent?: boolean }>(({ theme, isToday, hasEvent }) => ({
-  minHeight: '80px',
-  padding: theme.spacing(1),
-  cursor: 'pointer',
-  position: 'relative',
-  backgroundColor: isToday ? theme.palette.primary.light : 'transparent',
-  '&:hover': {
-    backgroundColor: theme.palette.action.hover,
-  },
-  ...(hasEvent && {
-    '&::after': {
-      content: '""',
-      position: 'absolute',
-      bottom: '8px',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      width: '6px',
-      height: '6px',
-      borderRadius: '50%',
-      backgroundColor: theme.palette.primary.main,
-    },
-  }),
-}));
-
-const DayHeader = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(1),
-  textAlign: 'center',
-  fontWeight: 'bold',
-  color: theme.palette.text.secondary,
-  flex: '1 0 14.28%',
-}));
-
-const CalendarGrid = styled(Box)({
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '8px',
-});
-
-const DayCellWrapper = styled(Box)({
-  flex: '1 0 calc(14.28% - 8px)',
-  minWidth: 'calc(14.28% - 8px)',
-});
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
 interface CalendarEvent {
   id: string;
   date: Date;
   title: string;
   description?: string;
-  // Google Calendar fields (for future integration)
   googleEventId?: string;
   meetLink?: string;
 }
@@ -78,6 +26,10 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
   const [currentDate, setCurrentDate] = React.useState(new Date());
 
   const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
   
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear();
@@ -89,10 +41,6 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
     const year = date.getFullYear();
     const month = date.getMonth();
     return new Date(year, month, 1).getDay();
-  };
-
-  const formatMonthYear = (date: Date) => {
-    return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   };
 
   const isToday = (day: number) => {
@@ -116,16 +64,18 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
     });
   };
 
-  const handlePreviousMonth = () => {
-    const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+  const handleMonthChange = (event: any) => {
+    const newMonth = parseInt(event.target.value);
+    const newDate = new Date(currentDate.getFullYear(), newMonth, 1);
     setCurrentDate(newDate);
-    onMonthChange?.(newDate.getFullYear(), newDate.getMonth());
+    onMonthChange?.(newDate.getFullYear(), newMonth);
   };
 
-  const handleNextMonth = () => {
-    const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+  const handleYearChange = (event: any) => {
+    const newYear = parseInt(event.target.value);
+    const newDate = new Date(newYear, currentDate.getMonth(), 1);
     setCurrentDate(newDate);
-    onMonthChange?.(newDate.getFullYear(), newDate.getMonth());
+    onMonthChange?.(newYear, currentDate.getMonth());
   };
 
   const handleDayClick = (day: number) => {
@@ -141,64 +91,159 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
     // Empty cells for days before the month starts
     for (let i = 0; i < firstDay; i++) {
       days.push(
-        <DayCellWrapper key={`empty-${i}`}>
-          <DayCell elevation={0} />
-        </DayCellWrapper>
+        <Box key={`empty-${i}`} sx={{ width: 'calc(100% / 7)', height: 40 }} />
       );
     }
 
     // Days of the month
     for (let day = 1; day <= daysInMonth; day++) {
+      const isTodayDay = isToday(day);
       days.push(
-        <DayCellWrapper key={day}>
-          <DayCell
-            elevation={1}
-            isToday={isToday(day)}
-            hasEvent={hasEventOnDay(day)}
-            onClick={() => handleDayClick(day)}
-          >
-            <Typography variant="body2" sx={{ fontWeight: isToday(day) ? 'bold' : 'normal' }}>
+        <Box
+          key={day}
+          onClick={() => handleDayClick(day)}
+          sx={{
+            width: 'calc(100% / 7)',
+            height: 40,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            position: 'relative',
+            '&:hover': {
+              backgroundColor: 'rgba(0, 0, 0, 0.04)',
+              borderRadius: '50%',
+            },
+          }}
+        >
+          {isTodayDay ? (
+            <Box
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                backgroundColor: '#4caf50',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'white',
+                fontWeight: 500,
+              }}
+            >
+              {day}
+            </Box>
+          ) : (
+            <Typography
+              sx={{
+                color: '#333',
+                fontSize: '14px',
+                fontWeight: 400,
+              }}
+            >
               {day}
             </Typography>
-          </DayCell>
-        </DayCellWrapper>
+          )}
+        </Box>
       );
     }
 
     return days;
   };
 
-  return (
-    <Paper elevation={3} sx={{ maxWidth: 800, margin: 'auto' }}>
-      <CalendarHeader>
-        <IconButton onClick={handlePreviousMonth} aria-label="previous month">
-          <ChevronLeftIcon />
-        </IconButton>
-        <Typography variant="h5" component="h2">
-          {formatMonthYear(currentDate)}
-        </Typography>
-        <IconButton onClick={handleNextMonth} aria-label="next month">
-          <ChevronRightIcon />
-        </IconButton>
-      </CalendarHeader>
+  const currentYear = currentDate.getFullYear();
+  const years = Array.from({ length: 20 }, (_, i) => currentYear - 10 + i);
 
-      <Box sx={{ padding: 2 }}>
+  return (
+    <Paper 
+      elevation={0} 
+      sx={{ 
+        maxWidth: 320, 
+        margin: 'auto',
+        borderRadius: 3,
+        border: '1px solid #e0e0e0',
+        overflow: 'hidden'
+      }}
+    >
+      {/* Header with month and year dropdowns */}
+      <Box sx={{ 
+        display: 'flex', 
+        gap: 1,
+        padding: 2,
+        alignItems: 'center',
+      }}>
+        <Select
+          value={currentDate.getMonth()}
+          onChange={handleMonthChange}
+          IconComponent={KeyboardArrowDownIcon}
+          sx={{
+            flex: 1,
+            '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
+            '& .MuiSelect-select': {
+              padding: '8px 12px',
+              fontSize: '14px',
+              fontWeight: 600,
+            },
+          }}
+        >
+          {monthNames.map((month, index) => (
+            <MenuItem key={month} value={index}>
+              {month}
+            </MenuItem>
+          ))}
+        </Select>
+
+        <Select
+          value={currentYear}
+          onChange={handleYearChange}
+          IconComponent={KeyboardArrowDownIcon}
+          sx={{
+            '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
+            '& .MuiSelect-select': {
+              padding: '8px 12px',
+              fontSize: '14px',
+              fontWeight: 600,
+            },
+          }}
+        >
+          {years.map(year => (
+            <MenuItem key={year} value={year}>
+              {year}
+            </MenuItem>
+          ))}
+        </Select>
+      </Box>
+
+      <Box sx={{ padding: '0 16px 16px 16px' }}>
         {/* Day headers */}
-        <Box sx={{ display: 'flex', width: '100%' }}>
+        <Box sx={{ display: 'flex', width: '100%', mb: 1 }}>
           {daysOfWeek.map(day => (
-            <DayHeader key={day}>
-              <Typography variant="body2">{day}</Typography>
-            </DayHeader>
+            <Box
+              key={day}
+              sx={{
+                width: 'calc(100% / 7)',
+                textAlign: 'center',
+                py: 1,
+              }}
+            >
+              <Typography 
+                variant="body2" 
+                sx={{ 
+                  fontSize: '12px', 
+                  fontWeight: 500,
+                  color: '#666'
+                }}
+              >
+                {day}
+              </Typography>
+            </Box>
           ))}
         </Box>
 
         {/* Calendar days */}
-        <CalendarGrid sx={{ marginTop: 1 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
           {renderCalendarDays()}
-        </CalendarGrid>
+        </Box>
       </Box>
-
-      
     </Paper>
   );
 };
