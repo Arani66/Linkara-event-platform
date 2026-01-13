@@ -120,6 +120,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 40px;
+  position: relative;
 }
 
 .signin-left-content {
@@ -131,6 +132,14 @@ body {
   height: 60px;
   width: auto;
   margin-bottom: 40px;
+}
+
+.signin-logo-corner {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  height: 30px;
+  width: auto;
 }
 
 .signin-welcome-title {

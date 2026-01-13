@@ -26,7 +26,7 @@ export default function Landing({ onLogin, onSignup }: LandingProps) {
         <div className="landing-header">
           <img src={logo} alt="Linkara Logo" className="landing-logo" />
         </div>
-        
+
         <div className="landing-content">
           <div className="landing-left">
             <h1 className="landing-title">

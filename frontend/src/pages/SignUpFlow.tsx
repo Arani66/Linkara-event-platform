@@ -136,14 +136,12 @@ export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: 
 
     return (
       <div className="auth-container">
-        <div className="auth-split-left">
-          <div style={{ padding: '40px 30px' }}>
-            <div style={{ marginBottom: '40px' }}>
-              <img src={logo} alt="Linkara Logo" style={{ height: '50px', width: 'auto' }} />
-            </div>
-            <h2 style={{ color: '#fff', fontSize: '1.6rem', marginBottom: '30px', fontWeight: 600, letterSpacing: '-0.02em' }}>Choose your role</h2>
+        <div className="auth-split-left" style={{ position: 'relative' }}>
+          <img src={logo} alt="Linkara Logo" className="signin-logo-corner" />
+          <div style={{ padding: '32px 28px', display: 'flex', flexDirection: 'column', gap: '18px', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
+            <h2 style={{ color: '#fff', fontSize: '1.6rem', margin: 0, fontWeight: 600, letterSpacing: '-0.02em' }}>Choose your role</h2>
             
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
               <div 
                 onClick={() => setRole('user')} 
                 className={`role-option ${role === 'user' ? 'role-option-active' : ''}`}

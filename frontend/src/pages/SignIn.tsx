@@ -41,8 +41,8 @@ export default function SignIn({ onSuccess, onNavigateToSignup }: SignInProps) {
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '1rem' }}>
       <div className="signin-container">
         <div className="signin-left-panel">
+          <img src={logo} alt="Linkara Logo" className="signin-logo-corner" />
           <div className="signin-left-content">
-            <img src={logo} alt="Linkara Logo" className="signin-logo" />
             <h1 className="signin-welcome-title">Welcome back to Linkara</h1>
           </div>
         </div>
