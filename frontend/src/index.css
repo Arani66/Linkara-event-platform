@@ -602,7 +602,7 @@ textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(-
   align-items: center;
   justify-content: center;
   padding: 1.25rem 1.75rem;
-  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+  background: transparent;
 }
 
 .landing-header {
@@ -610,10 +610,11 @@ textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(-
   top: 18px;
   left: 20px;
   z-index: 2;
+  margin-bottom: 24px;
 }
 
 .landing-logo {
-  height: 56px;
+  height: 42px;
   width: auto;
 }
 
