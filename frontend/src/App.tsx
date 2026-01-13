@@ -6,10 +6,12 @@ import SignUpFlow from './pages/SignUpFlow'
 
 type View = 'landing' | 'signin' | 'signup' | 'signupflow' | 'home'
 type User = { id: number; email: string }
+type Role = 'user' | 'sponsor' | 'community_admin'
 
 export default function App() {
   const [view, setView] = useState<View>('landing')
   const [user, setUser] = useState<User | null>(null)
+  const [selectedRole, setSelectedRole] = useState<Role>('user')
 
   function onSuccess(u: User) {
     setUser(u)
@@ -22,13 +24,16 @@ export default function App() {
   }
 
   if (view === 'signupflow') {
-    return <SignUpFlow onBack={() => setView('landing')} onCreated={(u) => { onSuccess(u); setView('home') }} />
+    return <SignUpFlow initialRole={selectedRole} onBack={() => setView('landing')} onCreated={(u) => { onSuccess(u); setView('home') }} />
+  }
+
+  if (view === 'landing') {
+    return <Landing onLogin={() => setView('signin')} onSignup={(role) => { setSelectedRole(role); setView('signupflow'); }} />
   }
 
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
       <h1 className="brand-gradient">Linkara</h1>
-      {!user && view === 'landing' && <Landing onLogin={() => setView('signin')} onSignup={() => setView('signupflow')} />}
 
       {view === 'signup' && !user && <SignUp onSuccess={onSuccess} />}
 

@@ -11,8 +11,10 @@
 
 html, body, #root {
   height: 100%;
+  width: 100%;
   margin: 0;
-  background: var(--bg);
+  padding: 0;
+  background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 100%);
   color: var(--fg);
 }
 
@@ -31,10 +33,8 @@ h1 { margin: 0 0 0.5rem 0 }
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
+  margin: 0;
+  padding: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -99,6 +99,67 @@ body {
   box-shadow: 0 10px 40px rgba(2,6,23,0.12);
   overflow: hidden;
   margin: 0 auto;
+}
+
+/* Simple Sign In Layout */
+.signin-container {
+  display: flex;
+  width: 100%;
+  max-width: 900px;
+  height: 550px;
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 10px 40px rgba(2,6,23,0.12);
+  overflow: hidden;
+}
+
+.signin-left-panel {
+  flex: 0 0 45%;
+  background: linear-gradient(135deg, var(--teal-dark) 0%, #1a5f7a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.signin-left-content {
+  text-align: center;
+  color: white;
+}
+
+.signin-logo {
+  height: 60px;
+  width: auto;
+  margin-bottom: 40px;
+}
+
+.signin-welcome-title {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: white;
+  margin: 0;
+}
+
+.signin-right-panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 50px 60px;
+  background: #fff;
+}
+
+.signin-form-wrapper {
+  width: 100%;
+  max-width: 380px;
+}
+
+.signin-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 32px 0;
 }
 
 .auth-split-left {
@@ -220,6 +281,27 @@ body {
   justify-content: center;
   background: rgba(255, 255, 255, 0.2);
   border-radius: 14px;
+  flex-shrink: 0;
+}
+
+.role-icon-user-svg {
+  background: rgba(219, 234, 254, 0.3);
+  color: #93c5fd;
+}
+
+.role-icon-club-svg {
+  background: rgba(252, 231, 243, 0.3);
+  color: #f9a8d4;
+}
+
+.role-icon-sponsor-svg {
+  background: rgba(254, 243, 199, 0.3);
+  color: #fde047;
+}
+
+.role-option-icon svg {
+  width: 24px;
+  height: 24px;
 }
 
 .role-option-title {
@@ -434,6 +516,31 @@ textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(-
   .auth-split-right {
     flex: 1;
   }
+
+  .signin-container {
+    flex-direction: column;
+    max-width: 100%;
+    min-height: auto;
+  }
+  
+  .signin-left-panel {
+    flex: 0 0 auto;
+    min-height: 180px;
+    padding: 30px 20px;
+  }
+  
+  .signin-welcome-title {
+    font-size: 1.5rem;
+  }
+  
+  .signin-logo {
+    height: 50px;
+    margin-bottom: 24px;
+  }
+  
+  .signin-right-panel {
+    padding: 40px 24px;
+  }
   
   .role-grid {
     grid-template-columns: 1fr;
@@ -467,6 +574,302 @@ textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(-
 .interest-card.selected { border: 2px solid #16a34a; box-shadow: 0 10px 30px rgba(16,185,129,0.08) }
 .interest-label { font-weight:700; color:#0f172a }
 .interest-check { position:absolute; top:10px; right:10px; background:#16a34a; color:#fff; width:28px; height:28px; border-radius:14px; display:flex; align-items:center; justify-content:center }
+
+/* Landing Page Styles */
+.landing-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 2rem;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+}
+
+.landing-header {
+  position: absolute;
+  top: 1.5rem;
+  left: 2.5rem;
+}
+
+.landing-logo {
+  height: 70px;
+  width: auto;
+}
+
+.landing-content {
+  display: flex;
+  gap: 80px;
+  align-items: center;
+  max-width: 1280px;
+  width: 100%;
+  margin-top: 0;
+}
+
+.landing-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.landing-title {
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  margin: 0 0 1.25rem 0;
+}
+
+.landing-title-welcome {
+  color: #6d28d9;
+}
+
+.landing-title-to {
+  background: linear-gradient(90deg, #10b981 0%, #14b8a6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.landing-subtitle {
+  font-size: 1.35rem;
+  color: #64748b;
+  margin: 0 0 2.5rem 0;
+  line-height: 1.5;
+}
+
+.landing-buttons {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.btn-landing-login {
+  padding: 16px 44px;
+  background: #10b981;
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+}
+
+.btn-landing-login:hover {
+  background: #059669;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+.btn-landing-signup {
+  padding: 16px 44px;
+  background: transparent;
+  color: #6d28d9;
+  border: 2px solid #6d28d9;
+  border-radius: 14px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-landing-signup:hover {
+  background: #6d28d9;
+  color: white;
+  transform: translateY(-1px);
+}
+
+.landing-right {
+  flex: 0 0 480px;
+}
+
+.landing-info-box {
+  background: linear-gradient(135deg, #ecfccb 0%, #bbf7d0 100%);
+  border-radius: 24px;
+  padding: 40px;
+  box-shadow: 0 8px 30px rgba(16, 185, 129, 0.15);
+}
+
+.landing-info-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #065f46;
+  margin: 0 0 1rem 0;
+}
+
+.landing-info-text {
+  font-size: 1.1rem;
+  color: #047857;
+  margin: 0;
+  line-height: 1.65;
+}
+
+/* Role Selection Modal */
+.role-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+  backdrop-filter: blur(4px);
+}
+
+.role-modal {
+  background: white;
+  border-radius: 20px;
+  padding: 48px;
+  max-width: 500px;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  position: relative;
+}
+
+.role-modal-logo {
+  height: 50px;
+  width: auto;
+  display: block;
+  margin: 0 auto 24px auto;
+}
+
+.role-modal-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+  margin: 0 0 32px 0;
+  color: #0f172a;
+}
+
+.role-options-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.role-option-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: white;
+  border: 2px solid #e2e8f0;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+}
+
+.role-option-card:hover {
+  border-color: #10b981;
+  background: #f0fdf4;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+}
+
+.role-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.role-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.role-icon-user {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.role-icon-club {
+  background: #fce7f3;
+  color: #be185d;
+}
+
+.role-icon-sponsor {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.role-option-text {
+  flex: 1;
+}
+
+.role-option-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+
+.role-option-desc {
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+/* Responsive Design for Landing */
+@media (max-width: 1024px) {
+  .landing-content {
+    flex-direction: column;
+    gap: 40px;
+    text-align: center;
+  }
+  
+  .landing-left {
+    align-items: center;
+  }
+  
+  .landing-buttons {
+    justify-content: center;
+  }
+  
+  .landing-right {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 450px;
+  }
+  
+  .landing-title {
+    font-size: 2.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-title {
+    font-size: 2rem;
+  }
+  
+  .landing-subtitle {
+    font-size: 1rem;
+  }
+  
+  .landing-buttons {
+    flex-direction: column;
+    width: 100%;
+  }
+  
+  .btn-landing-login,
+  .btn-landing-signup {
+    width: 100%;
+  }
+  
+  .role-modal {
+    padding: 32px 24px;
+  }
+  
+  .role-modal-title {
+    font-size: 1.25rem;
+  }
+}
 
 /* Larger landing layout */
 .landing-hero { max-width: 1100px; display:flex; gap:40px; align-items:center; }
