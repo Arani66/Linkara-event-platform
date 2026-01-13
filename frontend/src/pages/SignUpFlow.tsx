@@ -228,14 +228,24 @@ export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: 
               {role === 'sponsor' && (
                 <div className="form-row">
                   <label>Company Name</label>
-                  <input value={form.company_name} onChange={e => updateField('company_name', e.target.value)} placeholder="Enter company name" />
+                  <input
+                    type="text"
+                    value={form.company_name}
+                    onChange={e => updateField('company_name', e.target.value)}
+                    placeholder="Enter company name"
+                  />
                 </div>
               )}
               {role === 'community_admin' && (
                 <>
                   <div className="form-row">
                     <label>Club/Society Name</label>
-                    <input value={form.club_name} onChange={e => updateField('club_name', e.target.value)} placeholder="Enter club name" />
+                    <input
+                      type="text"
+                      value={form.club_name}
+                      onChange={e => updateField('club_name', e.target.value)}
+                      placeholder="Enter club name"
+                    />
                   </div>
                   <div className="form-row">
                     <label>Proof of Community</label>
