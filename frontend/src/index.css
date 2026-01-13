@@ -626,7 +626,7 @@ textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(-
   width: 100%;
   margin-top: 12px;
   background: #ffffff;
-  padding: 48px 36px 32px 36px;
+  padding: 68px 36px 32px 36px;
   border-radius: 26px;
   box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
   position: relative;
@@ -638,21 +638,22 @@ textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(-
 }
 
 .landing-title {
-  font-size: 3.2rem;
+  font-size: 2.8rem;
   font-weight: 800;
   line-height: 1.05;
   margin: 0 0 0.9rem 0;
-}
-
-.landing-title-welcome {
-  color: #6d28d9;
-}
-
-.landing-title-to {
-  background: linear-gradient(90deg, #10b981 0%, #14b8a6 100%);
+  background: radial-gradient(circle at 30% 50%, #6d28d9 0%, #10b981 50%, #14b8a6 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+.landing-title-welcome {
+  /* Gradient applied to parent */
+}
+
+.landing-title-to {
+  /* Gradient applied to parent */
 }
 
 .landing-subtitle {
