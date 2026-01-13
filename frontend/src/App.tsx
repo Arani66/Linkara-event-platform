@@ -16,21 +16,21 @@ export default function App() {
     setView('home')
   }
 
+  // For auth views, render without the main wrapper
+  if (view === 'signin') {
+    return <SignIn onSuccess={onSuccess} onNavigateToSignup={() => setView('signupflow')} />
+  }
+
+  if (view === 'signupflow') {
+    return <SignUpFlow onBack={() => setView('landing')} onCreated={(u) => { onSuccess(u); setView('home') }} />
+  }
+
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
       <h1 className="brand-gradient">Linkara</h1>
       {!user && view === 'landing' && <Landing onLogin={() => setView('signin')} onSignup={() => setView('signupflow')} />}
 
-      {view === 'signin' && !user && (
-        <div>
-          <button className="btn" onClick={() => setView('landing')}>Back</button>
-          <SignIn onSuccess={onSuccess} />
-          <div style={{ marginTop: 8 }} className="small">Don't have an account? <button className="btn btn-ghost" onClick={() => setView('signupflow')}>Sign up</button></div>
-        </div>
-      )}
-
       {view === 'signup' && !user && <SignUp onSuccess={onSuccess} />}
-      {view === 'signupflow' && !user && <SignUpFlow onBack={() => setView('landing')} onCreated={(u) => { onSuccess(u); setView('home') }} />}
 
       {view === 'home' && user && (
         <div>

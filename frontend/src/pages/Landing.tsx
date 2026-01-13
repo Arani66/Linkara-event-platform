@@ -1,4 +1,5 @@
 import React from 'react'
+import logo from '../assets/new_linkara_logo.png'
 
 interface LandingProps {
   onLogin: () => void
@@ -7,7 +8,10 @@ interface LandingProps {
 
 export default function Landing({ onLogin, onSignup }: LandingProps) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '70vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '70vh' }}>
+      <div style={{ marginBottom: '40px' }}>
+        <img src={logo} alt="Linkara Logo" style={{ height: '80px', width: 'auto' }} />
+      </div>
       <div className="landing-hero">
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: '2.6rem', margin: 0 }} className="brand-gradient">Welcome to Linkara</h1>
