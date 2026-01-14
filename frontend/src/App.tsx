@@ -39,8 +39,6 @@ export default function App() {
 
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
-      <h1 className="brand-gradient">Linkara</h1>
-
       {view === 'signup' && !user && <SignUp onSuccess={onSuccess} />}
 
       {view === 'home' && user && (
