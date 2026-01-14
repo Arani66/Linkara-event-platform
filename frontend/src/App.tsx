@@ -3,9 +3,10 @@ import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import Landing from './pages/Landing'
 import SignUpFlow from './pages/SignUpFlow'
+import AdminDashboard from './pages/AdminDashboard'
 
-type View = 'landing' | 'signin' | 'signup' | 'signupflow' | 'home'
-type User = { id: number; email: string }
+type View = 'landing' | 'signin' | 'signup' | 'signupflow' | 'home' | 'admin'
+type User = { id: number; email: string; isAdmin?: boolean; role?: string }
 type Role = 'user' | 'sponsor' | 'community_admin'
 
 export default function App() {
@@ -15,7 +16,12 @@ export default function App() {
 
   function onSuccess(u: User) {
     setUser(u)
-    setView('home')
+    // Redirect to admin dashboard if user is admin
+    if (u.isAdmin) {
+      setView('admin')
+    } else {
+      setView('home')
+    }
   }
 
   // For auth views, render without the main wrapper
@@ -43,6 +49,14 @@ export default function App() {
           <p>Signed in as <strong>{user.email}</strong></p>
           <button onClick={() => { localStorage.removeItem('token'); setUser(null); setView('signin') }}>Sign Out</button>
         </div>
+      )}
+
+      {view === 'admin' && user && user.isAdmin && (
+        <AdminDashboard onLogout={() => { 
+          localStorage.removeItem('token'); 
+          setUser(null); 
+          setView('landing') 
+        }} />
       )}
     </main>
   )

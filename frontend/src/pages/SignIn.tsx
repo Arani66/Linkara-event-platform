@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import logo from '../assets/new_linkara_logo.png'
 
-type User = { id: number; email: string }
+type User = { id: number; email: string; isAdmin?: boolean; role?: string }
 
 type AuthResponse = { user: User; token: string; error?: string }
 

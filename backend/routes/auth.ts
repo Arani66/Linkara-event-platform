@@ -41,24 +41,39 @@ router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) =
 
   try {
     const hash = await bcrypt.hash(password, SALT_ROUNDS)
+    
+    // For sponsor or community_admin roles, create pending user without approved role
+    const shouldRequireApproval = role === 'sponsor' || role === 'community_admin'
+    
     const result = await db.query(
-      `INSERT INTO users (email, password_hash, first_name, role, company_name, club_name, proof_of_community, psychographic, interests)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb)
+      `INSERT INTO users (email, password_hash, first_name, role, company_name, club_name, proof_of_community, psychographic, interests, is_approved)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10)
        RETURNING id, email, first_name, role, company_name, club_name, proof_of_community, psychographic, interests, created_at`,
       [
         email,
         hash,
         first_name || null,
-        role || null,
+        shouldRequireApproval ? null : (role || null),
         company_name || null,
         club_name || null,
         proof_of_community || null,
         psychographic ? JSON.stringify(psychographic) : null,
-        interests ? JSON.stringify(interests) : null
+        interests ? JSON.stringify(interests) : null,
+        !shouldRequireApproval
       ]
     )
 
     const user = result.rows[0]
+    
+    // Create approval request if role requires approval
+    if (shouldRequireApproval && role) {
+      await db.query(
+        `INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, status)
+         VALUES ($1, $2, $3, $4, $5, 'pending')`,
+        [user.id, role, company_name || null, club_name || null, proof_of_community || null]
+      )
+    }
+
     const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' })
     return res.json({ user: { id: user.id, email: user.email }, token })
   } catch (err) {
@@ -74,7 +89,7 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' })
 
   try {
-    const result = await db.query('SELECT id, email, password_hash FROM users WHERE email = $1', [email])
+    const result = await db.query('SELECT id, email, password_hash, is_admin, role FROM users WHERE email = $1', [email])
     const user = result.rows[0]
     if (!user) return res.status(401).json({ error: 'Invalid credentials' })
 
@@ -82,7 +97,15 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
     if (!match) return res.status(401).json({ error: 'Invalid credentials' })
 
     const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' })
-    return res.json({ user: { id: user.id, email: user.email }, token })
+    return res.json({ 
+      user: { 
+        id: user.id, 
+        email: user.email, 
+        isAdmin: user.is_admin || false,
+        role: user.role 
+      }, 
+      token 
+    })
   } catch (err) {
     console.error(err)
     return res.status(500).json({ error: 'Internal server error' })
