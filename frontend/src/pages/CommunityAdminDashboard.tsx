@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Sidebar from "../components/Sidebar";
 import TopBar from "../components/TopBar";
 import { MoreVertical } from "lucide-react";
-import Calendar from "../components/Calender"; // ← MUI Calendar
+import Calendar from "../components/Calendar"; // ← MUI Calendar
 import communityLogo from "../assets/IEEE-Logo.png";
 import eventImg from "../assets/vertex_event_image.png";
 
