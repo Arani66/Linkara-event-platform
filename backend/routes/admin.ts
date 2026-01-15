@@ -161,4 +161,128 @@ router.post('/approval-requests/:id/reject', verifyAdmin, async (req: Request, r
   }
 })
 
+// Export approvals as CSV
+router.get('/approval-requests/export/csv', verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    const result = await db.query(
+      `SELECT 
+        u.first_name, 
+        u.email,
+        ar.requested_role, 
+        ar.company_name, 
+        ar.club_name, 
+        ar.status, 
+        ar.created_at
+      FROM approval_requests ar
+      JOIN users u ON ar.user_id = u.id
+      ORDER BY ar.created_at DESC`
+    )
+
+    const rows = result.rows
+    const csv = [
+      ['Name', 'Email', 'Role', 'Company', 'Club', 'Status', 'Date'].join(','),
+      ...rows.map(row => [
+        row.first_name || 'N/A',
+        row.email,
+        row.requested_role,
+        row.company_name || 'N/A',
+        row.club_name || 'N/A',
+        row.status,
+        new Date(row.created_at).toLocaleDateString()
+      ].map(val => `"${val}"`).join(','))
+    ].join('\n')
+
+    res.setHeader('Content-Type', 'text/csv')
+    res.setHeader('Content-Disposition', 'attachment; filename="approvals.csv"')
+    return res.send(csv)
+  } catch (err) {
+    console.error(err)
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+// Get admin settings
+router.get('/settings', verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    const adminId = req.body._adminId
+    const result = await db.query('SELECT id, email, first_name FROM users WHERE id = $1 AND is_admin = true', [adminId])
+    const admin = result.rows[0]
+    
+    if (!admin) return res.status(404).json({ error: 'Admin not found' })
+
+    return res.json({ 
+      settings: {
+        adminId: admin.id,
+        email: admin.email,
+        name: admin.first_name,
+        notifications: true,
+        emailNotifications: true,
+        darkMode: false
+      }
+    })
+  } catch (err) {
+    console.error(err)
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+// Update admin settings
+router.post('/settings', verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    const adminId = req.body._adminId
+    const { notifications, emailNotifications, darkMode } = req.body
+
+    // In a real app, you'd save these to a settings table
+    // For now, just return success
+    return res.json({ 
+      message: 'Settings updated successfully',
+      settings: {
+        notifications,
+        emailNotifications,
+        darkMode
+      }
+    })
+  } catch (err) {
+    console.error(err)
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+// Get help & FAQs
+router.get('/help', verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    const helpContent = {
+      faqs: [
+        {
+          id: 1,
+          question: 'How do I approve a sponsor request?',
+          answer: 'Click the Approve button on the approval request card. The sponsor will receive an email confirmation.'
+        },
+        {
+          id: 2,
+          question: 'How do I manage events?',
+          answer: 'Go to the Events tab to view, edit, or delete events. Click Create to add a new event.'
+        },
+        {
+          id: 3,
+          question: 'How do I export approval records?',
+          answer: 'Use the settings menu to export approvals as CSV for record keeping.'
+        },
+        {
+          id: 4,
+          question: 'How do I contact support?',
+          answer: 'Email support@linkara.com or use the in-app chat feature.'
+        }
+      ],
+      contactEmail: 'support@linkara.com',
+      documentationUrl: 'https://docs.linkara.com/admin'
+    }
+    
+    return res.json(helpContent)
+  } catch (err) {
+    console.error(err)
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
 export default router

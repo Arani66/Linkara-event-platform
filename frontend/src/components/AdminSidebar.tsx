@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import { CheckCircle2, CalendarRange, ChevronFirst, ChevronLast, Menu, X, LogOut } from "lucide-react";
 import logo from "../assets/new_linkara_logo.png";
+import { ThemeContext } from "../App";
 
 export type AdminNavKey = "approvals" | "events";
 
@@ -16,6 +17,8 @@ const navItems: { key: AdminNavKey; label: string; icon: React.ElementType }[] =
 ];
 
 const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout }) => {
+  const themeContext = useContext(ThemeContext)
+  const isDarkMode = themeContext?.isDarkMode ?? false
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const toggleMobile = () => setMobileOpen((prev) => !prev);
@@ -39,13 +42,14 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
 
       <aside
         className={`
-          fixed top-0 left-0 z-50 flex h-screen w-64 flex-col bg-white shadow-2xl
+          fixed top-0 left-0 z-50 flex h-screen w-64 flex-col shadow-2xl
           transition-all duration-300 ease-in-out
           ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
           md:translate-x-0
+          ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-gray-100'}
         `}
       >
-        <div className="flex items-center border-b border-gray-100 px-4 py-4">
+        <div className={`flex items-center border-b px-4 py-4 ${isDarkMode ? 'border-slate-700' : 'border-gray-100'}`}>
           <img
             src={logo}
             alt="Linkara"
@@ -64,7 +68,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
                   group relative flex w-full items-center h-12 rounded-full px-3
                   transition-all duration-300 text-primary
                   justify-start
-                  ${isActive ? "bg-primary text-white" : "hover:bg-primary hover:text-white"}
+                  ${isActive ? "bg-primary text-white" : isDarkMode ? "hover:bg-slate-800 hover:text-primary" : "hover:bg-primary hover:text-white"}
                 `}
               >
                 <Icon className="h-5 w-5 shrink-0 transition-transform duration-300 group-hover:scale-110" />
@@ -78,13 +82,13 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
           })}
         </nav>
 
-        <div className="border-t border-gray-100 px-2 py-4">
+        <div className={`border-t px-2 py-4 ${isDarkMode ? 'border-slate-700' : 'border-gray-100'}`}>
           <button
             onClick={onLogout}
             className={`
-              group relative flex h-12 w-full items-center rounded-full px-3 text-red-500 transition
+              group relative flex h-12 w-full items-center rounded-full px-3 transition
               justify-start
-              hover:bg-red-50 hover:text-red-600
+              ${isDarkMode ? 'text-red-400 hover:bg-red-900/20 hover:text-red-300' : 'text-red-500 hover:bg-red-50 hover:text-red-600'}
             `}
           >
             <LogOut className="h-5 w-5 shrink-0 transition-transform duration-300 group-hover:scale-110" />

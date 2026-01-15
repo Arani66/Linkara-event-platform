@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import { ThemeContext } from '../App';
 
 interface CalendarEvent {
   id: string;
@@ -23,6 +24,8 @@ interface CalendarProps {
 }
 
 const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthChange }) => {
+  const themeContext = React.useContext(ThemeContext)
+  const isDarkMode = themeContext?.isDarkMode ?? false
   const [currentDate, setCurrentDate] = React.useState(new Date());
 
   const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -135,7 +138,7 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
           ) : (
             <Typography
               sx={{
-                color: '#333',
+                color: isDarkMode ? '#e2e8f0' : '#333',
                 fontSize: '14px',
                 fontWeight: 400,
               }}
@@ -160,8 +163,9 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
         maxWidth: 320, 
         margin: 'auto',
         borderRadius: 3,
-        border: '1px solid #e0e0e0',
-        overflow: 'hidden'
+        border: isDarkMode ? '1px solid #475569' : '1px solid #e0e0e0',
+        overflow: 'hidden',
+        backgroundColor: isDarkMode ? '#1e293b' : '#ffffff'
       }}
     >
       {/* Header with month and year dropdowns */}
@@ -170,6 +174,8 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
         gap: 1,
         padding: 2,
         alignItems: 'center',
+        backgroundColor: isDarkMode ? '#0f172a' : '#ffffff',
+        borderBottom: isDarkMode ? '1px solid #475569' : '1px solid #e0e0e0'
       }}>
         <Select
           value={currentDate.getMonth()}
@@ -182,7 +188,12 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
               padding: '8px 12px',
               fontSize: '14px',
               fontWeight: 600,
+              color: isDarkMode ? '#e2e8f0' : '#333',
             },
+            backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+            '& .MuiSvgIcon-root': {
+              color: isDarkMode ? '#e2e8f0' : 'inherit'
+            }
           }}
         >
           {monthNames.map((month, index) => (
@@ -202,7 +213,12 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
               padding: '8px 12px',
               fontSize: '14px',
               fontWeight: 600,
+              color: isDarkMode ? '#e2e8f0' : '#333',
             },
+            backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+            '& .MuiSvgIcon-root': {
+              color: isDarkMode ? '#e2e8f0' : 'inherit'
+            }
           }}
         >
           {years.map(year => (
@@ -230,7 +246,7 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
                 sx={{ 
                   fontSize: '12px', 
                   fontWeight: 500,
-                  color: '#666'
+                  color: isDarkMode ? '#94a3b8' : '#666'
                 }}
               >
                 {day}
