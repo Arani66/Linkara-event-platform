@@ -20,6 +20,7 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
+import { ThemeContext } from '../App';
 
 interface EventCardProps {
   id: number;
@@ -50,6 +51,8 @@ export default function EventCard({
   onEdit,
   onHide,
 }: EventCardProps) {
+  const themeContext = React.useContext(ThemeContext)
+  const isDarkMode = themeContext?.isDarkMode ?? false
   const [isFavorite, setIsFavorite] = React.useState(false);
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [dialogOpen, setDialogOpen] = React.useState(false);
@@ -102,12 +105,17 @@ export default function EventCard({
     <Card 
       onClick={handleCardClick}
       sx={{ 
-        maxWidth: 345, 
+        width: '100%',
+        maxWidth: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
         borderRadius: 3,
         position: 'relative',
         boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
         cursor: 'pointer',
         transition: 'transform 0.2s, box-shadow 0.2s',
+        backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
         '&:hover': {
           transform: 'translateY(-4px)',
           boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
@@ -117,7 +125,7 @@ export default function EventCard({
       <Box sx={{ position: 'relative' }}>
         <CardMedia
           component="img"
-          height="200"
+          height="150"
           image={imageUrl}
           alt={title}
           sx={{ objectFit: 'cover' }}
@@ -203,7 +211,7 @@ export default function EventCard({
       </Menu>
 
       {/* Card content */}
-      <CardContent sx={{ pt: 3, pb: 2 }}>  
+      <CardContent sx={{ pt: 2.5, pb: 2, flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>  
         {/* Title */}
         <Typography 
           variant="h6" 
@@ -212,7 +220,7 @@ export default function EventCard({
             fontWeight: 600,
             mb: 0.5,
             fontSize: '18px',
-            color: '#04445F',
+            color: isDarkMode ? '#e2e8f0' : '#04445F',
             lineHeight: 1.3
           }}
         >
@@ -224,7 +232,7 @@ export default function EventCard({
           variant="body2" 
           sx={{ 
             mb: 2,
-            color: '#04445F',
+            color: isDarkMode ? '#cbd5e1' : '#04445F',
             fontSize: '14px'
           }}
         >
@@ -233,16 +241,16 @@ export default function EventCard({
         
         {/* Location */}
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-          <LocationOnIcon sx={{ fontSize: 18, color: '#04445F', mr: 1 }} />
-          <Typography variant="body2" sx={{ color: '#04445F' }}>
+          <LocationOnIcon sx={{ fontSize: 18, color: isDarkMode ? '#cbd5e1' : '#04445F', mr: 1 }} />
+          <Typography variant="body2" sx={{ color: isDarkMode ? '#cbd5e1' : '#04445F' }}>
             {location}
           </Typography>
         </Box>
 
         {/* Date and time */}
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <CalendarTodayIcon sx={{ fontSize: 16, color: '#04445F', mr: 1 }} />
-          <Typography variant="body2" sx={{ color: '#04445F' }}>
+          <CalendarTodayIcon sx={{ fontSize: 16, color: isDarkMode ? '#cbd5e1' : '#04445F', mr: 1 }} />
+          <Typography variant="body2" sx={{ color: isDarkMode ? '#cbd5e1' : '#04445F' }}>
             {eventDate} • {eventTime}
           </Typography>
         </Box>
@@ -258,16 +266,17 @@ export default function EventCard({
       PaperProps={{
         sx: {
           borderRadius: 3,
+          backgroundColor: isDarkMode ? '#1e293b' : '#ffffff'
         }
       }}
     >
       <DialogTitle sx={{ pb: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
           <Box sx={{ flex: 1 }}>
-            <Typography variant="h5" sx={{ fontWeight: 600, color: '#04445F', mb: 0.5 }}>
+            <Typography variant="h5" sx={{ fontWeight: 600, color: isDarkMode ? '#e2e8f0' : '#04445F', mb: 0.5 }}>
               {title}
             </Typography>
-            <Typography variant="body2" sx={{ color: '#04445F', mb: 1 }}>
+            <Typography variant="body2" sx={{ color: isDarkMode ? '#cbd5e1' : '#04445F', mb: 1 }}>
               {clubName}
             </Typography>
             <Box

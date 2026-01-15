@@ -3,7 +3,10 @@
   "private": true,
   "scripts": {
     "install:all": "npm install --prefix backend && npm install --prefix frontend",
-    "dev": "concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "db:start": "docker-compose up -d && echo 'Waiting for database...' && sleep 5",
+    "db:stop": "docker-compose down",
+    "db:restart": "npm run db:stop && npm run db:start",
+    "dev": "npm run db:start && concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
     "dev:backend": "PORT=5001 npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev -- --host"
   },
