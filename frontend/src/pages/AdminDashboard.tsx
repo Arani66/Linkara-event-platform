@@ -455,7 +455,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
       <div
         className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden hide-vertical-scrollbar"
-        style={{ marginLeft: '12rem', marginRight: '3rem' }}
+        style={{ marginLeft: '16rem', marginRight: '0rem' }}
       >
         {activeTab === 'approvals' ? (
           <div className="w-full h-full">
