@@ -45,7 +45,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   }, []);
   const themeContext = useContext(ThemeContext)
   const isDarkMode = themeContext?.isDarkMode ?? false
-  const [activeTab, setActiveTab] = useState<AdminNavKey>('events')
+  const [activeTab, setActiveTab] = useState<AdminNavKey>('approvals')
   const [requests, setRequests] = useState<ApprovalRequest[]>([])
   const [filteredRequests, setFilteredRequests] = useState<ApprovalRequest[]>([])
   const [approvalSearchQuery, setApprovalSearchQuery] = useState('')

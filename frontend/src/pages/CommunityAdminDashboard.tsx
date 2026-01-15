@@ -74,10 +74,9 @@ const CommunityAdminDashboard: React.FC = () => {
 
       <div className="flex-1 flex flex-col h-full relative">
         <TopBar
-          searchText={searchText}
-          setSearchText={setSearchText}
           showCreateButton
-          onCreateClick={() => setCreateDropdownOpen(!createDropdownOpen)}
+          onCreate={() => setCreateDropdownOpen(!createDropdownOpen)}
+          onSearch={(query) => setSearchText(query)}
         />
 
         {/* Create Dropdown */}
