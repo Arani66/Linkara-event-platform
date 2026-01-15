@@ -68,9 +68,17 @@ router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) =
     // Create approval request if role requires approval
     if (shouldRequireApproval && role) {
       await db.query(
-        `INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, status)
-         VALUES ($1, $2, $3, $4, $5, 'pending')`,
-        [user.id, role, company_name || null, club_name || null, proof_of_community || null]
+        `INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, psychographic, interests, status)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, 'pending')`,
+        [
+          user.id, 
+          role, 
+          company_name || null, 
+          club_name || null, 
+          proof_of_community || null,
+          psychographic ? JSON.stringify(psychographic) : null,
+          interests ? JSON.stringify(interests) : null
+        ]
       )
     }
 

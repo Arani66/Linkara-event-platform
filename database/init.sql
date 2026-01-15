@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS approval_requests (
   company_name TEXT,
   club_name TEXT,
   proof_of_community TEXT,
+  psychographic JSONB,
+  interests JSONB,
   status TEXT DEFAULT 'pending', -- pending, approved, rejected
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   reviewed_at TIMESTAMP WITH TIME ZONE,

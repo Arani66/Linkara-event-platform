@@ -102,7 +102,11 @@ export default function EventCard({
     <Card 
       onClick={handleCardClick}
       sx={{ 
-        maxWidth: 345, 
+        width: '100%',
+        maxWidth: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
         borderRadius: 3,
         position: 'relative',
         boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
@@ -117,7 +121,7 @@ export default function EventCard({
       <Box sx={{ position: 'relative' }}>
         <CardMedia
           component="img"
-          height="200"
+          height="150"
           image={imageUrl}
           alt={title}
           sx={{ objectFit: 'cover' }}
@@ -203,7 +207,7 @@ export default function EventCard({
       </Menu>
 
       {/* Card content */}
-      <CardContent sx={{ pt: 3, pb: 2 }}>  
+      <CardContent sx={{ pt: 2.5, pb: 2, flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>  
         {/* Title */}
         <Typography 
           variant="h6" 

@@ -42,6 +42,8 @@ router.get('/approval-requests', verifyAdmin, async (req: Request, res: Response
         ar.company_name, 
         ar.club_name, 
         ar.proof_of_community, 
+        ar.psychographic,
+        ar.interests,
         ar.status, 
         ar.created_at,
         u.email,

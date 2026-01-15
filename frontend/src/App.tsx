@@ -37,6 +37,17 @@ export default function App() {
     return <Landing onLogin={() => setView('signin')} onSignup={(role) => { setSelectedRole(role); setView('signupflow'); }} />
   }
 
+  // Admin dashboard needs full-bleed layout without global padding
+  if (view === 'admin' && user && user.isAdmin) {
+    return (
+      <AdminDashboard onLogout={() => {
+        localStorage.removeItem('token')
+        setUser(null)
+        setView('landing')
+      }} />
+    )
+  }
+
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
       {view === 'signup' && !user && <SignUp onSuccess={onSuccess} />}
@@ -47,14 +58,6 @@ export default function App() {
           <p>Signed in as <strong>{user.email}</strong></p>
           <button onClick={() => { localStorage.removeItem('token'); setUser(null); setView('signin') }}>Sign Out</button>
         </div>
-      )}
-
-      {view === 'admin' && user && user.isAdmin && (
-        <AdminDashboard onLogout={() => { 
-          localStorage.removeItem('token'); 
-          setUser(null); 
-          setView('landing') 
-        }} />
       )}
     </main>
   )
