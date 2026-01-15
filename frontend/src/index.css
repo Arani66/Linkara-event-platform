@@ -16,50 +16,12 @@ html, body, #root {
   padding: 0;
   background: #ffffff;
   color: var(--fg);
-  scrollbar-color: #cbd5e1 #f1f5f9;
-  scrollbar-width: thin;
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
 }
 
-html.dark, body.dark, #root.dark {
-  background: #0f172a;
-}
-
-/* Scrollbar styling for dark mode */
-html.dark::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-html.dark::-webkit-scrollbar-track {
-  background: #1e293b;
-}
-
-html.dark::-webkit-scrollbar-thumb {
-  background: #475569;
-  border-radius: 5px;
-}
-
-html.dark::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
-}
-
-/* Scrollbar styling for light mode */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 5px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar {
+  display: none;  /* Chrome, Safari and Opera */
 }
 
 /* Hide scrollbar while keeping scroll functionality */
@@ -956,5 +918,15 @@ textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(-
 .landing-hero { max-width: 1100px; display:flex; gap:40px; align-items:center; }
 .hero-ctas { margin-top: 18px; display:flex; gap:12px }
 .hero-panel { border-radius: 14px; padding: 22px }
+
+/* Completely hide scrollbars but keep functionality */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
 
 

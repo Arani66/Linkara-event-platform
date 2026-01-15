@@ -69,6 +69,16 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     setFilteredEvents(events)
   }, [])
 
+  // Scroll to bottom on tab change
+  useEffect(() => {
+    const scrollContainer = document.querySelector('.admin-scroll-container') as HTMLElement
+    if (scrollContainer) {
+      setTimeout(() => {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight
+      }, 0)
+    }
+  }, [activeTab])
+
   // Search handlers
   const handleApprovalSearch = (query: string) => {
     setApprovalSearchQuery(query)
@@ -434,7 +444,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     <div className={`h-screen w-screen flex overflow-hidden ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}>
       <AdminSidebar active={activeTab} onSelect={setActiveTab} onLogout={onLogout} />
 
-      <div className="flex-1 h-full overflow-y-auto overflow-x-hidden md:ml-64 hide-scrollbar">
+      <div className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden md:ml-64 hide-scrollbar">
         {activeTab === 'approvals' ? (
           <div className="w-full h-full">
             {approvalsContent}
