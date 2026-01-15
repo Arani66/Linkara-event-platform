@@ -1,4 +1,14 @@
 import React, { useState, useEffect, useContext } from 'react'
+// CSS for hiding vertical scrollbar (Webkit, Firefox, IE)
+const hideScrollbarStyle = `
+  .hide-vertical-scrollbar {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE 10+ */
+  }
+  .hide-vertical-scrollbar::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+  }
+`;
 import logo from '../assets/new_linkara_logo.png'
 import AdminSidebar, { AdminNavKey } from '../components/AdminSidebar'
 import Topbar from '../components/Topbar'
@@ -26,6 +36,13 @@ interface AdminDashboardProps {
 }
 
 export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
+  // Inject style tag for scrollbar hiding
+  useEffect(() => {
+    const style = document.createElement('style');
+    style.innerHTML = hideScrollbarStyle;
+    document.head.appendChild(style);
+    return () => { document.head.removeChild(style); };
+  }, []);
   const themeContext = useContext(ThemeContext)
   const isDarkMode = themeContext?.isDarkMode ?? false
   const [activeTab, setActiveTab] = useState<AdminNavKey>('events')
@@ -68,16 +85,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     fetchRequests()
     setFilteredEvents(events)
   }, [])
-
-  // Scroll to bottom on tab change
-  useEffect(() => {
-    const scrollContainer = document.querySelector('.admin-scroll-container') as HTMLElement
-    if (scrollContainer) {
-      setTimeout(() => {
-        scrollContainer.scrollTop = scrollContainer.scrollHeight
-      }, 0)
-    }
-  }, [activeTab])
 
   // Search handlers
   const handleApprovalSearch = (query: string) => {
@@ -256,7 +263,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
       />
       
-      <div className={`min-h-full px-6 lg:px-12 py-6 pb-20 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}>
+      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <div className="w-full space-y-4">
           <div className="flex justify-between items-center mb-6">
             <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pending Approvals</h2>
@@ -400,7 +407,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onCreate={handleCreateEvent}
       />
       
-      <div className={`min-h-full px-6 lg:px-12 py-6 pb-20 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}>
+      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <div className="flex flex-col lg:flex-row gap-10">
         
         {/* Left Side: Events */}
@@ -440,11 +447,16 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     </>
   )
 
+  // No horizontal scroll logic needed
+
   return (
     <div className={`h-screen w-screen flex overflow-hidden ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}>
       <AdminSidebar active={activeTab} onSelect={setActiveTab} onLogout={onLogout} />
 
-      <div className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden md:ml-64 hide-scrollbar">
+      <div
+        className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden hide-vertical-scrollbar"
+        style={{ marginLeft: '12rem', marginRight: '3rem' }}
+      >
         {activeTab === 'approvals' ? (
           <div className="w-full h-full">
             {approvalsContent}

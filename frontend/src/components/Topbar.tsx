@@ -75,7 +75,7 @@ const TopBar: React.FC<TopBarProps> = ({
         </div>
 
       {/* Icons */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 mr-6">
 
         <IconButton 
           icon={isDarkMode ? Sun : Moon} 
