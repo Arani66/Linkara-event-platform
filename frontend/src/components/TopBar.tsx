@@ -40,7 +40,7 @@ const TopBar: React.FC<TopBarProps> = ({ searchText, setSearchText, showCreateBu
             placeholder="Search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            className="bg-transparent border-none ml-3 w-full text-slate-700 placeholder-slate-400"
+            className="search-input ml-3 w-full text-slate-700 placeholder-slate-400 h-8 bg-transparent border-none outline-none"
           />
         </div>
 
