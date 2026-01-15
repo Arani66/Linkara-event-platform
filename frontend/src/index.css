@@ -9,30 +9,6 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body, #root {
-  height: 100%;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  background: #ffffff;
-  color: var(--fg);
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
-}
-
-html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar {
-  display: none;  /* Chrome, Safari and Opera */
-}
-
-/* Hide scrollbar while keeping scroll functionality */
-.hide-scrollbar {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
-}
-
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;  /* Chrome, Safari and Opera */
-}
 
 h1 { margin: 0 0 0.5rem 0 }
 
@@ -857,6 +833,23 @@ textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(-
 .role-option-desc {
   font-size: 0.875rem;
   color: #64748b;
+}
+
+html, body, #root, #app, #vite-root {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  overflow: hidden !important;
+}
+
+body > * {
+  margin: 0 !important;
+}
+
+/* Top navbar search bar issue */
+input.search-input {
+  border: none;
 }
 
 /* Responsive Design for Landing */

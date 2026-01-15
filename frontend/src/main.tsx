@@ -10,6 +10,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <React.StrictMode>
-    <App />
+    <div style={{ width: "100vw", height: "100vh" }}>
+      <App />
+    </div>
   </React.StrictMode>
 )
