@@ -922,4 +922,11 @@ input.search-input {
   scrollbar-width: none;  /* Firefox */
 }
 
-
+/* Scroll bar hide for proposal listing */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
