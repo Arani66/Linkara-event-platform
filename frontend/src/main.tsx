@@ -14,6 +14,7 @@ createRoot(rootElement).render(
     <BrowserRouter>
       <div style={{ width: "100vw", height: "100vh" }}>
         <App />
+        {/* <SponsorDashboard /> */}
       </div>
     </BrowserRouter>
   </React.StrictMode>

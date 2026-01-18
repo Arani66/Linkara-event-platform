@@ -9,6 +9,7 @@ import AdminDashboard from './pages/AdminDashboard'
 import CommunityAdminDashboard from './pages/CommunityAdminDashboard'
 import CommunityAdminDashboard2 from './pages/CommunityAdminDashboard2'
 import CommunityAdminEventsPage from './pages/CommunityAdminEventsPage'
+import SponsorDashboard from './pages/SponsorDashboard'
 
 /* ---------------------- Types ---------------------- */
 type User = { id: number; email: string; isAdmin?: boolean; role?: string }
@@ -79,6 +80,11 @@ export default function App() {
         <Route
           path="/admin-events"
           element={ <CommunityAdminEventsPage /> }
+        />
+
+        <Route
+          path="/sponsor"
+          element={<SponsorDashboard />}
         />
 
         {/* ---------- Fallback Route ---------- */}
