@@ -316,16 +316,16 @@ export default function EventCard({
 
         {/* Location */}
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-          <LocationOnIcon sx={{ fontSize: 20, color: '#04445F', mr: 1.5 }} />
-          <Typography variant="body1" sx={{ color: '#04445F', fontWeight: 500 }}>
+          <LocationOnIcon sx={{ fontSize: 20, color: '#ffffff', mr: 1.5 }} />
+          <Typography variant="body1" sx={{ color: '#ffffff', fontWeight: 500 }}>
             {location}
           </Typography>
         </Box>
 
         {/* Date and time */}
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-          <CalendarTodayIcon sx={{ fontSize: 18, color: '#04445F', mr: 1.5 }} />
-          <Typography variant="body1" sx={{ color: '#04445F', fontWeight: 500 }}>
+          <CalendarTodayIcon sx={{ fontSize: 18, color: '#ffffff', mr: 1.5 }} />
+          <Typography variant="body1" sx={{ color: '#ffffff', fontWeight: 500 }}>
             {eventDate} • {eventTime}
           </Typography>
         </Box>
@@ -333,10 +333,10 @@ export default function EventCard({
         {/* Description */}
         {description && (
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 600, color: '#04445F', mb: 1 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, color: '#ffffff', mb: 1 }}>
               Description
             </Typography>
-            <Typography variant="body2" sx={{ color: '#04445F', lineHeight: 1.6 }}>
+            <Typography variant="body2" sx={{ color: '#ffffff', lineHeight: 1.6 }}>
               {description}
             </Typography>
           </Box>
@@ -350,7 +350,7 @@ export default function EventCard({
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleDialogClose} sx={{ color: '#04445F' }}>
+        <Button onClick={handleDialogClose} sx={{ color: '#ffffff' }}>
           Close
         </Button>
       </DialogActions>
