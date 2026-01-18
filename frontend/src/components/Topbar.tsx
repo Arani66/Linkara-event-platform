@@ -25,7 +25,7 @@ interface TopBarProps {
 const TopBar: React.FC<TopBarProps> = ({
   searchText = "",
   setSearchText = () => {},
-  showCreateButton = false,
+  showCreateButton = true,
   onCreateClick,
 }) => {
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -36,9 +36,10 @@ const TopBar: React.FC<TopBarProps> = ({
   };
 
   return (
-    <div className="flex items-center justify-between w-full bg-white h-16 px-6 border-b border-slate-200">
-      {/* Middle Section: Search + Create */}
-      <div className="flex-1 flex items-center justify-between">
+    <div className="flex items-center justify-between w-full bg-white h-16 px-6 border-b border-slate-200 sticky top-0 z-20"> 
+      {/* Search + Create */}
+      <div className="flex items-center gap-4 flex-1 max-w-2xl"> 
+        {/* Search bar*/}
         <div className="flex items-center bg-white rounded-full px-4 py-2 w-96 shadow-sm border border-slate-200">
           <Search className="text-[#04445F] w-5 h-5" />
           <input
@@ -50,6 +51,7 @@ const TopBar: React.FC<TopBarProps> = ({
           />
         </div>
 
+        {/*Create button */}
         {showCreateButton && (
           <button
             onClick={onCreateClick}
@@ -62,7 +64,7 @@ const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       {/* Right Icons */}
-      <div className="flex items-center gap-2 ml-4 w-80 justify-end">
+      <div className="flex items-center gap-3 ml-4">
         <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
         <IconButton icon={HelpCircle} />
         <IconButton icon={Bell} />
