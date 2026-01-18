@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
 import { BrowserRouter } from 'react-router-dom'
-// import SponsorDashboard from './pages/SponsorDashboard'
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {
