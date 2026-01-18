@@ -8,6 +8,7 @@ import SignUpFlow from './pages/SignUpFlow'
 import AdminDashboard from './pages/AdminDashboard'
 import CommunityAdminDashboard from './pages/CommunityAdminDashboard'
 import CommunityAdminDashboard2 from './pages/CommunityAdminDashboard2'
+import CommunityAdminEventsPage from './pages/CommunityAdminEventsPage'
 
 /* ---------------------- Types ---------------------- */
 type User = { id: number; email: string; isAdmin?: boolean; role?: string }
@@ -74,6 +75,10 @@ export default function App() {
         <Route
           path="/communities2"
           element={ <CommunityAdminDashboard2 /> }
+        />
+        <Route
+          path="/admin-events"
+          element={ <CommunityAdminEventsPage /> }
         />
 
         {/* ---------- Fallback Route ---------- */}
