@@ -9,6 +9,7 @@ import AdminDashboard from './pages/AdminDashboard'
 import CommunityAdminDashboard from './pages/CommunityAdminDashboard'
 import CommunityAdminDashboard2 from './pages/CommunityAdminDashboard2'
 import CommunityAdminEventsPage from './pages/CommunityAdminEventsPage'
+import Footer from './components/Footer'
 import SponsorDashboard from './pages/SponsorDashboard'
 
 /* ---------------------- Types ---------------------- */
@@ -81,6 +82,10 @@ export default function App() {
           path="/admin-events"
           element={ <CommunityAdminEventsPage /> }
         />
+        <Route 
+          path = "/footer"
+          element = {<Footer role= "communityadmin"/>}
+        />  
 
         <Route
           path="/sponsor"

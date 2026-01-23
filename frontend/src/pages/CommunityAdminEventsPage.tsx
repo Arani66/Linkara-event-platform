@@ -3,6 +3,7 @@ import Sidebar from "../components/Sidebar";
 import TopBar from "../components/Topbar";
 import Calendar from "../components/Calendar";
 import EventCard from "../components/EventCard";
+import Footer from "../components/Footer";
 
 const OngoingEvents = [
     { id: 1,
@@ -13,7 +14,7 @@ const OngoingEvents = [
     eventDate: "Dec 10",
     eventTime: "1.00pm",
     imageUrl: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=500&auto=format&fit=crop&q=60",
-    clubName: "IIT Rotaract Club",},
+    clubName: "Sports Union IIT",},
 
     { id: 2,
     title: "Christmas Carols",
@@ -27,8 +28,8 @@ const OngoingEvents = [
 
     { id: 3,
     title: "Sally's manor 2025",
-    description: "Join us for annual track and field events.",
-    category: "Sports" ,
+    description: "Join us for horror filled experince and snacks.",
+    category: "Entertainment" ,
     location: "Park Grounds",
     eventDate: "Dec 10",
     eventTime: "1.00pm",
@@ -38,24 +39,24 @@ const OngoingEvents = [
 
 const PastEvents = [
         { id: 1,
-    title: "IIT Sportsmeet 2025",
-    description: "Join us for annual track and field events.",
-    category: "Sports" ,
-    location: "Park Grounds",
-    eventDate: "Dec 10",
-    eventTime: "1.00pm",
-    imageUrl: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=500&auto=format&fit=crop&q=60",
-    clubName: "IIT Rotaract Club",},
+    title: "AI & Future Tech Summit",
+    description: "Join us for annual track and Join industry leaders to discuss the future of artificial intelligence in Sri Lanka.",
+    category: "Technology" ,
+    location: "GP Main Auditorium",
+    eventDate: "Jun 10 2026",
+    eventTime: "9.00am",
+    imageUrl: "https://static.vecteezy.com/system/resources/thumbnails/040/878/036/small/ai-generated-word-ai-artificial-intelligence-circuit-board-with-blue-and-orange-glow-photo.jpg",
+    clubName: "IEEE CS Club IIT",},
 
     { id: 2,
-    title: "IIT Sportsmeet 2025",
-    description: "Join us for annual track and field events.",
-    category: "Sports" ,
-    location: "Park Grounds",
+    title: "Hackathon: Code Red",
+    description: "Hackathon: Code Red.",
+    category: "Technology" ,
+    location: "SP Level 2",
     eventDate: "Dec 10",
-    eventTime: "1.00pm",
+    eventTime: "5.00pm",
     imageUrl: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=500&auto=format&fit=crop&q=60",
-    clubName: "IIT Rotaract Club",}
+    clubName: "IEEE CS CLub IIT",}
 ]
 
 const CommunityAdminEventsPage : React.FC = () => {
@@ -64,8 +65,8 @@ const CommunityAdminEventsPage : React.FC = () => {
             <Sidebar/>
             <div className="flex-1 flex flex-col h-full overflow-hidden">
                 <TopBar/>
-                <main className="flex-1 overflow-y-auto p-8">
-                    <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                <main className="flex-1 overflow-y-auto">
+                    <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 p-8">
                         <div className="lg:col-span-3 space-y-8">
                             {/*Ongoing Events*/}
                             <h2 className="text-xl font-bold text-[#04445F] mb-4">Ongoing Events</h2>
@@ -117,6 +118,7 @@ const CommunityAdminEventsPage : React.FC = () => {
                             </div>
                         </div>
                     </div>
+                    <Footer role = "communityadmin"/>
                 </main>
             </div>
         </div>
