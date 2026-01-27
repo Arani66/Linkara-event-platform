@@ -469,7 +469,7 @@ const ActionButtonsGroup = styled.div`
 `;
 
 const MoneyButton = styled.button<{ $variant: 'increase' | 'decrease' }>`
-    background-color: ${props => props.$variant === 'increase' 
+    background: ${props => props.$variant === 'increase' 
         ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' 
         : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'};
     color: white;
