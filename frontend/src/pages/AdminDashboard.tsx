@@ -14,6 +14,7 @@ import AdminSidebar, { AdminNavKey } from '../components/AdminSidebar'
 import Topbar from '../components/Topbar'
 import Calendar from '../components/Calendar'
 import EventCard from '../components/EventCard'
+import AdminSponsorsPage from './AdminSponsorsPage'
 import { ThemeContext } from '../App'
 
 type ApprovalRequest = {
@@ -447,6 +448,22 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     </>
   )
 
+  const sponsorsContent = (
+    <>
+      <Topbar 
+        showCreateButton={false}
+        onSearch={handleApprovalSearch}
+        onHelp={handleHelp}
+        onNotifications={handleNotifications}
+        onSettings={handleSettings}
+      />
+      
+      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+        <AdminSponsorsPage />
+      </div>
+    </>
+  )
+
   // No horizontal scroll logic needed
 
   return (
@@ -461,9 +478,13 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           <div className="w-full h-full">
             {approvalsContent}
           </div>
-        ) : (
+        ) : activeTab === 'events' ? (
           <div className="w-full h-full">
             {eventsContent}
+          </div>
+        ) : (
+          <div className="w-full h-full">
+            {sponsorsContent}
           </div>
         )}
       </div>
