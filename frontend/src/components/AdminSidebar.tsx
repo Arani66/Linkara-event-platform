@@ -1,9 +1,9 @@
 import React, { useState, useContext } from "react";
-import { CheckCircle2, CalendarRange, ChevronFirst, ChevronLast, Menu, X, LogOut } from "lucide-react";
+import { CheckCircle2, CalendarRange, ChevronFirst, ChevronLast, Menu, X, LogOut, Gift } from "lucide-react";
 import logo from "../assets/new_linkara_logo.png";
 import { ThemeContext } from "../App";
 
-export type AdminNavKey = "approvals" | "events";
+export type AdminNavKey = "approvals" | "events" | "sponsors";
 
 interface AdminSidebarProps {
   active: AdminNavKey;
@@ -14,6 +14,7 @@ interface AdminSidebarProps {
 const navItems: { key: AdminNavKey; label: string; icon: React.ElementType }[] = [
   { key: "approvals", label: "Approvals", icon: CheckCircle2 },
   { key: "events", label: "Events", icon: CalendarRange },
+  { key: "sponsors", label: "Sponsors", icon: Gift },
 ];
 
 const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout }) => {
