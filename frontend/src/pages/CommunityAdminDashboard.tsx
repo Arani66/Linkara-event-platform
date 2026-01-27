@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import Sidebar from "../components/Sidebar";
-import TopBar from "../components/TopBar";
+import TopBar from "../components/Topbar";
 import { MoreVertical } from "lucide-react";
 import Calendar from "../components/Calendar"; // ← MUI Calendar
 import communityLogo from "../assets/IEEE-Logo.png";
@@ -74,10 +74,9 @@ const CommunityAdminDashboard: React.FC = () => {
 
       <div className="flex-1 flex flex-col h-full relative">
         <TopBar
-          searchText={searchText}
-          setSearchText={setSearchText}
           showCreateButton
-          onCreateClick={() => setCreateDropdownOpen(!createDropdownOpen)}
+          onCreate={() => setCreateDropdownOpen(!createDropdownOpen)}
+          onSearch={(query) => setSearchText(query)}
         />
 
         {/* Create Dropdown */}

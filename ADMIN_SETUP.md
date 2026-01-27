@@ -32,7 +32,7 @@ This will create:
 
 1. Login with the admin credentials: `nimsararavindu123@gmail.com` / `123`
 2. After successful login, you'll be automatically redirected to the Admin Dashboard
-3. The dashboard shows all pending approval requests with:
+3. The dashboard opens with the **Approvals** section by default, showing all pending approval requests with:
    - User's name and email
    - Requested role (sponsor or community_admin)
    - Company name (for sponsors) or Club name (for community admins)

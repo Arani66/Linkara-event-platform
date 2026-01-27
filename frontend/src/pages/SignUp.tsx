@@ -36,11 +36,11 @@ export default function SignUp({ onSuccess }: SignUpProps) {
   }
 
   return (
-    <div className="auth-card">
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }}>
-        <img src={logo} alt="Linkara Logo" style={{ height: '60px', width: 'auto' }} />
+    <div className="auth-card" style={{  marginTop: '48px' }}>
+      <div style={{  justifyContent: 'center', marginBottom: '0px' }}>
+        <img src={logo} alt="Linkara Logo" style={{ height: '20px', width: 'auto' }} />
       </div>
-      <div className="auth-header">
+      <div className="auth-header" >
         <h2>Create account</h2>
         <div className="auth-sub">Start your free account — no credit card required</div>
       </div>

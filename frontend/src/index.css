@@ -90,7 +90,7 @@ body {
   border-radius: 24px;
   box-shadow: 0 10px 40px rgba(2,6,23,0.12);
   overflow: hidden;
-  margin: 0 auto;
+  margin: 50px auto ;
 }
 
 /* Simple Sign In Layout */
@@ -922,4 +922,11 @@ input.search-input {
   scrollbar-width: none;  /* Firefox */
 }
 
-
+/* Scroll bar hide for proposal listing */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}

@@ -22,6 +22,9 @@ docker run --rm --name sdgp-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_D
 # Apply schema
 docker cp database/init.sql sdgp-postgres:/init.sql
 docker exec -i sdgp-postgres bash -c "until pg_isready -U postgres -d sdgp; do sleep 1; done; psql -U postgres -d sdgp -f /init.sql"
+
+# Create admin user and sample data (optional but recommended)
+docker exec -i sdgp-postgres psql -U postgres -d sdgp < database/seed_admin.sql
 ```
 
 **To stop the database container:**
@@ -72,3 +75,12 @@ Default values (suitable for local development):
 - `DATABASE_URL=postgresql://postgres:postgres@localhost:5002/sdgp`
 - `JWT_SECRET=replace_with_secure_secret`
 
+## Admin Dashboard
+
+To access the admin dashboard for managing approval requests:
+
+**Admin Credentials:**
+- Email: `nimsararavindu123@gmail.com`
+- Password: `123`
+
+The admin user is created when you run the `database/seed_admin.sql` script (step 1 above). For more details about admin features and approval workflows, see [ADMIN_SETUP.md](ADMIN_SETUP.md).
