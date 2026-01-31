@@ -47,6 +47,8 @@ interface TopBarProps {
   onAccept?: (id: number) => void;
   onReject?: (id: number) => void;
   title?: string;
+  // NEW: Mobile RightPanel state
+  setIsRightPanelOpen?: (open: boolean) => void;
 }
 
 const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
@@ -61,6 +63,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
       onAccept,
       onReject,
       title = "Dashboard",
+      setIsRightPanelOpen = () => {},
     },
     ref
   ) => {
@@ -219,23 +222,38 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
                 {showCreateButton && (
                   <button
                     onClick={onCreateClick}
-                    className="w-full px-4 py-2 flex gap-2 hover:bg-gray-700 hover:text-white"
+                    className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
                   >
-                    <Plus size={18} /> Create
+                    <Plus size={18} />
+                    <span>Create</span>
                   </button>
                 )}
 
-                <button className="w-full px-4 py-2 flex gap-2 hover:bg-gray-700 hover:text-white">
-                  <HelpCircle size={18} /> Help
+                {/* NEW: Open RightPanel on mobile */}
+                <button
+                  onClick={() => {
+                    setIsRightPanelOpen(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
+                >
+                  <Sun size={18} />
+                  <span>Calendar</span>
                 </button>
 
-                {/* 🔴 FIXED MOBILE NOTIFICATIONS */}
+                <button className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white">
+                  <HelpCircle size={18} />
+                  <span>Help</span>
+                </button>
+
+                {/* Mobile Notifications */}
                 <div className="relative">
                   <button
                     onClick={() => setNotifOpen(!notifOpen)}
-                    className="w-full px-4 py-2 flex gap-2 hover:bg-gray-700 hover:text-white"
+                    className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
                   >
-                    <Bell size={18} /> Notifications
+                    <Bell size={18} />
+                    <span>Notifications</span>
                     {notifications.length > 0 && (
                       <span className="ml-auto text-xs bg-red-500 text-white w-4 h-4 rounded-full flex items-center justify-center">
                         {notifications.length}
@@ -245,7 +263,8 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
 
                   {notifOpen && notifications.length > 0 && (
                     <div
-                      className="absolute top-full right-0 mt-1 w-64 z-50"
+                      className="absolute top-full right-0 mt-1 z-50"
+                      style={{ width: "min(256px, calc(100vw - 32px))" }}
                       onMouseDown={(e) => e.stopPropagation()}
                     >
                       <NotificationDropdown
@@ -258,12 +277,14 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
                   )}
                 </div>
 
-                <button className="w-full px-4 py-2 flex gap-2 hover:bg-gray-700 hover:text-white">
-                  <Settings size={18} /> Settings
+                <button className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white">
+                  <Settings size={18} />
+                  <span>Settings</span>
                 </button>
 
-                <button className="w-full px-4 py-2 flex gap-2 hover:bg-gray-700 hover:text-white">
-                  <CircleUser size={18} /> Profile
+                <button className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white">
+                  <CircleUser size={18} />
+                  <span>Profile</span>
                 </button>
               </div>
             )}
