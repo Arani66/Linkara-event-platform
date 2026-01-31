@@ -1,17 +1,15 @@
 // CommunityAdminDashboard.tsx
 import React, { useState, useRef, useEffect } from "react";
 import Sidebar from "../components/Sidebar";
-import TopBar from "../components/Topbar";
-import Calendar from "../components/Calendar";
+import TopBar from "../components/TopBar";
 import communityLogo from "../assets/IEEE-Logo.png";
-
 import CreatePostForm from "../components/CreatePostForm";
 import CreateEventForm from "../components/CreateEventForm";
-import EventCard from "../components/EventCard";
 import EventPostCard from "../components/EventPostCard";
+import NewEventCard from "../components/NewEventCard";
+import RightPanel from "../components/RightPanel";
 import type { JoinRequest } from "../types/notification";
 import { useTheme } from "../App";
-import NewEventCard from "../components/NewEventCard";
 
 type Event = {
   id: number;
@@ -29,17 +27,19 @@ type Event = {
 const CommunityAdminDashboard: React.FC = () => {
   const { isDarkMode } = useTheme();
 
+  // State
   const [events, setEvents] = useState<Event[]>([]);
   const [posts, setPosts] = useState<any[]>([]);
   const [searchText, setSearchText] = useState("");
   const [createDropdownOpen, setCreateDropdownOpen] = useState(false);
   const [activeForm, setActiveForm] = useState<"post" | "event" | null>(null);
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
 
   const createBtnRef = useRef<HTMLButtonElement>(null);
   const createRef = useRef<HTMLDivElement>(null);
   const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
-  // 👥 Mock user join requests for notifications
+  // Mock notifications
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([
     { id: 1, name: "John Doe", email: "john@gmail.com" },
     { id: 2, name: "Aisha Khan", email: "aisha@gmail.com" },
@@ -84,10 +84,6 @@ const CommunityAdminDashboard: React.FC = () => {
   // Theme-aware classes
   const mainBg = isDarkMode ? "bg-gray-900" : "bg-gray-100";
   const middlePanelBg = isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-l";
-  const dropdownBg = isDarkMode ? "bg-gray-800 border-gray-700 text-white" : "bg-white border text-black";
-  const dropdownHover = isDarkMode ? "hover:bg-gray-700" : "hover:bg-gray-100";
-  const bgColor = isDarkMode ? "bg-gray-900" : "bg-white";
-  const borderColor = isDarkMode ? "border-l border-gray-700" : "border-r border-gray-200";
 
   // Close create dropdown when clicking outside
   useEffect(() => {
@@ -125,7 +121,7 @@ const CommunityAdminDashboard: React.FC = () => {
     <div className={`flex h-screen ${mainBg}`}>
       <Sidebar />
       <div className="flex-1 flex flex-col h-full relative">
-        {/* Top Bar with notifications */}
+        {/* Top Bar */}
         <TopBar
           showCreateButton
           onCreateClick={handleCreateClick}
@@ -135,6 +131,7 @@ const CommunityAdminDashboard: React.FC = () => {
           notifications={joinRequests}
           onAccept={handleAcceptRequest}
           onReject={handleRejectRequest}
+          setIsRightPanelOpen={setIsRightPanelOpen} // pass setter
         />
 
         {/* Create Dropdown */}
@@ -147,16 +144,22 @@ const CommunityAdminDashboard: React.FC = () => {
               left: dropdownPos.left,
               zIndex: 50,
             }}
-            className={`w-44 rounded-lg border shadow-lg ${dropdownBg}`}
+            className={`w-44 rounded-lg border shadow-lg ${
+              isDarkMode ? "bg-gray-800 text-white" : "bg-white text-black"
+            }`}
           >
             <button
-              className={`w-full px-4 py-2 text-left text-sm ${dropdownHover}`}
+              className={`w-full px-4 py-2 text-left text-sm ${
+                isDarkMode ? "hover:bg-gray-700" : "hover:bg-gray-100"
+              }`}
               onClick={() => { setActiveForm("post"); setCreateDropdownOpen(false); }}
             >
               Create Post
             </button>
             <button
-              className={`w-full px-4 py-2 text-left text-sm ${dropdownHover}`}
+              className={`w-full px-4 py-2 text-left text-sm ${
+                isDarkMode ? "hover:bg-gray-700" : "hover:bg-gray-100"
+              }`}
               onClick={() => { setActiveForm("event"); setCreateDropdownOpen(false); }}
             >
               Create Event
@@ -189,17 +192,17 @@ const CommunityAdminDashboard: React.FC = () => {
                     setEvents(events.map(e => e.id === id ? { ...e, pinned: !e.pinned } : e))
                   }
                 />
-            ))}
+              ))}
           </div>
 
           {/* Right Panel */}
-          <div className={`w-80 ${bgColor} ${borderColor} border-l p-4 flex-shrink-0`}>
-            <div className="mx-auto h-28 w-28 rounded-full overflow-hidden">
-              <img src={communityLogo} alt="Community Logo" className="h-full w-full object-contain" />
-            </div>
-            <h4 className="mt-6 mb-3 text-center font-semibold text-white">Book Sponsor Meetings</h4>
-            <Calendar onDateClick={(date) => console.log("Selected date:", date)} />
-          </div>
+          <RightPanel
+            logoSrc={communityLogo}
+            isDarkMode={isDarkMode}
+            onDateClick={(date) => console.log("Selected date:", date)}
+            isMobileOpen={isRightPanelOpen} // mobile drawer state
+            onClose={() => setIsRightPanelOpen(false)}
+          />
         </div>
       </div>
     </div>
