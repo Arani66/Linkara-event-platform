@@ -31,7 +31,52 @@ async function verifyAdmin(req: Request, res: Response, next: Function) {
   }
 }
 
+// ============================================================
+// APPROVAL REQUESTS
+// ============================================================
+
 // Get all pending approval requests
+// NOTE: export route is defined BEFORE the :id routes so Express
+// doesn't accidentally match "export" as an :id param.
+router.get('/approval-requests/export/csv', verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    const result = await db.query(
+      `SELECT 
+        u.first_name, 
+        u.email,
+        ar.requested_role, 
+        ar.company_name, 
+        ar.club_name, 
+        ar.status, 
+        ar.created_at
+      FROM approval_requests ar
+      JOIN users u ON ar.user_id = u.id
+      ORDER BY ar.created_at DESC`
+    )
+
+    const rows = result.rows
+    const csv = [
+      ['Name', 'Email', 'Role', 'Company', 'Club', 'Status', 'Date'].join(','),
+      ...rows.map(row => [
+        row.first_name || 'N/A',
+        row.email,
+        row.requested_role,
+        row.company_name || 'N/A',
+        row.club_name || 'N/A',
+        row.status,
+        new Date(row.created_at).toLocaleDateString()
+      ].map(val => `"${val}"`).join(','))
+    ].join('\n')
+
+    res.setHeader('Content-Type', 'text/csv')
+    res.setHeader('Content-Disposition', 'attachment; filename="approvals.csv"')
+    return res.send(csv)
+  } catch (err) {
+    console.error(err)
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
 router.get('/approval-requests', verifyAdmin, async (req: Request, res: Response) => {
   try {
     const result = await db.query(
@@ -106,6 +151,19 @@ router.post('/approval-requests/:id/approve', verifyAdmin, async (req: Request, 
       [adminId, requestId]
     )
 
+    // ============================================================
+    // NEW: If the approved role is community_admin, auto-create
+    // their community channel in the communities table.
+    // This is the moment the community is born.
+    // ============================================================
+    if (request.requested_role === 'community_admin') {
+      await db.query(
+        `INSERT INTO communities (user_id, club_name)
+         VALUES ($1, $2)`,
+        [request.user_id, request.club_name]
+      )
+    }
+
     // Send approval email
     await sendApprovalEmail(user.email, user.first_name, request.requested_role)
 
@@ -161,45 +219,9 @@ router.post('/approval-requests/:id/reject', verifyAdmin, async (req: Request, r
   }
 })
 
-// Export approvals as CSV
-router.get('/approval-requests/export/csv', verifyAdmin, async (req: Request, res: Response) => {
-  try {
-    const result = await db.query(
-      `SELECT 
-        u.first_name, 
-        u.email,
-        ar.requested_role, 
-        ar.company_name, 
-        ar.club_name, 
-        ar.status, 
-        ar.created_at
-      FROM approval_requests ar
-      JOIN users u ON ar.user_id = u.id
-      ORDER BY ar.created_at DESC`
-    )
-
-    const rows = result.rows
-    const csv = [
-      ['Name', 'Email', 'Role', 'Company', 'Club', 'Status', 'Date'].join(','),
-      ...rows.map(row => [
-        row.first_name || 'N/A',
-        row.email,
-        row.requested_role,
-        row.company_name || 'N/A',
-        row.club_name || 'N/A',
-        row.status,
-        new Date(row.created_at).toLocaleDateString()
-      ].map(val => `"${val}"`).join(','))
-    ].join('\n')
-
-    res.setHeader('Content-Type', 'text/csv')
-    res.setHeader('Content-Disposition', 'attachment; filename="approvals.csv"')
-    return res.send(csv)
-  } catch (err) {
-    console.error(err)
-    return res.status(500).json({ error: 'Internal server error' })
-  }
-})
+// ============================================================
+// SETTINGS
+// ============================================================
 
 // Get admin settings
 router.get('/settings', verifyAdmin, async (req: Request, res: Response) => {
@@ -229,7 +251,6 @@ router.get('/settings', verifyAdmin, async (req: Request, res: Response) => {
 // Update admin settings
 router.post('/settings', verifyAdmin, async (req: Request, res: Response) => {
   try {
-    const adminId = req.body._adminId
     const { notifications, emailNotifications, darkMode } = req.body
 
     // In a real app, you'd save these to a settings table
@@ -247,6 +268,10 @@ router.post('/settings', verifyAdmin, async (req: Request, res: Response) => {
     return res.status(500).json({ error: 'Internal server error' })
   }
 })
+
+// ============================================================
+// HELP
+// ============================================================
 
 // Get help & FAQs
 router.get('/help', verifyAdmin, async (req: Request, res: Response) => {
