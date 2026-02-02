@@ -1,96 +1,298 @@
-import React, {useContext} from 'react';
-import { Search, HelpCircle, Bell, Settings, CircleUser, Plus, Sun, Moon} from 'lucide-react';
-import { ThemeContext } from '../App';
+// TopBar.tsx
+import React, { useState, useRef, useEffect, forwardRef } from "react";
+import {
+  Search,
+  HelpCircle,
+  Bell,
+  Settings,
+  CircleUser,
+  Plus,
+  Sun,
+  Moon,
+  MoreVertical,
+} from "lucide-react";
+import { useTheme } from "../App";
+import NotificationDropdown from "./NotificationDropdown";
+import type { JoinRequest } from "../types/notification";
 
-// Icon Buttons
 interface IconButtonProps {
-  icon: React.ElementType; // to expect react component that can be rendered into a JSX tag, here <icon>
-  onClick?: () => void; // for now it doesn't return anything
-  isDarkMode?: boolean;
+  icon: React.ElementType;
+  onClick?: () => void;
 }
 
-const IconButton: React.FC<IconButtonProps> = ({ icon: Icon, onClick, isDarkMode = false }) => {
+const IconButton: React.FC<IconButtonProps> = ({ icon: Icon, onClick }) => {
+  const { isDarkMode } = useTheme();
   return (
     <button
       onClick={onClick}
-      className={`p-2 rounded-full transition-all duration-200 ${
-        isDarkMode 
-          ? 'text-slate-300 hover:bg-slate-700 hover:text-emerald-400' 
-          : 'text-[#04445F] hover:bg-[#E2E8F0] hover:text-[#4CAF50]'
-      }`}
-      >
+      className={`p-2 rounded-full transition-all duration-200
+        ${
+          isDarkMode
+            ? "text-gray-200 hover:bg-gray-700"
+            : "text-[#04445F] hover:bg-[#E2E8F0] hover:text-[#4CAF50]"
+        }`}
+    >
       <Icon size={24} />
     </button>
   );
 };
 
-// Create button and Search bar
 interface TopBarProps {
-  showCreateButton?: boolean; // only some have create button
-  onSearch?: (query: string) => void;
-  onHelp?: () => void;
-  onNotifications?: () => void;
-  onSettings?: () => void;
-  onCreate?: () => void;
+  searchText?: string;
+  setSearchText?: (text: string) => void;
+  showCreateButton?: boolean;
+  onCreateClick?: () => void;
+  createBtnRef?: React.Ref<HTMLButtonElement>;
+  notifications?: JoinRequest[];
+  onAccept?: (id: number) => void;
+  onReject?: (id: number) => void;
+  title?: string;
+  // NEW: Mobile RightPanel state
+  setIsRightPanelOpen?: (open: boolean) => void;
 }
 
-const TopBar: React.FC<TopBarProps> = ({ 
-  showCreateButton, 
-  onSearch, 
-  onHelp, 
-  onNotifications, 
-  onSettings,
-  onCreate 
-}) => {
-    const themeContext = useContext(ThemeContext)
-    const isDarkMode = themeContext?.isDarkMode ?? false
-    const toggleTheme = themeContext?.toggleTheme ?? (() => {})
+const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
+  (
+    {
+      searchText = "",
+      setSearchText = () => {},
+      showCreateButton = false,
+      onCreateClick,
+      createBtnRef,
+      notifications = [],
+      onAccept,
+      onReject,
+      title = "Dashboard",
+      setIsRightPanelOpen = () => {},
+    },
+    ref
+  ) => {
+    const { isDarkMode, toggleTheme } = useTheme();
+    const [notifOpen, setNotifOpen] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+    const notifRef = useRef<HTMLDivElement>(null);
+    const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+    // Close dropdowns when clicking outside
+    useEffect(() => {
+      const handleClickOutside = (event: MouseEvent) => {
+        if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+          setNotifOpen(false);
+        }
+        if (
+          mobileMenuRef.current &&
+          !mobileMenuRef.current.contains(event.target as Node)
+        ) {
+          setMobileMenuOpen(false);
+        }
+      };
+
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
     return (
-    <div className={`flex justify-between items-center w-full p-4 ${isDarkMode ? 'bg-slate-900' : 'bg-white'}`}>
-      
-      <div className="flex items-center gap-4"> {/* to group seach bar and create button */}
+      <div
+        ref={ref}
+        className={`flex items-center justify-between w-full h-16 px-4 md:px-6 border-b transition-colors
+          ${
+            isDarkMode
+              ? "bg-gray-900 border-gray-700"
+              : "bg-white border-slate-200"
+          }`}
+      >
+        {/* LEFT */}
+        <div className="flex items-center flex-1 min-w-0 gap-2 md:gap-4">
+          {/* Search */}
+          <div
+            className={`flex items-center rounded-full px-4 py-2 shadow-sm border flex-1 min-w-0
+              ${
+                isDarkMode
+                  ? "bg-gray-800 border-gray-700"
+                  : "bg-white border-slate-200"
+              }`}
+          >
+            <Search
+              className={`w-5 h-5 ${
+                isDarkMode ? "text-gray-300" : "text-[#04445F]"
+              }`}
+            />
+            <input
+              type="text"
+              placeholder="Search"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              className={`ml-3 w-full h-8 bg-transparent border-none outline-none placeholder-gray-400
+                ${
+                  isDarkMode
+                    ? "text-gray-200 placeholder-gray-500"
+                    : "text-[#04445F]"
+                }`}
+            />
+          </div>
 
-      {/* Search Bar */}
-      <div className={`flex items-center rounded-full px-4 py-2 w-96 shadow-sm ${isDarkMode ? 'bg-slate-800' : 'bg-white border border-slate-200'}`}>
-        <Search className={`w-5 h-5 ${isDarkMode ? 'text-slate-400' : 'text-[#04445F]'}`} />
-        <input 
-          type="text" 
-          placeholder="Search" 
-          className={`bg-transparent border-none ml-3 w-full outline-none ${isDarkMode ? 'text-slate-200 placeholder-slate-500' : 'text-slate-700 placeholder-slate-400'}`}
-          onChange={(e) => onSearch?.(e.target.value)}
-          style={{ backgroundColor: 'transparent', color: isDarkMode ? '#e2e8f0' : '#334155' }}
-        />
-      </div>
-        
-        {/* Create Button */}
-      {showCreateButton && (
-          <button 
-            onClick={onCreate}
-            className={`flex items-center gap-2 text-white px-4 py-2 rounded-full transition-colors shadow-sm ${isDarkMode ? 'bg-slate-700 hover:bg-slate-600' : 'bg-[#04445F] hover:bg-[#03364d]'}`}>
-            <Plus size={20} />
-            <span className="font-medium">Create</span>
-          </button>
-        )}
-
+          {/* Desktop Create */}
+          {showCreateButton && (
+            <div className="hidden md:flex flex-shrink-0 mr-20">
+              <button
+                ref={createBtnRef}
+                onClick={onCreateClick}
+                className={`flex items-center gap-2 px-4 py-2 rounded-full shadow-sm
+                  ${
+                    isDarkMode
+                      ? "bg-gray-700 hover:bg-gray-600 text-white"
+                      : "bg-[#04445F] hover:bg-[#03364D] text-white"
+                  }`}
+              >
+                <Plus size={20} />
+                <span>Create</span>
+              </button>
+            </div>
+          )}
         </div>
 
-      {/* Icons */}
-      <div className="flex items-center gap-2 mr-6">
+        {/* RIGHT */}
+        <div className="flex items-center gap-2 md:gap-3">
+          <IconButton
+            icon={isDarkMode ? Sun : Moon}
+            onClick={toggleTheme}
+          />
 
-        <IconButton 
-          icon={isDarkMode ? Sun : Moon} 
-          onClick={toggleTheme}
-          isDarkMode={isDarkMode}
-        />
-        <IconButton icon={HelpCircle} onClick={onHelp} isDarkMode={isDarkMode} />
-        <IconButton icon={Bell} onClick={onNotifications} isDarkMode={isDarkMode} />
-        <IconButton icon={Settings} onClick={onSettings} isDarkMode={isDarkMode} />
-        <IconButton icon={CircleUser} isDarkMode={isDarkMode} />
-        
+          {/* Desktop Icons */}
+          <div className="hidden md:flex items-center gap-2">
+            <IconButton icon={HelpCircle} />
+
+            {/* Desktop Notifications */}
+            <div ref={notifRef} className="relative">
+              <button
+                onClick={() => setNotifOpen(!notifOpen)}
+                className={`p-2 rounded-full relative
+                  ${
+                    isDarkMode
+                      ? "text-gray-200 hover:bg-gray-700"
+                      : "text-[#04445F] hover:bg-[#E2E8F0]"
+                  }`}
+              >
+                <Bell size={24} />
+                {notifications.length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 text-xs bg-red-500 text-white rounded-full flex items-center justify-center">
+                    {notifications.length}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && notifications.length > 0 && (
+                <NotificationDropdown
+                  requests={notifications}
+                  onAccept={onAccept}
+                  onReject={onReject}
+                  onClose={() => setNotifOpen(false)}
+                />
+              )}
+            </div>
+
+            <IconButton icon={Settings} />
+            <IconButton icon={CircleUser} />
+          </div>
+
+          {/* Mobile Menu */}
+          <div className="md:hidden relative" ref={mobileMenuRef}>
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className={`p-2 rounded-full
+                ${
+                  isDarkMode
+                    ? "text-gray-200 hover:bg-gray-700"
+                    : "text-[#04445F] hover:bg-[#E2E8F0]"
+                }`}
+            >
+              <MoreVertical size={24} />
+            </button>
+
+            {mobileMenuOpen && (
+              <div
+                className={`absolute right-0 mt-2 w-48 rounded-md shadow-lg z-50
+                  ${
+                    isDarkMode
+                      ? "bg-gray-800 text-gray-200"
+                      : "bg-white text-[#04445F]"
+                  }`}
+              >
+                {showCreateButton && (
+                  <button
+                    onClick={onCreateClick}
+                    className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
+                  >
+                    <Plus size={18} />
+                    <span>Create</span>
+                  </button>
+                )}
+
+                {/* NEW: Open RightPanel on mobile */}
+                <button
+                  onClick={() => {
+                    setIsRightPanelOpen(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
+                >
+                  <Sun size={18} />
+                  <span>Calendar</span>
+                </button>
+
+                <button className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white">
+                  <HelpCircle size={18} />
+                  <span>Help</span>
+                </button>
+
+                {/* Mobile Notifications */}
+                <div className="relative">
+                  <button
+                    onClick={() => setNotifOpen(!notifOpen)}
+                    className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
+                  >
+                    <Bell size={18} />
+                    <span>Notifications</span>
+                    {notifications.length > 0 && (
+                      <span className="ml-auto text-xs bg-red-500 text-white w-4 h-4 rounded-full flex items-center justify-center">
+                        {notifications.length}
+                      </span>
+                    )}
+                  </button>
+
+                  {notifOpen && notifications.length > 0 && (
+                    <div
+                      className="absolute top-full right-0 mt-1 z-50"
+                      style={{ width: "min(256px, calc(100vw - 32px))" }}
+                      onMouseDown={(e) => e.stopPropagation()}
+                    >
+                      <NotificationDropdown
+                        requests={notifications}
+                        onAccept={onAccept}
+                        onReject={onReject}
+                        onClose={() => setNotifOpen(false)}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <button className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white">
+                  <Settings size={18} />
+                  <span>Settings</span>
+                </button>
+
+                <button className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white">
+                  <CircleUser size={18} />
+                  <span>Profile</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-
-    </div>
-  );
-};
+    );
+  }
+);
 
 export default TopBar;
