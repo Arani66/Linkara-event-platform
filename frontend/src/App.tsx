@@ -4,9 +4,17 @@ import SignUp from './pages/SignUp'
 import Landing from './pages/Landing'
 import SignUpFlow from './pages/SignUpFlow'
 import AdminDashboard from './pages/AdminDashboard'
+import CommunityAdminDashboard from './pages/CommunityAdminDashboard'
 
-type View = 'landing' | 'signin' | 'signup' | 'signupflow' | 'home' | 'admin'
-type User = { id: number; email: string; isAdmin?: boolean; role?: string }
+type View = 'landing' | 'signin' | 'signup' | 'signupflow' | 'home' | 'admin' | 'community_admin' | 'pending'
+type User = {
+  id: number
+  email: string
+  isAdmin?: boolean
+  role?: string
+  is_approved?: boolean
+  community_id?: number | null
+}
 type Role = 'user' | 'sponsor' | 'community_admin'
 
 // Theme Context
@@ -49,53 +57,117 @@ export default function App() {
     setIsDarkMode(prev => !prev)
   }
 
-  function onSuccess(u: User) {
-    setUser(u)
-    // Redirect to admin dashboard if user is admin
-    if (u.isAdmin) {
-      setView('admin')
-    } else {
-      setView('home')
-    }
+  function handleLogout() {
+    localStorage.removeItem('token')
+    setUser(null)
+    setView('landing')
   }
 
-  // For auth views, render without the main wrapper
+  function onSuccess(u: User) {
+    setUser(u)
+
+    // Platform admin → admin dashboard
+    if (u.isAdmin) {
+      setView('admin')
+      return
+    }
+
+    // Approved community_admin with a community → community admin dashboard
+    if (u.role === 'community_admin' && u.is_approved && u.community_id) {
+      setView('community_admin')
+      return
+    }
+
+    // Pending approval (sponsor or community_admin not yet approved)
+    if (!u.is_approved && (u.role === null || u.role === undefined)) {
+      setView('pending')
+      return
+    }
+
+    // Everyone else (volunteers, etc.) → home
+    setView('home')
+  }
+
+  // ============================================================
+  // AUTH VIEWS (no theme wrapper needed)
+  // ============================================================
+
   if (view === 'signin') {
     return <SignIn onSuccess={onSuccess} onNavigateToSignup={() => setView('signupflow')} />
   }
 
   if (view === 'signupflow') {
-    return <SignUpFlow initialRole={selectedRole} onBack={() => setView('landing')} onCreated={(u) => { onSuccess(u); setView('home') }} />
+    return <SignUpFlow initialRole={selectedRole} onBack={() => setView('landing')} onCreated={(u) => { onSuccess(u) }} />
   }
 
   if (view === 'landing') {
-    return <Landing onLogin={() => setView('signin')} onSignup={(role) => { setSelectedRole(role); setView('signupflow'); }} />
+    return <Landing onLogin={() => setView('signin')} onSignup={(role) => { setSelectedRole(role); setView('signupflow') }} />
   }
 
-  // Admin dashboard needs full-bleed layout without global padding
-  if (view === 'admin' && user && user.isAdmin) {
+  // ============================================================
+  // THEMED VIEWS (wrapped in ThemeContext)
+  // ============================================================
+
+  // Platform admin dashboard
+  if (view === 'admin' && user?.isAdmin) {
     return (
       <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
-        <AdminDashboard onLogout={() => {
-          localStorage.removeItem('token')
-          setUser(null)
-          setView('landing')
-        }} />
+        <AdminDashboard onLogout={handleLogout} />
       </ThemeContext.Provider>
     )
   }
 
-  return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
-      {view === 'signup' && !user && <SignUp onSuccess={onSuccess} />}
+  // Community admin dashboard
+  if (view === 'community_admin' && user?.role === 'community_admin') {
+    return (
+      <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
+        <CommunityAdminDashboard />
+      </ThemeContext.Provider>
+    )
+  }
 
-      {view === 'home' && user && (
-        <div>
-          <h2>Welcome</h2>
-          <p>Signed in as <strong>{user.email}</strong></p>
-          <button onClick={() => { localStorage.removeItem('token'); setUser(null); setView('signin') }}>Sign Out</button>
+  // Pending approval screen
+  if (view === 'pending' && user) {
+    return (
+      <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
+        <div className={`min-h-screen flex items-center justify-center ${isDarkMode ? 'bg-gray-900' : 'bg-gray-100'}`}>
+          <div className={`max-w-md w-full mx-4 p-8 rounded-xl shadow-lg text-center ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+            <div className="text-5xl mb-4">⏳</div>
+            <h2 className={`text-xl font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+              Approval Pending
+            </h2>
+            <p className={`text-sm mb-6 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+              Your account is waiting for platform admin approval. You'll be notified once it's reviewed.
+            </p>
+            <p className={`text-xs mb-6 ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
+              Signed in as <strong>{user.email}</strong>
+            </p>
+            <button
+              onClick={handleLogout}
+              className="px-4 py-2 text-sm rounded-lg bg-red-500 text-white hover:bg-red-600 transition"
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
-      )}
-    </main>
+      </ThemeContext.Provider>
+    )
+  }
+
+  // Default home (volunteers and other roles)
+  return (
+    <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
+      <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
+        {view === 'signup' && !user && <SignUp onSuccess={onSuccess} />}
+
+        {view === 'home' && user && (
+          <div>
+            <h2>Welcome</h2>
+            <p>Signed in as <strong>{user.email}</strong> — Role: {user.role || 'volunteer'}</p>
+            <button onClick={handleLogout}>Sign Out</button>
+          </div>
+        )}
+      </main>
+    </ThemeContext.Provider>
   )
 }
