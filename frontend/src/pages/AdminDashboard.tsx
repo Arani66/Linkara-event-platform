@@ -257,6 +257,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const approvalsContent = (
     <>
       <Topbar 
+        searchText={approvalSearchQuery}
+        setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
         onSearch={handleApprovalSearch}
         onHelp={handleHelp}
@@ -400,6 +402,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const eventsContent = (
     <>
       <Topbar 
+        searchText={eventsSearchQuery}
+        setSearchText={setEventsSearchQuery}
         showCreateButton={true}
         onSearch={handleEventsSearch}
         onHelp={handleHelp}
@@ -451,6 +455,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const sponsorsContent = (
     <>
       <Topbar 
+        searchText={approvalSearchQuery}
+        setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
         onSearch={handleApprovalSearch}
         onHelp={handleHelp}
@@ -467,6 +473,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const communitiesContent = (
     <>
       <Topbar 
+        searchText={approvalSearchQuery}
+        setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
         onSearch={handleApprovalSearch}
         onHelp={handleHelp}

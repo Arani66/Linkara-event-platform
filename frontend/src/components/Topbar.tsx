@@ -40,12 +40,17 @@ const IconButton: React.FC<IconButtonProps> = ({ icon: Icon, onClick }) => {
 interface TopBarProps {
   searchText?: string;
   setSearchText?: (text: string) => void;
+  onSearch?: (query: string) => void;
   showCreateButton?: boolean;
   onCreateClick?: () => void;
+  onCreate?: () => void;
   createBtnRef?: React.Ref<HTMLButtonElement>;
   notifications?: JoinRequest[];
   onAccept?: (id: number) => void;
   onReject?: (id: number) => void;
+  onHelp?: () => void;
+  onNotifications?: () => void;
+  onSettings?: () => void;
   title?: string;
   // NEW: Mobile RightPanel state
   setIsRightPanelOpen?: (open: boolean) => void;
@@ -56,12 +61,17 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
     {
       searchText = "",
       setSearchText = () => {},
+      onSearch,
       showCreateButton = false,
       onCreateClick,
+      onCreate,
       createBtnRef,
       notifications = [],
       onAccept,
       onReject,
+      onHelp,
+      onNotifications,
+      onSettings,
       title = "Dashboard",
       setIsRightPanelOpen = () => {},
     },
@@ -109,7 +119,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
             className={`flex items-center rounded-full px-4 py-2 shadow-sm border flex-1 min-w-0
               ${
                 isDarkMode
-                  ? "bg-gray-800 border-gray-700"
+                  ? "bg-gray-900 border-gray-700"
                   : "bg-white border-slate-200"
               }`}
           >
@@ -122,7 +132,10 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
               type="text"
               placeholder="Search"
               value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
+              onChange={(e) => {
+                setSearchText(e.target.value);
+                onSearch?.(e.target.value);
+              }}
               className={`ml-3 w-full h-8 bg-transparent border-none outline-none placeholder-gray-400
                 ${
                   isDarkMode
@@ -137,7 +150,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
             <div className="hidden md:flex flex-shrink-0 mr-20">
               <button
                 ref={createBtnRef}
-                onClick={onCreateClick}
+                onClick={onCreate || onCreateClick}
                 className={`flex items-center gap-2 px-4 py-2 rounded-full shadow-sm
                   ${
                     isDarkMode
@@ -161,7 +174,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
 
           {/* Desktop Icons */}
           <div className="hidden md:flex items-center gap-2">
-            <IconButton icon={HelpCircle} />
+            <IconButton icon={HelpCircle} onClick={onHelp} />
 
             {/* Desktop Notifications */}
             <div ref={notifRef} className="relative">
@@ -192,7 +205,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
               )}
             </div>
 
-            <IconButton icon={Settings} />
+            <IconButton icon={Settings} onClick={onSettings} />
             <IconButton icon={CircleUser} />
           </div>
 
@@ -221,7 +234,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
               >
                 {showCreateButton && (
                   <button
-                    onClick={onCreateClick}
+                    onClick={onCreate || onCreateClick}
                     className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
                   >
                     <Plus size={18} />
@@ -241,7 +254,10 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
                   <span>Calendar</span>
                 </button>
 
-                <button className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white">
+                <button 
+                  onClick={onHelp}
+                  className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
+                >
                   <HelpCircle size={18} />
                   <span>Help</span>
                 </button>
@@ -277,7 +293,10 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
                   )}
                 </div>
 
-                <button className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white">
+                <button 
+                  onClick={onSettings}
+                  className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
+                >
                   <Settings size={18} />
                   <span>Settings</span>
                 </button>
