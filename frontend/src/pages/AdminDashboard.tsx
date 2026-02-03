@@ -464,6 +464,23 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     </>
   )
 
+  const communitiesContent = (
+    <>
+      <Topbar 
+        showCreateButton={false}
+        onSearch={handleApprovalSearch}
+        onHelp={handleHelp}
+        onNotifications={handleNotifications}
+        onSettings={handleSettings}
+      />
+      
+      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+        <h2 className={`text-2xl font-bold mb-6 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Communities</h2>
+        <p className={isDarkMode ? 'text-slate-400' : 'text-gray-600'}>Communities are displayed in the sidebar. Click on any community to manage it.</p>
+      </div>
+    </>
+  )
+
   // No horizontal scroll logic needed
 
   return (
@@ -482,9 +499,17 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           <div className="w-full h-full">
             {eventsContent}
           </div>
-        ) : (
+        ) : activeTab === 'sponsors' ? (
           <div className="w-full h-full">
             {sponsorsContent}
+          </div>
+        ) : activeTab === 'communities' ? (
+          <div className="w-full h-full">
+            {communitiesContent}
+          </div>
+        ) : (
+          <div className="w-full h-full">
+            {approvalsContent}
           </div>
         )}
       </div>
