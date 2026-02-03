@@ -181,6 +181,23 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
           value={currentDate.getMonth()}
           onChange={handleMonthChange}
           IconComponent={KeyboardArrowDownIcon}
+          MenuProps={{
+            PaperProps: {
+              sx: {
+                maxHeight: '150px',
+                overflow: 'auto'
+              }
+            },
+            disableScrollLock: true,
+            anchorOrigin: {
+              vertical: 'bottom',
+              horizontal: 'left',
+            },
+            transformOrigin: {
+              vertical: 'top',
+              horizontal: 'left',
+            }
+          }}
           sx={{
             flex: 1,
             '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
@@ -207,6 +224,23 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
           value={currentYear}
           onChange={handleYearChange}
           IconComponent={KeyboardArrowDownIcon}
+          MenuProps={{
+            PaperProps: {
+              sx: {
+                maxHeight: '150px',
+                overflow: 'auto'
+              }
+            },
+            disableScrollLock: true,
+            anchorOrigin: {
+              vertical: 'bottom',
+              horizontal: 'left',
+            },
+            transformOrigin: {
+              vertical: 'top',
+              horizontal: 'left',
+            }
+          }}
           sx={{
             '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
             '& .MuiSelect-select': {
