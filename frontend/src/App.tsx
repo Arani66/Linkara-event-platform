@@ -4,6 +4,13 @@ import SignUp from './pages/SignUp'
 import Landing from './pages/Landing'
 import SignUpFlow from './pages/SignUpFlow'
 import AdminDashboard from './pages/AdminDashboard'
+import CommunityAdminDashboard from './pages/CommunityAdminDashboard'
+import CommunityAdminDashboard2 from './pages/CommunityAdminDashboard2'
+import CommunityAdminEventsPage from './pages/CommunityAdminEventsPage'
+import Footer from './components/Footer'
+import SponsorDashboard from './pages/SponsorDashboard'
+import UserDashboardCommunities1 from './pages/UserDashboardCommunities1'
+// import UserDashboardCommunities2 from './pages/UserDashboardCommunities2'
 
 type View = 'landing' | 'signin' | 'signup' | 'signupflow' | 'home' | 'admin'
 type User = { id: number; email: string; isAdmin?: boolean; role?: string }
@@ -85,6 +92,18 @@ export default function App() {
     )
   }
 
+        <Route
+          path="/sponsor"
+          element={<SponsorDashboard />}
+        /> 
+        <Route
+          path = "/usercommunities1"
+          element = {<UserDashboardCommunities1/>}
+        /> 
+        {/* <Route
+          path ="/usercommunities2"
+          element= {<UserDashboardCommunities2/>} 
+        /> */}
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
       {view === 'signup' && !user && <SignUp onSuccess={onSuccess} />}
