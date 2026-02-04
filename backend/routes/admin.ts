@@ -285,4 +285,32 @@ router.get('/help', verifyAdmin, async (req: Request, res: Response) => {
   }
 })
 
+// Get communities for admin
+router.get('/communities', verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    // Get all approved community admins
+    const result = await db.query(
+      `SELECT DISTINCT id, club_name, email FROM users 
+       WHERE is_approved = true AND role = 'community_admin' 
+       ORDER BY club_name ASC`
+    )
+    
+    const communities = result.rows
+    
+    // Split into "My Communities" and "Suggested" (for now, all are suggested)
+    // In a full implementation, you could track which communities the admin manages
+    const myCommunities = communities.slice(0, Math.ceil(communities.length / 2))
+    const suggestedCommunities = communities.slice(Math.ceil(communities.length / 2))
+    
+    return res.json({
+      myCommunities,
+      suggestedCommunities,
+      total: communities.length
+    })
+  } catch (err) {
+    console.error(err)
+    return res.status(500).json({ error: 'Failed to fetch communities' })
+  }
+})
+
 export default router

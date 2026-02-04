@@ -1,6 +1,4 @@
 import React, { useState, useEffect, createContext, useContext } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
-
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import Landing from './pages/Landing'
@@ -14,27 +12,30 @@ import SponsorDashboard from './pages/SponsorDashboard'
 import UserDashboardCommunities1 from './pages/UserDashboardCommunities1'
 // import UserDashboardCommunities2 from './pages/UserDashboardCommunities2'
 
-/* ---------------------- Types ---------------------- */
+type View = 'landing' | 'signin' | 'signup' | 'signupflow' | 'home' | 'admin'
 type User = { id: number; email: string; isAdmin?: boolean; role?: string }
+type Role = 'user' | 'sponsor' | 'community_admin'
 
+// Theme Context
 type ThemeContextType = {
   isDarkMode: boolean
   toggleTheme: () => void
 }
 
-/* -------------------- Theme Context -------------------- */
 export const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
 export function useTheme() {
   const context = useContext(ThemeContext)
-  if (!context) throw new Error('useTheme must be used within ThemeProvider')
+  if (!context) {
+    throw new Error('useTheme must be used within ThemeProvider')
+  }
   return context
 }
 
-/* ---------------------- App ---------------------- */
 export default function App() {
+  const [view, setView] = useState<View>('landing')
   const [user, setUser] = useState<User | null>(null)
-  const [selectedRole, setSelectedRole] = useState<string>('user')
+  const [selectedRole, setSelectedRole] = useState<Role>('user')
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = localStorage.getItem('theme')
     if (saved) return saved === 'dark'
@@ -43,51 +44,53 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem('theme', isDarkMode ? 'dark' : 'light')
-    document.documentElement.classList.toggle('dark', isDarkMode)
+    const htmlElement = document.documentElement
+    if (isDarkMode) {
+      htmlElement.classList.add('dark')
+    } else {
+      htmlElement.classList.remove('dark')
+    }
   }, [isDarkMode])
 
-  const toggleTheme = () => setIsDarkMode(prev => !prev)
+  const toggleTheme = () => {
+    setIsDarkMode(prev => !prev)
+  }
 
-  /* ------------------- Auth Success ------------------- */
-  const onSuccess = (u: User) => {
+  function onSuccess(u: User) {
     setUser(u)
+    // Redirect to admin dashboard if user is admin
+    if (u.isAdmin) {
+      setView('admin')
+    } else {
+      setView('home')
+    }
   }
 
-  const onLogout = () => {
-    localStorage.removeItem('token')
-    setUser(null)
+  // For auth views, render without the main wrapper
+  if (view === 'signin') {
+    return <SignIn onSuccess={onSuccess} onNavigateToSignup={() => setView('signupflow')} />
   }
 
-  return (
-    <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
-      <Routes>
-        {/* ---------- Public Routes ---------- */}
-        <Route path="/" element={<Landing onLogin={() => {}} onSignup={(role) => setSelectedRole(role)} />} />
-        <Route path="/signin" element={<SignIn onSuccess={onSuccess} />} />
-        <Route path="/signup" element={<SignUp onSuccess={onSuccess} />} />
-        <Route path="/signupflow" element={<SignUpFlow initialRole={selectedRole} onBack={() => {}} onCreated={onSuccess} />} />
+  if (view === 'signupflow') {
+    return <SignUpFlow initialRole={selectedRole} onBack={() => setView('landing')} onCreated={(u) => { onSuccess(u); setView('home') }} />
+  }
 
-        {/* ---------- Protected Routes ---------- */}
-        <Route
-          path="/admin"
-          element={user?.isAdmin ? <AdminDashboard onLogout={onLogout} /> : <Navigate to="/signin" />}
-        />
-        <Route
-          path="/communities"
-          element={ <CommunityAdminDashboard /> }
-        />
-        <Route
-          path="/communities2"
-          element={ <CommunityAdminDashboard2 /> }
-        />
-        <Route
-          path="/admin-events"
-          element={ <CommunityAdminEventsPage /> }
-        />
-        <Route 
-          path = "/footer"
-          element = {<Footer role= "communityadmin"/>}
-        />  
+  if (view === 'landing') {
+    return <Landing onLogin={() => setView('signin')} onSignup={(role) => { setSelectedRole(role); setView('signupflow'); }} />
+  }
+
+  // Admin dashboard needs full-bleed layout without global padding
+  if (view === 'admin' && user && user.isAdmin) {
+    return (
+      <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
+        <AdminDashboard onLogout={() => {
+          localStorage.removeItem('token')
+          setUser(null)
+          setView('landing')
+        }} />
+      </ThemeContext.Provider>
+    )
+  }
 
         <Route
           path="/sponsor"
@@ -101,10 +104,17 @@ export default function App() {
           path ="/usercommunities2"
           element= {<UserDashboardCommunities2/>} 
         /> */}
+  return (
+    <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
+      {view === 'signup' && !user && <SignUp onSuccess={onSuccess} />}
 
-        {/* ---------- Fallback Route ---------- */}
-        <Route path="*" element={<Navigate to="/" />} />
-      </Routes>
-    </ThemeContext.Provider>
+      {view === 'home' && user && (
+        <div>
+          <h2>Welcome</h2>
+          <p>Signed in as <strong>{user.email}</strong></p>
+          <button onClick={() => { localStorage.removeItem('token'); setUser(null); setView('signin') }}>Sign Out</button>
+        </div>
+      )}
+    </main>
   )
 }
