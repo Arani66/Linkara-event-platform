@@ -370,7 +370,6 @@ const SendProposalButton = styled.button`
 // --- Component ---
 const SponsorDashboard = () => {
     const [expandedCard, setExpandedCard] = useState<string | null>(null);
-    const [searchText, setSearchText] = useState<string>('');
 
     const leaderboardSponsors: Sponsor[] = [
         {
@@ -436,8 +435,6 @@ const SponsorDashboard = () => {
             <Sidebar />
             <div className="flex-1 flex flex-col h-full relative">
                 <Topbar 
-                    searchText={searchText}
-                    setSearchText={setSearchText}
                     showCreateButton={false}
                 />
                 <div className="flex-1 overflow-y-auto">
