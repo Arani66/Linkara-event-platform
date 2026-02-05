@@ -931,7 +931,7 @@ input.search-input {
   scrollbar-width: none; /* Firefox */
 }
 input.CurvedField{
-  width: 200px;
+  width: 500px;
   border-radius: 12px;
   background-color: #f4f4f4;
   height:30px;
@@ -951,6 +951,7 @@ input.BoxField{
   height:30px;
   line-height: 10px;
   border-radius: 0px;
+  padding:10px 10px 10px 10px;
   
 }
 input.BoxField:focus{
@@ -986,3 +987,48 @@ textarea:focus{
   box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25); /* soft focus ring */
   background:#f4f4f4;
 }
+select.CategorySelect{
+  background-color: #f4f4f4;
+  border:none;
+  appearance: none;
+  padding:5px 30px 5px 30px;
+  width: 250px
+
+}
+select.CategorySelect:focus{
+  outline: none;
+  border:1.5px solid #3a7f96;                 /* focus border */
+  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25); /* soft focus ring */
+  background:#f4f4f4;
+}
+.iconholder-select{
+  height:34px;
+  width: 34px;
+  border: "1px solid #ccc";
+  background-color: #04445f;
+  padding: "20px";
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.docdiv{
+  
+  
+  background-color:red ;
+  height:500px;
+  
+  
+
+}
+.submit-btn{
+  background-color: #04445f;
+  width:100px;
+  color:white;
+  padding:15px 15px 15px 15px;
+  border-radius: 20px;
+
+
+
+  
+}
+
