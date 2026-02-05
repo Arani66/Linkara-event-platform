@@ -92,18 +92,6 @@ export default function App() {
     )
   }
 
-        <Route
-          path="/sponsor"
-          element={<SponsorDashboard />}
-        /> 
-        <Route
-          path = "/usercommunities1"
-          element = {<UserDashboardCommunities1/>}
-        /> 
-        {/* <Route
-          path ="/usercommunities2"
-          element= {<UserDashboardCommunities2/>} 
-        /> */}
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
       {view === 'signup' && !user && <SignUp onSuccess={onSuccess} />}
