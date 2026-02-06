@@ -6,6 +6,7 @@ import robotnexus from "../assets/robotnexusvolunteer.jpg";
 import CommunityCard from "../components/CommunityCard";
 import { myCommunities } from "./UserDashboardCommunities1";
 import CommunityFeedPosts, {CommunityFeedProps} from "../components/CommunityFeedPosts";
+import { useTheme } from "../App";
 
 interface UserDashboardProps {
   setView: (view: any) => void;
@@ -28,6 +29,7 @@ const CommunityFeed : CommunityFeedProps[] = [{
 }]
 
 const UserDashboardCommunities2 : React.FC <UserDashboardProps>= ({setView}) => {
+    const {isDarkMode} = useTheme();
     return(
         <div className="flex flex-col md:flex-row h-screen w-full overflow-hidden bg-[#F8F9FA]">
             <Sidebar/>
@@ -40,8 +42,10 @@ const UserDashboardCommunities2 : React.FC <UserDashboardProps>= ({setView}) => 
                         onBack={()=> setView("usercommunities1")}
                         />
                     {/*Right section - community cards */}
-                    <aside className="hidden lg:flex w-1/4 flex-col bg-white p-6 overflow-y-auto border-l border-gray-200">
-                        <h2 className="text-sm font-bold text-[#04445F] mb-4">
+                    <aside className={`hidden lg:flex w-1/4 flex-col p-6 overflow-y-auto border-l ${isDarkMode 
+                            ? 'bg-slate-950 border-slate-800' 
+                            : 'bg-white border-gray-200'} `}>
+                        <h2 className={`text-sm font-bold mb-4 ${isDarkMode ? 'text-slate-100' : 'text-[#04445F]'}`}>
                         My Communities
                         </h2>
                         <div className="flex flex-col gap-4">

@@ -2,6 +2,7 @@ import React, {useState} from "react";
 import Sidebar from "../components/Sidebar";
 import TopBar from "../components/Topbar";
 import CommunityCard, {CommunityProps} from "../components/CommunityCard";
+import { useTheme } from "../App";
 
 interface UserDashboardProps {
   setView: (view: any) => void;
@@ -39,14 +40,15 @@ const suggestedCommunities : CommunityProps[] = [{
 ]
 
 const UserDashboardCommunities1 : React.FC <UserDashboardProps>= ({setView}) => {
-    return (
-        <div className="flex flex-col md:flex-row h-screen bg-[#F8F9FA]">
+    const {isDarkMode} = useTheme();
+    return ( 
+        <div className={`flex flex-col md:flex-row h-screen ${isDarkMode ? 'text-slate-100 bg-slate-950' : 'bg-[#F8F9FA]'}`}>
             <Sidebar/>
             <div className="flex-1 flex flex-col">
                 <TopBar/>
                     <main className="flex-1 overflow-y-auto p-6">
                         <div className="mb-8">
-                            <h2 className="text-base font-bold mb-4 text-[#04445F]"> My Communities </h2>
+                            <h2 className={`text-base font-bold mb-4 ${isDarkMode ?'text-slate-100':'text-[#04445F]'}`}> My Communities </h2>
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-8">
                             {myCommunities.map ((card) =>(
                             <CommunityCard
@@ -61,7 +63,7 @@ const UserDashboardCommunities1 : React.FC <UserDashboardProps>= ({setView}) => 
                             </div>
                         </div>
                         <div className="mb-8">
-                            <div className="text-base font-bold mb-4 text-[#04445F]"> Suggested for you</div>
+                            <div className={`text-base font-bold mb-4 ${isDarkMode? 'text-slate-100':'text-[#04445F]'}`}> Suggested for you</div>
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-8">
                             {suggestedCommunities.map((card) => (
                             <CommunityCard

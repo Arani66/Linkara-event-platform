@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Button from "./Button";
+import { useTheme } from "../App";
 
 export interface CommunityProps {
     name: string;
@@ -35,8 +36,8 @@ const CommunityCard: React.FC <CommunityProps>= ({
             setshowPopup(false);
         }
         const handleRedirectToJoin = () => {
-    
         }
+        const {isDarkMode} = useTheme();
         // if (compact) {
         //     return (
         //         <div 
@@ -50,13 +51,14 @@ const CommunityCard: React.FC <CommunityProps>= ({
         // }
     return(
         <> {/**Ghost parent */}
-        <div className="bg-white p-4 shadow-sm border-2 border-gray-200 flex flex-col rounded-xl cursor-pointer hover:-translate-y-1 max-w-sm
-        transition-transform duration-200 hover:border-[#4CAF50]"
+        <div className={`p-4 shadow-sm border-2 border-gray-200 flex flex-col rounded-xl cursor-pointer hover:-translate-y-1 max-w-sm
+        transition-transform duration-200 hover:border-[#4CAF50] ${isDarkMode ? 'bg-slate-900 border-slate-800 hover:border-slate-400' 
+        : 'bg-white border-gray-200 hover:border-[#4CAF50]' }`}
             onClick={handleCardClick} >
             <div className="flex flex-col gap-3 mb-4">
                 <img src = {logo} alt= {name} className="h-40 w-40 object-contain rounded-full self-center"/>
-                <h3 className="font-bold text-lg text-gray-900"> {name} </h3>
-                <p className="text-sm text-gray-600">{institution}</p>
+                <h3 className={`font-bold text-base text-center ${isDarkMode ? 'text-slate-100' : 'text-gray-900'}`}> {name} </h3>
+                <p className={`text-sm text-center ${isDarkMode ? 'text-slate-400' : 'text-gray-600'}`}>{institution}</p>
             </div>
         </div>   
             {showPopup && (
