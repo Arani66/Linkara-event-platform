@@ -12,8 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import logo from "../assets/new_linkara_logo.png";
-import { useTheme } from "../App";
+import logo from "../../assets/new_linkara_logo.png";
+import { useTheme } from "../../App";
 
 type MenuItem = {
   label: string;
@@ -34,10 +34,10 @@ const menuItems: MenuItem[] = [
   { label: "Proposal", path: "/proposal", icon: FileText },
 ];
 
-const CommunitySidebar: React.FC<SidebarProps> = ({ 
+const CommunitySidebar: React.FC<SidebarProps> = ({
   onWidthChange,
   isMobileOpen = false,
-  onMobileClose = () => {}
+  onMobileClose = () => {},
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const { isDarkMode } = useTheme();
@@ -88,9 +88,7 @@ const CommunitySidebar: React.FC<SidebarProps> = ({
         <div
           className={`flex items-center h-14 sm:h-16 border-b transition-all overflow-hidden ${
             isDarkMode ? "border-gray-700" : "border-gray-200"
-          } ${
-            showFull ? "justify-between px-4" : "justify-center px-1"
-          }`}
+          } ${showFull ? "justify-between px-4" : "justify-center px-1"}`}
         >
           {/* Mobile Menu/Close Toggle - Transforms smoothly */}
           <div className="md:hidden">
@@ -140,7 +138,13 @@ const CommunitySidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* MENU */}
-        <nav className="flex-1 space-y-1.5 sm:space-y-2 py-3 sm:py-4 overflow-y-auto overflow-x-hidden" style={{ paddingLeft: showFull ? '0.5rem' : '0.25rem', paddingRight: showFull ? '0.5rem' : '0.25rem' }}>
+        <nav
+          className="flex-1 space-y-1.5 sm:space-y-2 py-3 sm:py-4 overflow-y-auto overflow-x-hidden"
+          style={{
+            paddingLeft: showFull ? "0.5rem" : "0.25rem",
+            paddingRight: showFull ? "0.5rem" : "0.25rem",
+          }}
+        >
           {menuItems.map(({ label, path, icon: Icon }) => (
             <NavLink
               key={label}
@@ -180,9 +184,15 @@ const CommunitySidebar: React.FC<SidebarProps> = ({
         </nav>
 
         {/* LOGOUT */}
-        <div className={`py-3 sm:py-4 border-t ${
-          isDarkMode ? "border-gray-700" : "border-gray-200"
-        }`} style={{ paddingLeft: showFull ? '0.5rem' : '0.25rem', paddingRight: showFull ? '0.5rem' : '0.25rem' }}>
+        <div
+          className={`py-3 sm:py-4 border-t ${
+            isDarkMode ? "border-gray-700" : "border-gray-200"
+          }`}
+          style={{
+            paddingLeft: showFull ? "0.5rem" : "0.25rem",
+            paddingRight: showFull ? "0.5rem" : "0.25rem",
+          }}
+        >
           <button
             className={`group relative flex items-center h-11 sm:h-12 w-full rounded-full transition-all duration-300 ${
               showFull ? "justify-start px-3" : "justify-center px-0"

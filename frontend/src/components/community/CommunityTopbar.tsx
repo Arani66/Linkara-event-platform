@@ -1,11 +1,25 @@
 import React, { useState, useRef, useEffect, forwardRef } from "react";
 import {
-  Search, HelpCircle, Bell, Settings, CircleUser, Sun, Moon,
-  MoreVertical, CheckCircle2, XCircle, Clock, LogOut, Menu, X, Calendar, Plus,
+  Search,
+  HelpCircle,
+  Bell,
+  Settings,
+  CircleUser,
+  Sun,
+  Moon,
+  MoreVertical,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  LogOut,
+  Menu,
+  X,
+  Calendar,
+  Plus,
 } from "lucide-react";
-import { useTheme } from "../App";
+import { useTheme } from "../../App";
 import { motion, AnimatePresence } from "framer-motion";
-import type { JoinRequest } from "../types/notification";
+import type { JoinRequest } from "../../types/notification";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -14,19 +28,26 @@ interface IconButtonProps {
   className?: string;
 }
 
-const IconButton: React.FC<IconButtonProps> = ({ icon: Icon, onClick, badgeCount, className = "" }) => {
+const IconButton: React.FC<IconButtonProps> = ({
+  icon: Icon,
+  onClick,
+  badgeCount,
+  className = "",
+}) => {
   const { isDarkMode } = useTheme();
   return (
     <button
       onClick={onClick}
       className={`p-2 rounded-full transition-all duration-200 relative ${
-        isDarkMode ? "text-gray-200 hover:bg-gray-700" : "text-[#04445F] hover:bg-[#E2E8F0]"
+        isDarkMode
+          ? "text-gray-200 hover:bg-gray-700"
+          : "text-[#04445F] hover:bg-[#E2E8F0]"
       } ${className}`}
     >
       <Icon size={20} className="sm:w-6 sm:h-6" />
       {badgeCount && badgeCount > 0 && (
         <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 text-[9px] sm:text-[10px] font-bold bg-red-500 text-white rounded-full flex items-center justify-center border-2 border-white dark:border-gray-900">
-          {badgeCount > 99 ? '99+' : badgeCount}
+          {badgeCount > 99 ? "99+" : badgeCount}
         </span>
       )}
     </button>
@@ -35,18 +56,30 @@ const IconButton: React.FC<IconButtonProps> = ({ icon: Icon, onClick, badgeCount
 
 const NotificationIcon = ({ type }: { type: string }) => {
   const icons = {
-    JOIN_REQUEST: <CircleUser size={16} className="text-blue-500 flex-shrink-0" />,
-    PROPOSAL: <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />,
+    JOIN_REQUEST: (
+      <CircleUser size={16} className="text-blue-500 flex-shrink-0" />
+    ),
+    PROPOSAL: (
+      <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />
+    ),
     SYSTEM: <Clock size={16} className="text-amber-500 flex-shrink-0" />,
   };
   return icons[type as keyof typeof icons] || icons.SYSTEM;
 };
 
-const SearchBar: React.FC<{ searchText: string; setSearchText: (text: string) => void; isDarkMode: boolean }> = ({ searchText, setSearchText, isDarkMode }) => (
-  <div className={`flex items-center rounded-full px-3 md:px-4 py-2 border shadow-sm flex-1 ${
-    isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-slate-200"
-  }`}>
-    <Search className={`w-4 h-4 md:w-5 md:h-5 flex-shrink-0 ${isDarkMode ? "text-gray-300" : "text-[#04445F]"}`} />
+const SearchBar: React.FC<{
+  searchText: string;
+  setSearchText: (text: string) => void;
+  isDarkMode: boolean;
+}> = ({ searchText, setSearchText, isDarkMode }) => (
+  <div
+    className={`flex items-center rounded-full px-3 md:px-4 py-2 border shadow-sm flex-1 ${
+      isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-slate-200"
+    }`}
+  >
+    <Search
+      className={`w-4 h-4 md:w-5 md:h-5 flex-shrink-0 ${isDarkMode ? "text-gray-300" : "text-[#04445F]"}`}
+    />
     <input
       type="text"
       placeholder="Search proposals..."
@@ -74,31 +107,45 @@ const NotificationPanel: React.FC<{
       isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
     }`}
   >
-    <div className={`px-4 py-3 border-b flex justify-between items-center ${
-      isDarkMode ? "border-gray-700/50 bg-gray-900/50" : "border-gray-200 bg-gray-50/50"
-    }`}>
-      <span className="text-xs font-bold uppercase tracking-wider">Join Requests</span>
+    <div
+      className={`px-4 py-3 border-b flex justify-between items-center ${
+        isDarkMode
+          ? "border-gray-700/50 bg-gray-900/50"
+          : "border-gray-200 bg-gray-50/50"
+      }`}
+    >
+      <span className="text-xs font-bold uppercase tracking-wider">
+        Join Requests
+      </span>
     </div>
     <div className="max-h-80 overflow-y-auto">
       {notifications.length === 0 ? (
-        <div className="p-8 text-center text-sm text-gray-500">No join requests</div>
+        <div className="p-8 text-center text-sm text-gray-500">
+          No join requests
+        </div>
       ) : (
         notifications.map((n) => (
           <div
             key={n.id}
             className={`p-4 border-b last:border-0 ${
-              isDarkMode ? 'border-gray-700' : 'border-gray-200'
+              isDarkMode ? "border-gray-700" : "border-gray-200"
             }`}
           >
             <div className="flex gap-3">
-              <div className="mt-1"><NotificationIcon type="JOIN_REQUEST" /></div>
+              <div className="mt-1">
+                <NotificationIcon type="JOIN_REQUEST" />
+              </div>
               <div className="flex-1 min-w-0">
-                <p className={`text-xs font-bold leading-snug break-words ${
-                  isDarkMode ? 'text-gray-200' : 'text-gray-800'
-                }`}>
+                <p
+                  className={`text-xs font-bold leading-snug break-words ${
+                    isDarkMode ? "text-gray-200" : "text-gray-800"
+                  }`}
+                >
                   {n.name} wants to join
                 </p>
-                <span className="text-[10px] text-gray-500 mt-1 block">{n.email}</span>
+                <span className="text-[10px] text-gray-500 mt-1 block">
+                  {n.email}
+                </span>
                 <div className="flex gap-2 mt-3">
                   <button
                     onClick={() => onAccept?.(n.id)}
@@ -141,16 +188,20 @@ const ProfileDropdown: React.FC<{ isDarkMode: boolean }> = ({ isDarkMode }) => (
         <button
           key={label}
           className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
-            isDarkMode ? 'hover:bg-gray-700 text-gray-200' : 'hover:bg-gray-100 text-gray-800'
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-gray-800"
           }`}
         >
           <Icon size={16} /> {label}
         </button>
       ))}
-      <div className={`h-px my-1 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`} />
+      <div
+        className={`h-px my-1 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
+      />
       <button
         className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 text-red-500 transition-colors ${
-          isDarkMode ? 'hover:bg-red-500/10' : 'hover:bg-red-50'
+          isDarkMode ? "hover:bg-red-500/10" : "hover:bg-red-50"
         }`}
       >
         <LogOut size={16} /> Sign Out
@@ -166,7 +217,14 @@ const MobileMenu: React.FC<{
   onRightPanelClick: () => void;
   onCreateClick?: () => void;
   showCreateButton?: boolean;
-}> = ({ isDarkMode, unreadCount, onNotificationClick, onRightPanelClick, onCreateClick, showCreateButton }) => (
+}> = ({
+  isDarkMode,
+  unreadCount,
+  onNotificationClick,
+  onRightPanelClick,
+  onCreateClick,
+  showCreateButton,
+}) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -180,7 +238,9 @@ const MobileMenu: React.FC<{
         <button
           onClick={onCreateClick}
           className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
-            isDarkMode ? 'hover:bg-gray-700 text-gray-200' : 'hover:bg-gray-100 text-gray-800'
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-gray-800"
           }`}
         >
           <Plus size={18} />
@@ -190,7 +250,9 @@ const MobileMenu: React.FC<{
       <button
         onClick={onNotificationClick}
         className={`w-full px-4 py-2.5 flex items-center justify-between transition-colors ${
-          isDarkMode ? 'hover:bg-gray-700 text-gray-200' : 'hover:bg-gray-100 text-gray-800'
+          isDarkMode
+            ? "hover:bg-gray-700 text-gray-200"
+            : "hover:bg-gray-100 text-gray-800"
         }`}
       >
         <div className="flex items-center gap-3">
@@ -199,14 +261,16 @@ const MobileMenu: React.FC<{
         </div>
         {unreadCount > 0 && (
           <span className="ml-2 px-2 py-0.5 text-xs font-bold bg-red-500 text-white rounded-full">
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
       <button
         onClick={onRightPanelClick}
         className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
-          isDarkMode ? 'hover:bg-gray-700 text-gray-200' : 'hover:bg-gray-100 text-gray-800'
+          isDarkMode
+            ? "hover:bg-gray-700 text-gray-200"
+            : "hover:bg-gray-100 text-gray-800"
         }`}
       >
         <Calendar size={18} />
@@ -220,17 +284,21 @@ const MobileMenu: React.FC<{
         <button
           key={label}
           className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
-            isDarkMode ? 'hover:bg-gray-700 text-gray-200' : 'hover:bg-gray-100 text-gray-800'
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-gray-800"
           }`}
         >
           <Icon size={18} />
           <span>{label}</span>
         </button>
       ))}
-      <div className={`h-px my-2 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`} />
+      <div
+        className={`h-px my-2 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
+      />
       <button
         className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 text-red-500 transition-colors ${
-          isDarkMode ? 'hover:bg-red-500/10' : 'hover:bg-red-50'
+          isDarkMode ? "hover:bg-red-500/10" : "hover:bg-red-50"
         }`}
       >
         <LogOut size={18} />
@@ -254,18 +322,21 @@ interface TopBarProps {
 }
 
 const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
-  ({ 
-    searchText = "", 
-    setSearchText = () => {}, 
-    showCreateButton = false,
-    onCreateClick = () => {},
-    notifications = [],
-    onAccept,
-    onReject,
-    setIsRightPanelOpen = () => {}, 
-    isSidebarOpen = false, 
-    onSidebarToggle = () => {} 
-  }, ref) => {
+  (
+    {
+      searchText = "",
+      setSearchText = () => {},
+      showCreateButton = false,
+      onCreateClick = () => {},
+      notifications = [],
+      onAccept,
+      onReject,
+      setIsRightPanelOpen = () => {},
+      isSidebarOpen = false,
+      onSidebarToggle = () => {},
+    },
+    ref,
+  ) => {
     const { isDarkMode, toggleTheme } = useTheme();
     const [notifOpen, setNotifOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
@@ -280,17 +351,25 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
         const target = event.target as Node;
-        if (notifRef.current && !notifRef.current.contains(target)) setNotifOpen(false);
-        if (profileRef.current && !profileRef.current.contains(target)) setProfileOpen(false);
-        if (mobileMenuRef.current && !mobileMenuRef.current.contains(target)) setMobileMenuOpen(false);
-        if (searchRef.current && !searchRef.current.contains(target)) setSearchOpen(false);
+        if (notifRef.current && !notifRef.current.contains(target))
+          setNotifOpen(false);
+        if (profileRef.current && !profileRef.current.contains(target))
+          setProfileOpen(false);
+        if (mobileMenuRef.current && !mobileMenuRef.current.contains(target))
+          setMobileMenuOpen(false);
+        if (searchRef.current && !searchRef.current.contains(target))
+          setSearchOpen(false);
       };
       document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
+      return () =>
+        document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const handleNotificationAction = (id: number, action: 'accept' | 'reject') => {
-      if (action === 'accept') {
+    const handleNotificationAction = (
+      id: number,
+      action: "accept" | "reject",
+    ) => {
+      if (action === "accept") {
         onAccept?.(id);
       } else {
         onReject?.(id);
@@ -300,15 +379,22 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
     const unreadCount = notifications.length;
 
     return (
-      <div ref={ref} className={`flex items-center justify-between w-full h-14 sm:h-16 px-3 sm:px-4 md:px-6 border-b transition-colors relative z-20 ${
-        isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-slate-200"
-      }`}>
+      <div
+        ref={ref}
+        className={`flex items-center justify-between w-full h-14 sm:h-16 px-3 sm:px-4 md:px-6 border-b transition-colors relative z-20 ${
+          isDarkMode
+            ? "bg-gray-900 border-gray-700"
+            : "bg-white border-slate-200"
+        }`}
+      >
         {/* LEFT: Hamburger + Search / Logo */}
         <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-xs lg:max-w-sm">
           <button
             onClick={onSidebarToggle}
             className={`md:hidden p-2 rounded-lg transition-all duration-200 active:scale-95 ${
-              isDarkMode ? "text-gray-200 hover:bg-gray-700" : "text-[#04445F] hover:bg-[#E2E8F0]"
+              isDarkMode
+                ? "text-gray-200 hover:bg-gray-700"
+                : "text-[#04445F] hover:bg-[#E2E8F0]"
             }`}
             aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
           >
@@ -326,25 +412,40 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
           </button>
 
           <div className="hidden sm:flex items-center flex-1 min-w-0">
-            <SearchBar searchText={searchText} setSearchText={setSearchText} isDarkMode={isDarkMode} />
+            <SearchBar
+              searchText={searchText}
+              setSearchText={setSearchText}
+              isDarkMode={isDarkMode}
+            />
           </div>
-
-          
         </div>
 
         {/* RIGHT: Actions */}
         <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
           {/* Mobile Search */}
           <div className="sm:hidden relative" ref={searchRef}>
-            <IconButton icon={Search} onClick={() => setSearchOpen(!searchOpen)} />
+            <IconButton
+              icon={Search}
+              onClick={() => setSearchOpen(!searchOpen)}
+            />
             <AnimatePresence>
               {searchOpen && (
-                <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-                  className={`fixed top-14 left-0 right-0 p-3 shadow-lg z-30 ${isDarkMode ? "bg-gray-900" : "bg-white"}`}>
-                  <div className={`flex items-center rounded-full px-4 py-2 border ${
-                    isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-slate-200"
-                  }`}>
-                    <Search className={`w-5 h-5 flex-shrink-0 ${isDarkMode ? "text-gray-300" : "text-[#04445F]"}`} />
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className={`fixed top-14 left-0 right-0 p-3 shadow-lg z-30 ${isDarkMode ? "bg-gray-900" : "bg-white"}`}
+                >
+                  <div
+                    className={`flex items-center rounded-full px-4 py-2 border ${
+                      isDarkMode
+                        ? "bg-gray-800 border-gray-700"
+                        : "bg-white border-slate-200"
+                    }`}
+                  >
+                    <Search
+                      className={`w-5 h-5 flex-shrink-0 ${isDarkMode ? "text-gray-300" : "text-[#04445F]"}`}
+                    />
                     <input
                       type="text"
                       placeholder="Search proposals..."
@@ -355,8 +456,16 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                         isDarkMode ? "text-gray-200" : "text-[#04445F]"
                       }`}
                     />
-                    <button onClick={() => setSearchOpen(false)} className="ml-2">
-                      <X size={20} className={isDarkMode ? "text-gray-400" : "text-gray-600"} />
+                    <button
+                      onClick={() => setSearchOpen(false)}
+                      className="ml-2"
+                    >
+                      <X
+                        size={20}
+                        className={
+                          isDarkMode ? "text-gray-400" : "text-gray-600"
+                        }
+                      />
                     </button>
                   </div>
                 </motion.div>
@@ -383,19 +492,19 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
 
           {/* Calendar Toggle - Shows on md to xl screens */}
           <div className="hidden md:block xl:hidden">
-            <IconButton 
-              icon={Calendar} 
-              onClick={() => setIsRightPanelOpen(true)} 
+            <IconButton
+              icon={Calendar}
+              onClick={() => setIsRightPanelOpen(true)}
             />
           </div>
 
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-2">
             <div ref={notifRef} className="relative">
-              <IconButton 
-                icon={Bell} 
-                onClick={() => setNotifOpen(!notifOpen)} 
-                badgeCount={unreadCount > 0 ? unreadCount : undefined} 
+              <IconButton
+                icon={Bell}
+                onClick={() => setNotifOpen(!notifOpen)}
+                badgeCount={unreadCount > 0 ? unreadCount : undefined}
               />
               <AnimatePresence>
                 {notifOpen && (
@@ -410,16 +519,33 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
               </AnimatePresence>
             </div>
 
-            <div ref={profileRef} className="relative flex items-center gap-2 lg:gap-3 pl-2 border-l ml-2"
-              style={{ borderColor: isDarkMode ? 'rgba(75, 85, 99, 0.3)' : 'rgba(203, 213, 225, 0.5)' }}>
+            <div
+              ref={profileRef}
+              className="relative flex items-center gap-2 lg:gap-3 pl-2 border-l ml-2"
+              style={{
+                borderColor: isDarkMode
+                  ? "rgba(75, 85, 99, 0.3)"
+                  : "rgba(203, 213, 225, 0.5)",
+              }}
+            >
               <div className="text-right cursor-default hidden lg:block">
-                <p className={`text-xs font-bold leading-none ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>Community Admin</p>
-                <span className="text-[10px] text-gray-500 font-medium">IEEE Branch</span>
+                <p
+                  className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-gray-800"}`}
+                >
+                  Community Admin
+                </p>
+                <span className="text-[10px] text-gray-500 font-medium">
+                  IEEE Branch
+                </span>
               </div>
-              <button onClick={() => setProfileOpen(!profileOpen)}
+              <button
+                onClick={() => setProfileOpen(!profileOpen)}
                 className={`p-1 rounded-full border-2 transition-all hover:scale-105 ${
-                  isDarkMode ? 'border-gray-700 text-gray-300 hover:border-gray-600' : 'border-slate-200 text-[#04445F] hover:border-slate-300'
-                }`}>
+                  isDarkMode
+                    ? "border-gray-700 text-gray-300 hover:border-gray-600"
+                    : "border-slate-200 text-[#04445F] hover:border-slate-300"
+                }`}
+              >
                 <CircleUser size={24} className="lg:w-7 lg:h-7" />
               </button>
               <AnimatePresence>
@@ -430,10 +556,10 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
 
           {/* Mobile Menu */}
           <div className="md:hidden relative" ref={mobileMenuRef}>
-            <IconButton 
-              icon={MoreVertical} 
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)} 
-              badgeCount={unreadCount > 0 ? unreadCount : undefined} 
+            <IconButton
+              icon={MoreVertical}
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              badgeCount={unreadCount > 0 ? unreadCount : undefined}
             />
             <AnimatePresence>
               {mobileMenuOpen && (
@@ -441,9 +567,18 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                   isDarkMode={isDarkMode}
                   unreadCount={unreadCount}
                   showCreateButton={showCreateButton}
-                  onCreateClick={() => { onCreateClick(); setMobileMenuOpen(false); }}
-                  onNotificationClick={() => { setNotifOpen(true); setMobileMenuOpen(false); }}
-                  onRightPanelClick={() => { setIsRightPanelOpen(true); setMobileMenuOpen(false); }}
+                  onCreateClick={() => {
+                    onCreateClick();
+                    setMobileMenuOpen(false);
+                  }}
+                  onNotificationClick={() => {
+                    setNotifOpen(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  onRightPanelClick={() => {
+                    setIsRightPanelOpen(true);
+                    setMobileMenuOpen(false);
+                  }}
                 />
               )}
             </AnimatePresence>
@@ -451,46 +586,83 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
             {/* Mobile Notification Overlay */}
             <AnimatePresence>
               {notifOpen && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                  className="md:hidden fixed inset-0 bg-black/50 z-40" onClick={() => setNotifOpen(false)}>
-                  <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'tween' }}
-                    className={`absolute right-0 top-0 bottom-0 w-full max-w-sm ${isDarkMode ? 'bg-gray-900' : 'bg-white'} shadow-2xl`}
-                    onClick={(e) => e.stopPropagation()}>
-                    <div className={`px-4 py-4 border-b flex justify-between items-center ${
-                      isDarkMode ? 'border-gray-700/50 bg-gray-800' : 'border-gray-200 bg-gray-50'
-                    }`}>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="md:hidden fixed inset-0 bg-black/50 z-40"
+                  onClick={() => setNotifOpen(false)}
+                >
+                  <motion.div
+                    initial={{ x: "100%" }}
+                    animate={{ x: 0 }}
+                    exit={{ x: "100%" }}
+                    transition={{ type: "tween" }}
+                    className={`absolute right-0 top-0 bottom-0 w-full max-w-sm ${isDarkMode ? "bg-gray-900" : "bg-white"} shadow-2xl`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div
+                      className={`px-4 py-4 border-b flex justify-between items-center ${
+                        isDarkMode
+                          ? "border-gray-700/50 bg-gray-800"
+                          : "border-gray-200 bg-gray-50"
+                      }`}
+                    >
                       <span className="text-sm font-bold">Join Requests</span>
                       <button onClick={() => setNotifOpen(false)}>
-                        <X size={20} className={isDarkMode ? 'text-gray-400' : 'text-gray-600'} />
+                        <X
+                          size={20}
+                          className={
+                            isDarkMode ? "text-gray-400" : "text-gray-600"
+                          }
+                        />
                       </button>
                     </div>
                     <div className="overflow-y-auto h-full pb-20">
                       {notifications.length === 0 ? (
-                        <div className="p-8 text-center text-sm text-gray-500">No join requests</div>
+                        <div className="p-8 text-center text-sm text-gray-500">
+                          No join requests
+                        </div>
                       ) : (
                         notifications.map((n) => (
-                          <div key={n.id}
+                          <div
+                            key={n.id}
                             className={`p-4 border-b last:border-0 ${
-                              isDarkMode ? 'border-gray-700' : 'border-gray-200'
-                            }`}>
+                              isDarkMode ? "border-gray-700" : "border-gray-200"
+                            }`}
+                          >
                             <div className="flex gap-3">
-                              <div className="mt-1"><NotificationIcon type="JOIN_REQUEST" /></div>
+                              <div className="mt-1">
+                                <NotificationIcon type="JOIN_REQUEST" />
+                              </div>
                               <div className="flex-1 min-w-0">
-                                <p className={`text-sm font-bold leading-snug break-words ${
-                                  isDarkMode ? 'text-gray-200' : 'text-gray-800'
-                                }`}>
+                                <p
+                                  className={`text-sm font-bold leading-snug break-words ${
+                                    isDarkMode
+                                      ? "text-gray-200"
+                                      : "text-gray-800"
+                                  }`}
+                                >
                                   {n.name} wants to join
                                 </p>
-                                <span className="text-xs text-gray-500 mt-1 block">{n.email}</span>
+                                <span className="text-xs text-gray-500 mt-1 block">
+                                  {n.email}
+                                </span>
                                 <div className="flex gap-2 mt-3">
                                   <button
-                                    onClick={() => { handleNotificationAction(n.id, 'accept'); setNotifOpen(false); }}
+                                    onClick={() => {
+                                      handleNotificationAction(n.id, "accept");
+                                      setNotifOpen(false);
+                                    }}
                                     className="flex-1 px-3 py-2 bg-green-600 text-white text-xs font-bold rounded-lg active:bg-green-700"
                                   >
                                     Accept
                                   </button>
                                   <button
-                                    onClick={() => { handleNotificationAction(n.id, 'reject'); setNotifOpen(false); }}
+                                    onClick={() => {
+                                      handleNotificationAction(n.id, "reject");
+                                      setNotifOpen(false);
+                                    }}
                                     className="flex-1 px-3 py-2 bg-red-600 text-white text-xs font-bold rounded-lg active:bg-red-700"
                                   >
                                     Reject
@@ -510,7 +682,7 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 
 CommunityTopBar.displayName = "CommunityTopBar";
