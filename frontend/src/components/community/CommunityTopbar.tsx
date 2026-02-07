@@ -73,9 +73,9 @@ const SearchBar: React.FC<{
   isDarkMode: boolean;
 }> = ({ searchText, setSearchText, isDarkMode }) => (
   <div
-    className={`flex items-center rounded-full px-3 md:px-4 py-2 border shadow-sm flex-1 ${
+    className={`flex items-center rounded-full px-3 md:px-4 py-2 border shadow-sm flex-1 transition-all duration-200 ${
       isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-slate-200"
-    }`}
+    } focus-within:!border-blue-500 focus-within:!ring-2 focus-within:!ring-blue-400`}
   >
     <Search
       className={`w-4 h-4 md:w-5 md:h-5 flex-shrink-0 ${isDarkMode ? "text-gray-300" : "text-[#04445F]"}`}
@@ -86,7 +86,7 @@ const SearchBar: React.FC<{
       value={searchText}
       onChange={(e) => setSearchText(e.target.value)}
       className={`ml-2 md:ml-3 w-full h-7 md:h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
-        isDarkMode ? "text-gray-200" : "text-[#04445F]"
+        isDarkMode ? "text-gray-200 placeholder-gray-500" : "text-[#04445F]"
       }`}
     />
   </div>
@@ -369,9 +369,12 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
       id: number,
       action: "accept" | "reject",
     ) => {
+      console.log("🔥 handleNotificationAction called:", { id, action });
       if (action === "accept") {
+        console.log("✅ Calling onAccept with id:", id);
         onAccept?.(id);
       } else {
+        console.log("❌ Calling onReject with id:", id);
         onReject?.(id);
       }
     };
@@ -437,7 +440,7 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                   className={`fixed top-14 left-0 right-0 p-3 shadow-lg z-30 ${isDarkMode ? "bg-gray-900" : "bg-white"}`}
                 >
                   <div
-                    className={`flex items-center rounded-full px-4 py-2 border ${
+                    className={`flex items-center rounded-full px-4 py-2 border transition-all duration-200 focus-within:!border-blue-500 focus-within:!ring-2 focus-within:!ring-blue-400 ${
                       isDarkMode
                         ? "bg-gray-800 border-gray-700"
                         : "bg-white border-slate-200"
@@ -650,18 +653,20 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                                 </span>
                                 <div className="flex gap-2 mt-3">
                                   <button
-                                    onClick={() => {
+                                    onClick={(e) => {
+                                      console.log("🟢 Accept button clicked in mobile for id:", n.id);
+                                      e.stopPropagation();
                                       handleNotificationAction(n.id, "accept");
-                                      setNotifOpen(false);
                                     }}
                                     className="flex-1 px-3 py-2 bg-green-600 text-white text-xs font-bold rounded-lg active:bg-green-700"
                                   >
                                     Accept
                                   </button>
                                   <button
-                                    onClick={() => {
+                                    onClick={(e) => {
+                                      console.log("🔴 Reject button clicked in mobile for id:", n.id);
+                                      e.stopPropagation();
                                       handleNotificationAction(n.id, "reject");
-                                      setNotifOpen(false);
                                     }}
                                     className="flex-1 px-3 py-2 bg-red-600 text-white text-xs font-bold rounded-lg active:bg-red-700"
                                   >
