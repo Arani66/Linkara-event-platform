@@ -48,7 +48,7 @@ router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) =
     const result = await db.query(
       `INSERT INTO users (email, password_hash, first_name, role, company_name, club_name, proof_of_community, psychographic, interests, is_approved)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10)
-       RETURNING id, email, first_name, role, company_name, club_name, proof_of_community, psychographic, interests, created_at`,
+       RETURNING id, email, first_name, role, company_name, club_name, proof_of_community, psychographic, interests, is_approved, created_at`,
       [
         email,
         hash,
@@ -83,7 +83,17 @@ router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) =
     }
 
     const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' })
-    return res.json({ user: { id: user.id, email: user.email }, token })
+
+    // Return role and is_approved so the frontend knows if they're pending
+    return res.json({
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        is_approved: user.is_approved
+      },
+      token
+    })
   } catch (err) {
     const pgError = err as { code?: string }
     if (pgError.code === '23505') return res.status(409).json({ error: 'Email already exists' })
@@ -97,7 +107,10 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' })
 
   try {
-    const result = await db.query('SELECT id, email, password_hash, is_admin, role FROM users WHERE email = $1', [email])
+    const result = await db.query(
+      'SELECT id, email, password_hash, is_admin, role, is_approved FROM users WHERE email = $1',
+      [email]
+    )
     const user = result.rows[0]
     if (!user) return res.status(401).json({ error: 'Invalid credentials' })
 
@@ -105,12 +118,27 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
     if (!match) return res.status(401).json({ error: 'Invalid credentials' })
 
     const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' })
+
+    // If the user is a community_admin, resolve their community_id
+    let communityId: number | null = null
+    if (user.role === 'community_admin') {
+      const communityResult = await db.query(
+        'SELECT id FROM communities WHERE user_id = $1',
+        [user.id]
+      )
+      if (communityResult.rows[0]) {
+        communityId = communityResult.rows[0].id
+      }
+    }
+
     return res.json({ 
       user: { 
         id: user.id, 
         email: user.email, 
         isAdmin: user.is_admin || false,
-        role: user.role 
+        role: user.role,
+        is_approved: user.is_approved,
+        community_id: communityId
       }, 
       token 
     })

@@ -9,7 +9,7 @@
 @tailwind components;
 @tailwind utilities;
 
-@import 'flowbite';
+
 
 
 h1 { margin: 0 0 0.5rem 0 }
@@ -422,7 +422,7 @@ input:focus {
 input::placeholder {
   color: #cbd5e1;
 }
-textarea {
+/*textarea {
   width: 100%;
   padding: 12px 14px;
   border-radius: 12px;
@@ -438,7 +438,7 @@ textarea::placeholder {
   color: #cbd5e1;
 }
 textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(--green-primary); background: #fff }
-.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 14px; border-radius:10px; border:none; cursor:pointer; font-weight:600 }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 14px; border-radius:10px; border:none; cursor:pointer; font-weight:600 }*/
 .btn-primary { background: linear-gradient(90deg,#6d28d9,#4338ca); color:#fff }
 .btn-ghost { background: transparent; color:#4338ca; border: 1px solid rgba(67,56,202,0.08) }
 .btn-green { background: linear-gradient(90deg,#059669,#10b981); color:#fff }
@@ -495,9 +495,9 @@ textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(-
 .auth-header h2 { margin: 0; font-size: 1.25rem; color: #0f172a; font-weight: 700 }
 .auth-sub { color: #475569; font-size: 0.9rem; margin-top: 6px }
 .form-row { margin-bottom: 12px }
-label { display:block; font-size: 0.9rem; color:#334155; margin-bottom:6px; font-weight: 600 }
+/*label { display:block; font-size: 0.9rem; color:#334155; margin-bottom:6px; font-weight: 600 }
 
-textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(--green-primary) }
+textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(--green-primary) }*/
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 14px; border-radius:12px; border:none; cursor:pointer; font-weight:600 }
 .btn-primary { background: linear-gradient(90deg,#6d28d9,#4338ca); color:#fff }
 .btn-ghost { background: transparent; color:#4338ca; border: 1px solid rgba(67,56,202,0.08) }
@@ -931,4 +931,60 @@ input.search-input {
 .scrollbar-none {
   -ms-overflow-style: none; /* IE and Edge */
   scrollbar-width: none; /* Firefox */
+}
+input.CurvedField{
+  width: 200px;
+  border-radius: 12px;
+  background-color: #f4f4f4;
+  height:30px;
+  line-height: 10px;
+  
+}
+input.CurvedField:focus{
+ 
+  outline: none;
+  border-color: #3a7f96;                 /* focus border */
+  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25); /* soft focus ring */
+  background:#f4f4f4;
+}
+input.BoxField{
+  width: 200px;
+  background-color: #f4f4f4;
+  height:30px;
+  line-height: 10px;
+  border-radius: 0px;
+  
+}
+input.BoxField:focus{
+ 
+  outline: none;
+  border:1.5px solid #3a7f96;                 /* focus border */
+  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25); /* soft focus ring */
+  background:#f4f4f4;
+}
+.iconholder{
+  height:30px;
+  width: 30px;
+  border: "1px solid #ccc";
+  background-color: #04445f;
+  padding: "20px";
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+textarea{
+  width: 100%;
+  
+  border-radius: 12px;
+  background-color: #f4f4f4;
+  height:100px;
+  line-height: 10px;
+  padding: 10px;
+  
+}
+textarea:focus{
+  outline: none;
+  border:1.5px solid #3a7f96;                 /* focus border */
+  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25); /* soft focus ring */
+  background:#f4f4f4;
 }
