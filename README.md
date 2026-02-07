@@ -84,3 +84,8 @@ To access the admin dashboard for managing approval requests:
 - Password: `123`
 
 The admin user is created when you run the `database/seed_admin.sql` script (step 1 above). For more details about admin features and approval workflows, see [ADMIN_SETUP.md](ADMIN_SETUP.md).
+
+
+check the admin pages cause still there is only sponsor
+did I take user events
+other page is the communities all viwer and acess

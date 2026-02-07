@@ -10,8 +10,8 @@ export interface JoinRequest {
 
 interface Props {
   requests: JoinRequest[];
-  onAccept: (id: number) => void;
-  onReject: (id: number) => void;
+  onAccept?: (id: number) => void;
+  onReject?: (id: number) => void;
   onClose: () => void;
 }
 
