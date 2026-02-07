@@ -4,8 +4,8 @@ import type { JoinRequest } from "../types/notification";
 
 interface Props {
   request: JoinRequest;
-  onAccept: (id: number) => void;
-  onReject: (id: number) => void;
+  onAccept?: (id: number) => void;
+  onReject?: (id: number) => void;
 }
 
 const NotificationItem: React.FC<Props> = ({ request, onAccept, onReject }) => {
@@ -23,13 +23,13 @@ const NotificationItem: React.FC<Props> = ({ request, onAccept, onReject }) => {
 
       <div className="flex gap-2 font-bold">
         <button
-          onClick={() => onAccept(request.id)}
+          onClick={() => onAccept?.(request.id)}
           className="px-2 py-1 text-xs rounded bg-green-600 text-white hover:bg-green-700"
         >
           Accept
         </button>
         <button
-          onClick={() => onReject(request.id)}
+          onClick={() => onReject?.(request.id)}
           className="px-2 py-1 text-xs rounded bg-red-500 text-white hover:bg-red-600"
         >
           Reject

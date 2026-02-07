@@ -61,9 +61,9 @@ const PastEvents = [
 
 const CommunityAdminEventsPage : React.FC = () => {
     return (
-        <div className="flex h-screen bg-[#F8F9FA] overflow-hidden"> 
+        <div className="flex flex-col md:flex-row h-screen bg-[#F8F9FA]"> 
             <Sidebar/>
-            <div className="flex-1 flex flex-col h-full overflow-hidden">
+            <div className="flex-1 flex flex-col">
                 <TopBar/>
                 <main className="flex-1 overflow-y-auto">
                     <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 p-8">

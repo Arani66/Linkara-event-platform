@@ -1,9 +1,9 @@
-import React, { useState, useContext } from "react";
-import { CheckCircle2, CalendarRange, ChevronFirst, ChevronLast, Menu, X, LogOut } from "lucide-react";
+import React, { useState, useContext, useEffect } from "react";
+import { CheckCircle2, CalendarRange, ChevronFirst, ChevronLast, Menu, X, LogOut, Gift, Users } from "lucide-react";
 import logo from "../assets/new_linkara_logo.png";
 import { ThemeContext } from "../App";
 
-export type AdminNavKey = "approvals" | "events";
+export type AdminNavKey = "approvals" | "events" | "sponsors" | "communities";
 
 interface AdminSidebarProps {
   active: AdminNavKey;
@@ -11,15 +11,45 @@ interface AdminSidebarProps {
   onLogout?: () => void;
 }
 
+interface Community {
+  id: number;
+  club_name: string;
+  email?: string;
+}
+
 const navItems: { key: AdminNavKey; label: string; icon: React.ElementType }[] = [
   { key: "approvals", label: "Approvals", icon: CheckCircle2 },
   { key: "events", label: "Events", icon: CalendarRange },
+  { key: "sponsors", label: "Sponsors", icon: Gift },
+  { key: "communities", label: "Communities", icon: Users },
 ];
 
 const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout }) => {
   const themeContext = useContext(ThemeContext)
   const isDarkMode = themeContext?.isDarkMode ?? false
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [suggestedCommunities, setSuggestedCommunities] = useState<Community[]>([]);
+
+  useEffect(() => {
+    // Fetch communities data
+    const fetchCommunities = async () => {
+      try {
+        const response = await fetch("/api/admin/communities");
+        if (response.ok) {
+          const data = await response.json();
+          setCommunities(data.myCommunities || []);
+          setSuggestedCommunities(data.suggestedCommunities || []);
+        }
+      } catch (error) {
+        console.error("Failed to fetch communities:", error);
+      }
+    };
+
+    if (active === "communities") {
+      fetchCommunities();
+    }
+  }, [active]);
 
   const toggleMobile = () => setMobileOpen((prev) => !prev);
 
@@ -81,6 +111,70 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
             );
           })}
         </nav>
+
+        {active === "communities" && (
+          <div className={`flex-1 overflow-y-auto px-2 py-4 space-y-6 ${isDarkMode ? 'bg-slate-800' : 'bg-gray-50'}`}>
+            {/* My Communities Section */}
+            <div>
+              <h3 className={`text-sm font-semibold mb-3 px-3 ${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
+                My Communities
+              </h3>
+              <div className="space-y-2">
+                {communities.length > 0 ? (
+                  communities.map((community) => (
+                    <button
+                      key={community.id}
+                      className={`w-full p-3 rounded-lg border-l-4 border-primary transition-all text-left ${
+                        isDarkMode
+                          ? "bg-slate-700 hover:bg-slate-600 text-slate-100"
+                          : "bg-white hover:shadow-md text-gray-800"
+                      }`}
+                    >
+                      <p className="font-medium text-sm">{community.club_name}</p>
+                      <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-gray-500'}`}>
+                        {community.email || "Community"}
+                      </p>
+                    </button>
+                  ))
+                ) : (
+                  <p className={`text-xs px-3 ${isDarkMode ? 'text-slate-400' : 'text-gray-500'}`}>
+                    No communities yet
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Suggested Communities Section */}
+            <div>
+              <h3 className={`text-sm font-semibold mb-3 px-3 ${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
+                Suggested Communities
+              </h3>
+              <div className="space-y-2">
+                {suggestedCommunities.length > 0 ? (
+                  suggestedCommunities.map((community) => (
+                    <button
+                      key={community.id}
+                      className={`w-full p-3 rounded-lg border-l-4 border-gray-300 transition-all text-left ${
+                        isDarkMode
+                          ? "bg-slate-700 hover:bg-slate-600 text-slate-100"
+                          : "bg-white hover:shadow-md text-gray-800"
+                      }`}
+                    >
+                      <p className="font-medium text-sm">{community.club_name}</p>
+                      <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-gray-500'}`}>
+                        {community.email || "Community"}
+                      </p>
+                    </button>
+                  ))
+                ) : (
+                  <p className={`text-xs px-3 ${isDarkMode ? 'text-slate-400' : 'text-gray-500'}`}>
+                    No suggested communities
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className={`border-t px-2 py-4 ${isDarkMode ? 'border-slate-700' : 'border-gray-100'}`}>
           <button
