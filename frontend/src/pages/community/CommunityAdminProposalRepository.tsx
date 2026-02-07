@@ -35,6 +35,12 @@ type Proposal = {
   pdfFile?: File | string;
 };
 
+type JoinRequest = {
+  id: number;
+  name: string;
+  email: string;
+};
+
 const sponsorList = [
   { id: 1, name: "GreenLife Corp" },
   { id: 2, name: "Eco Foundation" },
@@ -70,6 +76,13 @@ const CommunityAdminProposalRepository: React.FC = () => {
 
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
 
+  // Join Requests State
+  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([
+    { id: 1, name: "John Doe", email: "john.doe@example.com" },
+    { id: 2, name: "Jane Smith", email: "jane.smith@example.com" },
+    { id: 3, name: "Mike Johnson", email: "mike.j@example.com" },
+  ]);
+
   const [newProposal, setNewProposal] = useState<Partial<Proposal>>({
     event: "",
     category: "",
@@ -78,6 +91,27 @@ const CommunityAdminProposalRepository: React.FC = () => {
   });
 
   const createRef = useRef<HTMLDivElement>(null);
+
+  /* ---------- Handlers ---------- */
+  
+  // Join Request Handlers
+  const handleAcceptRequest = (id: number) => {
+    console.log("Accepted user:", id);
+    // TODO: API call to accept user into community
+    // Example: await api.acceptJoinRequest(id);
+    
+    // Remove from join requests list
+    setJoinRequests(prev => prev.filter(req => req.id !== id));
+  };
+
+  const handleRejectRequest = (id: number) => {
+    console.log("Rejected user:", id);
+    // TODO: API call to reject user request
+    // Example: await api.rejectJoinRequest(id);
+    
+    // Remove from join requests list
+    setJoinRequests(prev => prev.filter(req => req.id !== id));
+  };
 
   /* ---------- Logic ---------- */
   const stats = useMemo(() => {
@@ -203,6 +237,9 @@ const CommunityAdminProposalRepository: React.FC = () => {
           setSearchText={setSearchText}
           showCreateButton
           onCreateClick={() => setShowCreateProposalForm(true)}
+          notifications={joinRequests}
+          onAccept={handleAcceptRequest}
+          onReject={handleRejectRequest}
           setIsRightPanelOpen={setIsRightPanelOpen}
           isSidebarOpen={isSidebarOpen}
           onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -543,7 +580,7 @@ const CommunityAdminProposalRepository: React.FC = () => {
                                 activeEventMenu === p.id ? null : p.id,
                               )
                             }
-                            className={`p-1 rounded-full ${isDarkMode ? "hover:bg-gray-800" : "hover:bg-gray-100"}`}
+                            className={`p-1 rounded-full ${isDarkMode ? "hover:bg-gray-800" : "hover:bg-gray-100 text-black"}`}
                           >
                             <MoreVertical
                               size={16}

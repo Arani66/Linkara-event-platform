@@ -83,7 +83,7 @@ const SearchBar: React.FC<{
   isDarkMode: boolean;
 }> = ({ searchText, setSearchText, isDarkMode }) => (
   <div
-    className={`flex items-center rounded-full px-3 md:px-4 py-2 border shadow-sm flex-1 ${
+    className={`flex items-center rounded-full px-3 md:px-4 py-2 border shadow-sm flex-1 transition-all duration-200 focus-within:!border-blue-500 focus-within:!ring-2 focus-within:!ring-blue-400 ${
       isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-slate-200"
     }`}
   >
@@ -96,7 +96,7 @@ const SearchBar: React.FC<{
       value={searchText}
       onChange={(e) => setSearchText(e.target.value)}
       className={`ml-2 md:ml-3 w-full h-7 md:h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
-        isDarkMode ? "text-gray-200" : "text-[#04445F]"
+        isDarkMode ? "text-gray-200 placeholder-gray-500" : "text-[#04445F]"
       }`}
     />
   </div>
@@ -252,7 +252,7 @@ const MobileMenu: React.FC<{
         </div>
         {unreadCount > 0 && (
           <span className="ml-2 px-2 py-0.5 text-xs font-bold bg-red-500 text-white rounded-full">
-            {unreadCount}
+            {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
@@ -264,7 +264,7 @@ const MobileMenu: React.FC<{
             : "hover:bg-gray-100 text-gray-800"
         }`}
       >
-        <FileText size={18} />
+        <Calendar size={18} />
         <span>Calendar</span>
       </button>
       {[
@@ -435,7 +435,7 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
                   className={`fixed top-14 left-0 right-0 p-3 shadow-lg z-30 ${isDarkMode ? "bg-gray-900" : "bg-white"}`}
                 >
                   <div
-                    className={`flex items-center rounded-full px-4 py-2 border ${
+                    className={`flex items-center rounded-full px-4 py-2 border transition-all duration-200 focus-within:!border-blue-500 focus-within:!ring-2 focus-within:!ring-blue-400 ${
                       isDarkMode
                         ? "bg-gray-800 border-gray-700"
                         : "bg-white border-slate-200"
@@ -451,7 +451,7 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
                       onChange={(e) => setSearchText(e.target.value)}
                       autoFocus
                       className={`ml-3 w-full h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
-                        isDarkMode ? "text-gray-200" : "text-[#04445F]"
+                        isDarkMode ? "text-gray-200 placeholder-gray-500" : "text-[#04445F]"
                       }`}
                     />
                     <button
