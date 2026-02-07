@@ -65,7 +65,7 @@ const CommunityAdminEventsPage : React.FC = () => {
             <Sidebar/>
             <div className="flex-1 flex flex-col">
                 <TopBar/>
-                <main className="flex-1 overflow-y-auto">
+                <main className="flex-1 overflow-y-auto h-full">
                     <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 p-8">
                         <div className="lg:col-span-3 space-y-8">
                             {/*Ongoing Events*/}
@@ -118,7 +118,7 @@ const CommunityAdminEventsPage : React.FC = () => {
                             </div>
                         </div>
                     </div>
-                    <Footer role = "communityadmin"/>
+                    <Footer/>
                 </main>
             </div>
         </div>

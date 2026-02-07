@@ -7,6 +7,7 @@ import CommunityCard from "../components/CommunityCard";
 import { myCommunities } from "./UserDashboardCommunities1";
 import CommunityFeedPosts, {CommunityFeedProps} from "../components/CommunityFeedPosts";
 import { useTheme } from "../App";
+import Footer from "../components/Footer";
 
 interface UserDashboardProps {
   setView: (view: any) => void;
@@ -59,6 +60,7 @@ const UserDashboardCommunities2 : React.FC <UserDashboardProps>= ({setView}) => 
                         ))}
                         </div>
                     </aside>
+                    <Footer/>
                 </main>
             </div>
         </div>
