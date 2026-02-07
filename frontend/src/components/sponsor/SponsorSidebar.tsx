@@ -11,8 +11,8 @@ import {
   ChevronLast,
   X,
 } from "lucide-react";
-import logo from "../assets/new_linkara_logo.png";
-import { useTheme } from "../App";
+import logo from "../../assets/new_linkara_logo.png";
+import { useTheme } from "../../App";
 
 type MenuItem = {
   label: string;
@@ -29,14 +29,18 @@ interface SponsorSidebarProps {
 const menuItems: MenuItem[] = [
   { label: "Home", path: "/sponsor/home", icon: Home },
   { label: "Sponsor", path: "/sponsor/list", icon: Building2 },
-  { label: "Sponsorship", path: "/sponsor/sponsorships", icon: BadgeDollarSign },
+  {
+    label: "Sponsorship",
+    path: "/sponsor/sponsorships",
+    icon: BadgeDollarSign,
+  },
   { label: "Proposal", path: "/sponsor/proposals", icon: FileText },
 ];
 
-const SponsorSidebar: React.FC<SponsorSidebarProps> = ({ 
+const SponsorSidebar: React.FC<SponsorSidebarProps> = ({
   onWidthChange,
   isMobileOpen = false,
-  onMobileClose = () => {}
+  onMobileClose = () => {},
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const { isDarkMode } = useTheme();
@@ -99,9 +103,7 @@ const SponsorSidebar: React.FC<SponsorSidebarProps> = ({
         <div
           className={`flex items-center h-14 sm:h-16 border-b transition-all overflow-hidden ${
             isDarkMode ? "border-gray-700" : "border-gray-200"
-          } ${
-            showFull ? "justify-between px-4" : "justify-center px-1"
-          }`}
+          } ${showFull ? "justify-between px-4" : "justify-center px-1"}`}
         >
           {/* Logo */}
           <div
@@ -138,7 +140,13 @@ const SponsorSidebar: React.FC<SponsorSidebarProps> = ({
         </div>
 
         {/* MENU */}
-        <nav className="flex-1 space-y-1.5 sm:space-y-2 py-3 sm:py-4 overflow-y-auto overflow-x-hidden" style={{ paddingLeft: showFull ? '0.5rem' : '0.25rem', paddingRight: showFull ? '0.5rem' : '0.25rem' }}>
+        <nav
+          className="flex-1 space-y-1.5 sm:space-y-2 py-3 sm:py-4 overflow-y-auto overflow-x-hidden"
+          style={{
+            paddingLeft: showFull ? "0.5rem" : "0.25rem",
+            paddingRight: showFull ? "0.5rem" : "0.25rem",
+          }}
+        >
           {menuItems.map(({ label, path, icon: Icon }) => (
             <NavLink
               key={label}
@@ -148,20 +156,20 @@ const SponsorSidebar: React.FC<SponsorSidebarProps> = ({
                 `group relative flex items-center h-11 sm:h-12 rounded-full px-3 transition-all duration-200 ${
                   showFull ? "justify-start" : "justify-center"
                 } ${
-                  isActive 
-                    ? `${activeBg} text-white shadow-md` 
+                  isActive
+                    ? `${activeBg} text-white shadow-md`
                     : `${textColor} ${hoverBg}`
                 } hover:text-white active:scale-95`
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon 
+                  <Icon
                     className={`h-5 w-5 shrink-0 transition-transform duration-200 ${
                       isActive ? "" : "group-hover:scale-110"
-                    }`} 
+                    }`}
                   />
-                  
+
                   {showFull && (
                     <span className="ml-3 text-sm sm:text-base font-medium transition-all duration-300 truncate">
                       {label}
@@ -183,9 +191,15 @@ const SponsorSidebar: React.FC<SponsorSidebarProps> = ({
         </nav>
 
         {/* LOGOUT */}
-        <div className={`py-3 sm:py-4 border-t ${
-          isDarkMode ? "border-gray-700" : "border-gray-200"
-        }`} style={{ paddingLeft: showFull ? '0.5rem' : '0.25rem', paddingRight: showFull ? '0.5rem' : '0.25rem' }}>
+        <div
+          className={`py-3 sm:py-4 border-t ${
+            isDarkMode ? "border-gray-700" : "border-gray-200"
+          }`}
+          style={{
+            paddingLeft: showFull ? "0.5rem" : "0.25rem",
+            paddingRight: showFull ? "0.5rem" : "0.25rem",
+          }}
+        >
           <button
             className={`group relative flex items-center h-11 sm:h-12 w-full rounded-full px-3 transition-all duration-200 ${
               showFull ? "justify-start" : "justify-center"
@@ -193,7 +207,7 @@ const SponsorSidebar: React.FC<SponsorSidebarProps> = ({
             aria-label="Logout"
           >
             <LogOut className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
-            
+
             {showFull && (
               <span className="ml-3 text-sm sm:text-base font-medium transition-all duration-300">
                 Logout
