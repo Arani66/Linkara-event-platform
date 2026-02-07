@@ -1,12 +1,13 @@
 import React from "react";
+import { X } from "lucide-react";
 import Calendar from "./Calendar";
 
 interface RightPanelProps {
   logoSrc: string;
   onDateClick?: (date: Date) => void;
   isDarkMode?: boolean;
-  isMobileOpen?: boolean; // controls mobile drawer
-  onClose?: () => void;   // called when overlay clicked
+  isMobileOpen?: boolean;
+  onClose?: () => void;
 }
 
 const RightPanel: React.FC<RightPanelProps> = ({
@@ -22,10 +23,10 @@ const RightPanel: React.FC<RightPanelProps> = ({
 
   return (
     <>
-      {/* Desktop panel */}
+      {/* Desktop panel - Shows only on XL screens */}
       <div
         className={`
-          hidden md:flex flex-col flex-shrink-0
+          hidden xl:flex flex-col flex-shrink-0
           w-full sm:w-64 md:w-72 lg:w-80
           ${bgColor} ${borderColor} p-4
         `}
@@ -47,14 +48,30 @@ const RightPanel: React.FC<RightPanelProps> = ({
         </div>
       </div>
 
-      {/* Mobile panel */}
+      {/* Mobile/Tablet panel - FIXED: Now slides from right like sidebar */}
       <div
         className={`
-          md:hidden fixed top-0 right-0 h-full w-full sm:w-64 ${bgColor} ${borderColor} z-40 p-4
-          transform ${isMobileOpen ? "translate-x-0" : "translate-x-full"}
-          transition-transform duration-300 flex flex-col
+          xl:hidden fixed top-0 right-0 h-full w-80 sm:w-96 ${bgColor} ${borderColor} z-50 p-4
+          transform ${isMobileOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"}
+          transition-transform duration-300 ease-in-out flex flex-col
         `}
       >
+        {/* Mobile Close Button */}
+        <div className="flex items-center justify-between mb-4">
+          <h4 className={`font-semibold ${textColor}`}>Calendar</h4>
+          <button
+            onClick={onClose}
+            className={`p-2 rounded-lg transition-all duration-200 active:scale-95 ${
+              isDarkMode 
+                ? "text-gray-200 hover:bg-gray-700" 
+                : "text-gray-600 hover:bg-gray-100"
+            }`}
+            aria-label="Close panel"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
         <div className="flex justify-center items-center h-32 sm:h-36 mb-4">
           <img
             src={logoSrc}
@@ -67,15 +84,15 @@ const RightPanel: React.FC<RightPanelProps> = ({
           Book Sponsor Meetings
         </h4>
 
-        <div className="flex-grow">
+        <div className="flex-grow overflow-y-auto">
           <Calendar className="w-full" onDateClick={onDateClick} />
         </div>
       </div>
 
-      {/* Overlay */}
+      {/* Overlay - IMPROVED: Added backdrop blur */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-40 z-30 md:hidden"
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 xl:hidden transition-opacity duration-300"
           onClick={onClose}
         />
       )}
