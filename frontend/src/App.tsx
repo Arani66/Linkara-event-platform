@@ -4,7 +4,7 @@ import SignUp from "./pages/SignUp";
 import Landing from "./pages/Landing";
 import SignUpFlow from "./pages/SignUpFlow";
 import AdminDashboard from "./pages/AdminDashboard";
-import CommunityAdminDashboard from "./pages/CommunityAdminDashboard";
+import CommunityAdminHomePage from "./pages/community/CommunityAdminHomePage";
 import CommunityAdminDashboard2 from "./pages/CommunityAdminDashboard2";
 import CommunityAdminEventsPage from "./pages/CommunityAdminEventsPage";
 import Footer from "./components/Footer";
@@ -161,7 +161,7 @@ export default function App() {
   if (view === "community_admin" && user?.role === "community_admin") {
     return (
       <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
-        <CommunityAdminDashboard />
+        <CommunityAdminHomePage />
       </ThemeContext.Provider>
     );
   }
