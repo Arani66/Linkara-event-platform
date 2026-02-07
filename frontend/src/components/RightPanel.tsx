@@ -8,6 +8,7 @@ interface RightPanelProps {
   isDarkMode?: boolean;
   isMobileOpen?: boolean;
   onClose?: () => void;
+  calendarType?: 'sponsor' | 'admin'; // NEW: Differentiate calendar behavior
 }
 
 const RightPanel: React.FC<RightPanelProps> = ({
@@ -16,10 +17,16 @@ const RightPanel: React.FC<RightPanelProps> = ({
   isDarkMode,
   isMobileOpen = false,
   onClose = () => {},
+  calendarType = 'sponsor', // Default to sponsor
 }) => {
   const bgColor = isDarkMode ? "bg-gray-900" : "bg-white";
   const borderColor = isDarkMode ? "border-l border-gray-700" : "border-l border-gray-200";
   const textColor = isDarkMode ? "text-white" : "text-gray-800";
+
+  // Title based on calendar type
+  const title = calendarType === 'sponsor' 
+    ? "Book Sponsor Meetings" 
+    : "Community Events & Meetings";
 
   return (
     <>
@@ -40,15 +47,15 @@ const RightPanel: React.FC<RightPanelProps> = ({
         </div>
 
         <h4 className={`mt-4 mb-3 text-center font-semibold ${textColor}`}>
-          Book Sponsor Meetings
+          {title}
         </h4>
 
-        <div className="flex-grow">
+        <div className="flex-grow overflow-y-auto">
           <Calendar className="w-full" onDateClick={onDateClick} />
         </div>
       </div>
 
-      {/* Mobile/Tablet panel - FIXED: Now slides from right like sidebar */}
+      {/* Mobile/Tablet panel - Slides from right */}
       <div
         className={`
           xl:hidden fixed top-0 right-0 h-full w-80 sm:w-96 ${bgColor} ${borderColor} z-50 p-4
@@ -58,7 +65,9 @@ const RightPanel: React.FC<RightPanelProps> = ({
       >
         {/* Mobile Close Button */}
         <div className="flex items-center justify-between mb-4">
-          <h4 className={`font-semibold ${textColor}`}>Calendar</h4>
+          <h4 className={`font-semibold ${textColor}`}>
+            {calendarType === 'sponsor' ? 'Calendar' : 'Events'}
+          </h4>
           <button
             onClick={onClose}
             className={`p-2 rounded-lg transition-all duration-200 active:scale-95 ${
@@ -81,7 +90,7 @@ const RightPanel: React.FC<RightPanelProps> = ({
         </div>
 
         <h4 className={`mt-4 mb-3 text-center font-semibold ${textColor}`}>
-          Book Sponsor Meetings
+          {title}
         </h4>
 
         <div className="flex-grow overflow-y-auto">
