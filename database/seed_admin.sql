@@ -27,26 +27,28 @@ SET
 INSERT INTO users (email, password_hash, first_name, role, club_name, proof_of_community, is_approved)
 VALUES (
   'communityadmin1@example.com',
-  '$2b$10$rKx7kGQxE5OqLqRH7QqON.VmJYYKx0Q5Ei1LxWZxqHYJR/VxYGr0u',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
   'John Smith',
   NULL,
   'Tech Community Club',
   'Community registration certificate #12345',
   false
 )
-ON CONFLICT (email) DO NOTHING;
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
 -- Sample Sponsor Request (pending — needs approval)
 INSERT INTO users (email, password_hash, first_name, role, company_name, is_approved)
 VALUES (
   'sponsor1@example.com',
-  '$2b$10$rKx7kGQxE5OqLqRH7QqON.VmJYYKx0Q5Ei1LxWZxqHYJR/VxYGr0u',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
   'Sarah Johnson',
   NULL,
   'TechCorp Inc.',
   false
 )
-ON CONFLICT (email) DO NOTHING;
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
 -- Approval requests for the pending users above
 INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, status)
@@ -77,19 +79,22 @@ AND NOT EXISTS (SELECT 1 FROM approval_requests ar WHERE ar.user_id = u.id);
 -- Already-approved community admin (for testing the dashboard
 -- immediately without having to manually approve someone first)
 -- Email: testadmin@example.com
--- Password: 123 (same hash as above)
+-- Password: 123
 -- ============================================================
 
 INSERT INTO users (email, password_hash, first_name, role, club_name, is_approved)
 VALUES (
   'testadmin@example.com',
-  '$2b$10$rKx7kGQxE5OqLqRH7QqON.VmJYYKx0Q5Ei1LxWZxqHYJR/VxYGr0u',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
   'Test Admin',
   'community_admin',
   'IEEE Student Branch',
   true
 )
-ON CONFLICT (email) DO NOTHING;
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+    role = 'community_admin',
+    is_approved = true;
 
 -- Create the community for the test admin
 INSERT INTO communities (user_id, club_name)
@@ -180,9 +185,10 @@ AND NOT EXISTS (SELECT 1 FROM community_posts cp WHERE cp.community_id = c.id AN
 -- Two volunteer users
 INSERT INTO users (email, password_hash, first_name, role, is_approved)
 VALUES
-  ('volunteer1@example.com', '$2b$10$rKx7kGQxE5OqLqRH7QqON.VmJYYKx0Q5Ei1LxWZxqHYJR/VxYGr0u', 'Alice Chen', 'volunteer', true),
-  ('volunteer2@example.com', '$2b$10$rKx7kGQxE5OqLqRH7QqON.VmJYYKx0Q5Ei1LxWZxqHYJR/VxYGr0u', 'Bob Martinez', 'volunteer', true)
-ON CONFLICT (email) DO NOTHING;
+  ('volunteer1@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Alice Chen', 'volunteer', true),
+  ('volunteer2@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Bob Martinez', 'volunteer', true)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
 -- Their pending join requests to the test community
 INSERT INTO join_requests (community_id, user_id, status)
