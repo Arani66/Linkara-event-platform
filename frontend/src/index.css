@@ -8,6 +8,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+/* Global styles */
 
 
 
@@ -994,13 +995,13 @@ select.CategorySelect{
   border:none;
   appearance: none;
   padding:5px 30px 5px 30px;
-  width: 250px
+  width: 100%;
 
 }
 select.CategorySelect:focus{
   outline: none;
-  border:1.5px solid #3a7f96;                 /* focus border */
-  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25); /* soft focus ring */
+  border:1.5px solid #3a7f96;                 
+  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25);
   background:#f4f4f4;
 }
 .iconholder-select{
@@ -1033,4 +1034,5 @@ select.CategorySelect:focus{
 
   
 }
+
 
