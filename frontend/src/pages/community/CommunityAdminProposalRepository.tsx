@@ -12,6 +12,7 @@ import {
   FileUp,
   SearchX,
   FileBarChart,
+  CircleUser,
 } from "lucide-react";
 import communityLogo from "../../assets/IEEE-Logo.png";
 import { motion, AnimatePresence } from "framer-motion";
@@ -66,6 +67,9 @@ const CommunityAdminProposalRepository: React.FC = () => {
   );
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
+  // Member count state - starts with initial count
+  const [memberCount, setMemberCount] = useState(0);
+
   // Filters
   const [decisionFilter, setDecisionFilter] = useState<SponsorDecision | "ALL">(
     "ALL",
@@ -96,21 +100,30 @@ const CommunityAdminProposalRepository: React.FC = () => {
   
   // Join Request Handlers
   const handleAcceptRequest = (id: number) => {
-    console.log("Accepted user:", id);
+    console.log("✅ Accepted user:", id);
+    
     // TODO: API call to accept user into community
     // Example: await api.acceptJoinRequest(id);
     
-    // Remove from join requests list
-    setJoinRequests(prev => prev.filter(req => req.id !== id));
-  };
-
-  const handleRejectRequest = (id: number) => {
-    console.log("Rejected user:", id);
-    // TODO: API call to reject user request
-    // Example: await api.rejectJoinRequest(id);
+    // Increment member count when accepting
+    setMemberCount(prev => prev + 1);
     
     // Remove from join requests list
     setJoinRequests(prev => prev.filter(req => req.id !== id));
+    
+    console.log("✅ Member count updated and request removed");
+  };
+
+  const handleRejectRequest = (id: number) => {
+    console.log("❌ Rejected user:", id);
+    
+    // TODO: API call to reject user request
+    // Example: await api.rejectJoinRequest(id);
+    
+    // Remove from join requests list (member count stays the same)
+    setJoinRequests(prev => prev.filter(req => req.id !== id));
+    
+    console.log("❌ Request removed");
   };
 
   /* ---------- Logic ---------- */
@@ -250,8 +263,15 @@ const CommunityAdminProposalRepository: React.FC = () => {
             className={`flex-1 p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 overflow-y-auto scrollbar-none ${middlePanelBg}`}
           >
             {/* STATS SUMMARY SECTION */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
               {[
+                {
+                  label: "Members",
+                  value: memberCount,
+                  icon: CircleUser,
+                  color: "text-purple-600",
+                  bg: "bg-purple-50",
+                },
                 {
                   label: "Total",
                   value: stats.total,
