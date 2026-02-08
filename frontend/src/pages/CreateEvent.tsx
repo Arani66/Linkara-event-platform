@@ -399,8 +399,8 @@ function CreateEvent({isOpen,onClose}:CreateEventProps) {
             <ImageUpload image={image} setImage={setImage} />
             </div>
             <div className='flex justify-end gap-4 mt-4'>
-              <button type="button" onClick={onClose} className="submit-btn">Cancel</button>
-              <button type="submit" className='submit-btn '>Post</button>
+              <button type="button" onClick={onClose} className="bg-[#003d52] hover:bg-[#002d3d] text-white font-medium py-2 px-10 rounded-full transition-colors">Cancel</button>
+              <button type="submit" className='bg-[#003d52] hover:bg-[#002d3d] text-white font-medium py-2 px-10 rounded-full transition-colors'>Post</button>
             </div>
           </div>
         </form>

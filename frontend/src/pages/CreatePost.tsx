@@ -210,8 +210,8 @@ function CreatePost({isOpen,onClose}:CreatePostProps) {
                 <DocumentUpload documents={documents} setDocuments={setDocuments}/>
                 </div>
                 <div className='flex justify-end gap-4 mt-4'>
-                <button type="button" onClick={onClose} className="submit-btn">Cancel</button>
-                <button type="submit" className='submit-btn '>Post</button>
+                <button type="button" onClick={onClose} className="bg-[#003d52] hover:bg-[#002d3d] text-white font-medium py-2 px-10 rounded-full transition-colors">Cancel</button>
+                <button type="submit" className='bg-[#003d52] hover:bg-[#002d3d] text-white font-medium py-2 px-10 rounded-full transition-colors '>Post</button>
                 </div>
 
               </div>
@@ -220,3 +220,48 @@ function CreatePost({isOpen,onClose}:CreatePostProps) {
         </div>
     )
 }export default CreatePost;
+
+/*const[showDropdown,setShowDropdown]=useState<boolean>(false);
+type DropdownProps={
+  showDropdown:boolean;
+  setShowDropdown:React.Dispatch<React.SetStateAction<boolean>>;
+}*/
+
+
+/*function Dropdown({showDropdown,setShowDropdown}:DropdownProps){
+  const[activeform,setActiveForm]=useState<"Event"|"Post"|null>(null);
+  const handleClick = (
+      e: React.MouseEvent<HTMLButtonElement>
+    ) => {
+      setShowDropdown(!showDropdown);
+      
+    };
+  const handleOption=(option:string)=>{
+    
+    setShowDropdown(false);
+    if(option==="Post"){
+      setActiveForm("Post");
+    }
+    if(option==="Event"){
+      setActiveForm("Event");
+    }
+  }
+  
+  return(
+    <div>
+      <button onClick={handleClick} className="submit-btn">Create</button>
+      {showDropdown ?(
+        <ul>
+          <li onClick={()=>handleOption("Post")}>Post</li>
+          <li onClick={()=>handleOption("Event")}>Event</li>
+        </ul>
+      ):null
+
+
+      }
+      
+      {activeform === "Post" && <PostForm />}
+      {activeform === "Event" && <EventForm />}
+    </div>
+  )
+}*/
