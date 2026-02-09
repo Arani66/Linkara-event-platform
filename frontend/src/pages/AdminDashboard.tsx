@@ -63,6 +63,14 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       category: 'sports'
     },
     {
+      id: 4,
+      title: 'INNOVATION EXPO 2025',
+      date: 'Dec 15 - 10:00am',
+      location: 'Main Auditorium',
+      imageUrl: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800&h=500&fit=crop',
+      category: 'tech'
+    },
+    {
       id: 2,
       title: 'CHRISTMAS CAROLS',
       date: 'Dec 10 - 5:30pm',
@@ -412,42 +420,63 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onCreate={handleCreateEvent}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
-        <div className="flex flex-col lg:flex-row gap-10">
-        
-        {/* Left Side: Events */}
-        <div className="flex-1">
-          <div className="mb-8">
-            <h3 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Events</h3>
-          </div>
-          
-          {/* Grid matching the 3-column layout of your design */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-8">
-            {filteredEvents.map((event) => (
-              <EventCard
-                key={event.id}
-                id={event.id}
-                title={event.title}
-                eventDate={event.date}
-                location={event.location}
-                imageUrl={event.imageUrl}
-                category={event.category}
-                onDelete={(id) => setEvents(events.filter(e => e.id !== id))}
-                onEdit={(id) => console.log('Edit', id)}
-                onHide={(id) => console.log('Hide', id)}
-              />
-            ))}
-          </div>
-        </div>
+      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : 'bg-[#F8F9FA]'}`}>
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+          <div className="lg:col-span-3 space-y-8">
+            <div>
+              <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-slate-100' : 'text-[#04445F]'}`}>Ongoing Events</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredEvents.slice(0, 3).map((event) => (
+                  <EventCard
+                    key={event.id}
+                    id={event.id}
+                    title={event.title}
+                    eventDate={event.date}
+                    location={event.location}
+                    imageUrl={event.imageUrl}
+                    category={event.category}
+                    onDelete={(id) => setEvents(events.filter(e => e.id !== id))}
+                    onEdit={(id) => console.log('Edit', id)}
+                    onHide={(id) => console.log('Hide', id)}
+                  />
+                ))}
+              </div>
+            </div>
 
-        {/* Right Side: Calendar Sidebar */}
-        <div className="w-full lg:w-[340px] flex-shrink-0">
-          {/* Empty Space above calendar as requested */}
-          <div className={`mt-16 rounded-3xl border p-5 shadow-sm ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-gray-100'}`}>
-            <Calendar />
+            <div>
+              <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-slate-100' : 'text-[#04445F]'}`}>Past Events</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredEvents.slice(3).map((event) => (
+                  <EventCard
+                    key={event.id}
+                    id={event.id}
+                    title={event.title}
+                    eventDate={event.date}
+                    location={event.location}
+                    imageUrl={event.imageUrl}
+                    category={event.category}
+                    onDelete={(id) => setEvents(events.filter(e => e.id !== id))}
+                    onEdit={(id) => console.log('Edit', id)}
+                    onHide={(id) => console.log('Hide', id)}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="hidden lg:flex flex-col gap-8">
+            <div className={`p-6 rounded-xl shadow-sm border flex flex-col items-center justify-center text-center ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-emerald-600'}`}>
+              <img
+                src={logo}
+                alt="Linkara logo"
+                className="w-3/4 h-auto"
+              />
+            </div>
+            <div className={`rounded-xl shadow-sm border overflow-hidden ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-gray-100'}`}>
+              <Calendar />
+            </div>
           </div>
         </div>
-      </div>
       </div>
     </>
   )
