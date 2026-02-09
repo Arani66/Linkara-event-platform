@@ -10,6 +10,8 @@ import {Book} from 'lucide-react';
 import { red } from '@mui/material/colors';
 import { use } from 'framer-motion/client';
 import {PersonStanding} from 'lucide-react';
+import { useTheme } from "../App"; 
+import { createPortal } from 'react-dom'; 
 
 
 type NameFieldprops={
@@ -87,6 +89,7 @@ function EventReachField({reach,setReach}:EventReachFieldProps){
   )
 }
 function EmailField({email,setEmail}:EmailFieldProps){
+  
 
   return(<div className='gap-2 flex flex-col'>
             
@@ -132,6 +135,7 @@ function BudgetField({budget,setBudget}:BudgetFieldProps){
 
 }
 export function ImageUpload({ image, setImage }: ImageUploadProps) {
+  const { isDarkMode } = useTheme();
   // This handles user selecting a file
   const handleChange = (
     index: number,
@@ -154,7 +158,7 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
       {image.map((img, index) => (
         <label
           key={index}
-          className="flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl bg-gray-200 hover:bg-gray-300 text-center"
+          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
         >
           {/* Show preview if an image is selected */}
           {img ? (
@@ -165,7 +169,7 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
             />
           ) : (
             // Show + sign if no image is selected yet
-            <Image color=' #14b8a6' />
+            <Image color={isDarkMode ? "#5be23d" : "#14b8a6"} />
           )}
 
           {/* Hidden file input */}
@@ -186,6 +190,7 @@ export function DocumentUpload({
   documents,
   setDocuments,
 }: DocumentUploadProps) {
+  const { isDarkMode } = useTheme();
 
   const handleChange = (
     index: number,
@@ -206,7 +211,7 @@ export function DocumentUpload({
       {documents.map((doc, index) => (
         <label
           key={index}
-          className="flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl bg-gray-200 hover:bg-gray-300 text-center"
+          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
         >
           {doc ? (
             <>
@@ -218,7 +223,7 @@ export function DocumentUpload({
               </span>
             </>
           ) : (
-            <Book color=' #14b8a6' />
+            <Book color={isDarkMode ? "#5be23d" : "#14b8a6"} />
           )}
 
           <input
@@ -346,6 +351,7 @@ type CreateEventProps={
   onClose:()=>void;
 }
 function CreateEvent({isOpen,onClose}:CreateEventProps) {
+    const { isDarkMode } = useTheme();
     const [name,setName]=useState<string>('');
     const[date,setDate]=useState<Date>(new Date());
     const[Time,setTime]=useState<string>('');
@@ -366,8 +372,9 @@ function CreateEvent({isOpen,onClose}:CreateEventProps) {
         
     };
     return(
-      <div className="fixed inset-0 z-40 flex items-center justify-center bg-white/100">
-      <div className="relative w-[70%] max-w-5xl max-h-[85vh] overflow-y-auto bg-white rounded-xl shadow-xl p-8">
+      <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className={`relative w-[70%] max-w-5xl max-h-[85vh] overflow-y-auto rounded-xl shadow-2xl p-8 animate-in fade-in zoom-in duration-200 
+        ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
         
         {/* Close Button */}
         <button 
@@ -399,8 +406,8 @@ function CreateEvent({isOpen,onClose}:CreateEventProps) {
             <ImageUpload image={image} setImage={setImage} />
             </div>
             <div className='flex justify-end gap-4 mt-4'>
-              <button type="button" onClick={onClose} className="bg-[#003d52] hover:bg-[#002d3d] text-white font-medium py-2 px-10 rounded-full transition-colors">Cancel</button>
-              <button type="submit" className='bg-[#003d52] hover:bg-[#002d3d] text-white font-medium py-2 px-10 rounded-full transition-colors'>Post</button>
+              <button type="button" onClick={onClose} className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Cancel</button>
+              <button type="submit" className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Post</button>
             </div>
           </div>
         </form>
