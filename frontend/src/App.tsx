@@ -3,7 +3,7 @@ import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 import Landing from "./pages/Landing";
 import SignUpFlow from "./pages/SignUpFlow";
-import AdminDashboard from "./pages/AdminDashboard";
+import AdminDashboard from "./pages/mainAdmin/AdminDashboard";
 import CommunityAdminHomePage from "./pages/community/CommunityAdminHomePage";
 import CommunityAdminDashboard2 from "./pages/CommunityAdminDashboard2";
 import CommunityAdminEventsPage from "./pages/CommunityAdminEventsPage";
@@ -75,11 +75,15 @@ export default function App() {
 
   function handleLogout() {
     localStorage.removeItem("token");
+    sessionStorage.removeItem("adminMockApprovals");
+    sessionStorage.removeItem("adminMockApprovalsSession");
+    sessionStorage.removeItem("loginSessionId");
     setUser(null);
     setView("landing");
   }
 
   function onSuccess(u: User) {
+    sessionStorage.setItem("loginSessionId", Date.now().toString());
     setUser(u);
 
     // Platform admin → admin dashboard

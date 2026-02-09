@@ -10,7 +10,7 @@ const hideScrollbarStyle = `
   }
 `;
 import logo from '../assets/new_linkara_logo.png'
-import AdminSidebar, { AdminNavKey } from '../components/AdminSidebar'
+import AdminSidebar, { AdminNavKey } from '../components/mainAdmin/AdminSidebar'
 import Topbar from '../components/Topbar'
 import Calendar from '../components/Calendar'
 import EventCard from '../components/EventCard'
