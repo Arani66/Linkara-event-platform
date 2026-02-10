@@ -1,34 +1,78 @@
--- Create the main admin user
--- Email: nimsararavindu123@gmail.com
--- Password: 123
--- The password hash is for '123' with bcrypt salt rounds 10
-INSERT INTO users (email, password_hash, first_name, role, is_admin, is_approved, created_at)
+-- ============================================================
+-- LINKARA SEED DATA - Test Accounts & Sample Data
+-- Password for all accounts: "123"
+-- ============================================================
+
+-- ============================================================
+-- 1. PLATFORM ADMIN
+-- ============================================================
+INSERT INTO users (email, password_hash, full_name, first_name, role, is_admin, is_approved)
 VALUES (
   'nimsararavindu123@gmail.com',
   '$2b$10$kThXe3wiON9efcRX4U8dEOovY4dbKHx3OBt3Q10JVtlELRXt1ww6q',
   'Main Admin',
-  'admin',
+  'Main Admin',
+  'platform_admin',
   true,
-  true,
-  NOW()
+  true
 )
 ON CONFLICT (email) DO UPDATE 
 SET 
   password_hash = '$2b$10$kThXe3wiON9efcRX4U8dEOovY4dbKHx3OBt3Q10JVtlELRXt1ww6q',
   is_admin = true,
   is_approved = true,
-  role = 'admin';
+  role = 'platform_admin';
 
 -- ============================================================
--- Sample pending users (for testing the approval flow)
+-- 2. APPROVED COMMUNITY ADMIN (for immediate testing)
+-- Email: testadmin@example.com
+-- Password: 123
+-- ============================================================
+INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, is_approved)
+VALUES (
+  'testadmin@example.com',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  'Test Admin',
+  'Test Admin',
+  'community_admin',
+  'IEEE Student Branch',
+  true
+)
+ON CONFLICT (email) DO UPDATE
+SET 
+  password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  role = 'community_admin',
+  is_approved = true;
+
+-- ============================================================
+-- 3. CREATE COMMUNITY FOR TEST ADMIN
+-- ============================================================
+INSERT INTO communities (name, description, admin_id, member_count)
+SELECT 
+  'IEEE Student Branch',
+  'Technology and innovation community',
+  u.id,
+  2
+FROM users u
+WHERE u.email = 'testadmin@example.com'
+ON CONFLICT DO NOTHING;
+
+-- Update admin's community_id
+UPDATE users 
+SET community_id = (SELECT id FROM communities WHERE admin_id = users.id)
+WHERE email = 'testadmin@example.com';
+
+-- ============================================================
+-- 4. PENDING APPROVAL REQUESTS
 -- ============================================================
 
--- Sample Community Admin Request (pending — needs approval)
-INSERT INTO users (email, password_hash, first_name, role, club_name, proof_of_community, is_approved)
+-- Pending Community Admin
+INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, proof_of_community, is_approved)
 VALUES (
   'communityadmin1@example.com',
   '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
   'John Smith',
+  'John',
   NULL,
   'Tech Community Club',
   'Community registration certificate #12345',
@@ -37,12 +81,13 @@ VALUES (
 ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
--- Sample Sponsor Request (pending — needs approval)
-INSERT INTO users (email, password_hash, first_name, role, company_name, is_approved)
+-- Pending Sponsor
+INSERT INTO users (email, password_hash, full_name, first_name, role, company_name, is_approved)
 VALUES (
   'sponsor1@example.com',
   '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
   'Sarah Johnson',
+  'Sarah',
   NULL,
   'TechCorp Inc.',
   false
@@ -50,7 +95,7 @@ VALUES (
 ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
--- Approval requests for the pending users above
+-- Create approval requests
 INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, status)
 SELECT 
   u.id,
@@ -61,7 +106,7 @@ SELECT
   'pending'
 FROM users u
 WHERE u.email = 'communityadmin1@example.com'
-AND NOT EXISTS (SELECT 1 FROM approval_requests ar WHERE ar.user_id = u.id);
+ON CONFLICT DO NOTHING;
 
 INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, status)
 SELECT 
@@ -73,134 +118,188 @@ SELECT
   'pending'
 FROM users u
 WHERE u.email = 'sponsor1@example.com'
-AND NOT EXISTS (SELECT 1 FROM approval_requests ar WHERE ar.user_id = u.id);
+ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- Already-approved community admin (for testing the dashboard
--- immediately without having to manually approve someone first)
--- Email: testadmin@example.com
+-- 5. APPROVED SPONSOR (for testing proposals)
+-- Email: sponsor2@example.com
 -- Password: 123
 -- ============================================================
-
-INSERT INTO users (email, password_hash, first_name, role, club_name, is_approved)
+INSERT INTO users (email, password_hash, full_name, first_name, role, company_name, is_approved)
 VALUES (
-  'testadmin@example.com',
+  'sponsor2@example.com',
   '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
-  'Test Admin',
-  'community_admin',
-  'IEEE Student Branch',
+  'Green Earth Sponsor',
+  'Green',
+  'sponsor',
+  'Green Earth Inc.',
   true
 )
 ON CONFLICT (email) DO UPDATE
-SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
-    role = 'community_admin',
-    is_approved = true;
+SET 
+  password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  role = 'sponsor',
+  is_approved = true;
 
--- Create the community for the test admin
-INSERT INTO communities (user_id, club_name)
-SELECT u.id, 'IEEE Student Branch'
+-- Create sponsor profile
+INSERT INTO sponsors (user_id, company_name, preferred_categories, min_budget, max_budget, tier)
+SELECT 
+  u.id,
+  'Green Earth Inc.',
+  '["Technology", "Innovation", "Education"]'::jsonb,
+  50000,
+  200000,
+  'premium'
 FROM users u
-WHERE u.email = 'testadmin@example.com'
-AND NOT EXISTS (SELECT 1 FROM communities c WHERE c.user_id = u.id);
+WHERE u.email = 'sponsor2@example.com'
+ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- Sample events for the test community
+-- 6. VOLUNTEERS (for join requests)
+-- Email: volunteer1@example.com, volunteer2@example.com
+-- Password: 123
 -- ============================================================
+INSERT INTO users (email, password_hash, full_name, first_name, role, is_approved)
+VALUES
+  ('volunteer1@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Alice Chen', 'Alice', 'volunteer', true),
+  ('volunteer2@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Bob Martinez', 'Bob', 'volunteer', true)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
-INSERT INTO community_events (community_id, title, description, date, time, sponsor, is_public, is_pinned)
+-- ============================================================
+-- 7. SAMPLE EVENTS
+-- ============================================================
+INSERT INTO events (community_id, title, description, event_date, event_time, sponsor_name, is_public, pinned, status)
 SELECT 
   c.id,
   'AI Workshop 2025',
   'A hands-on workshop covering the basics of machine learning and neural networks.',
   '2025-03-15',
-  '2:00 PM',
+  '14:00:00',
   'TechCorp Inc.',
   true,
-  true
+  true,
+  'upcoming'
 FROM communities c
-JOIN users u ON c.user_id = u.id
-WHERE u.email = 'testadmin@example.com'
-AND NOT EXISTS (SELECT 1 FROM community_events ce WHERE ce.community_id = c.id AND ce.title = 'AI Workshop 2025');
+WHERE c.name = 'IEEE Student Branch'
+ON CONFLICT DO NOTHING;
 
-INSERT INTO community_events (community_id, title, description, date, time, sponsor, is_public, is_pinned)
+INSERT INTO events (community_id, title, description, event_date, event_time, sponsor_name, is_public, pinned, status)
 SELECT 
   c.id,
   'Hackathon Night',
   'A 12-hour hackathon open to all members. Teams of 3-5 encouraged.',
   '2025-04-02',
-  '6:00 PM',
+  '18:00:00',
   'StartupHub',
   false,
-  false
+  false,
+  'upcoming'
 FROM communities c
-JOIN users u ON c.user_id = u.id
-WHERE u.email = 'testadmin@example.com'
-AND NOT EXISTS (SELECT 1 FROM community_events ce WHERE ce.community_id = c.id AND ce.title = 'Hackathon Night');
+WHERE c.name = 'IEEE Student Branch'
+ON CONFLICT DO NOTHING;
 
-INSERT INTO community_events (community_id, title, description, date, time, sponsor, is_public, is_pinned)
+INSERT INTO events (community_id, title, description, event_date, event_time, sponsor_name, is_public, pinned, status)
 SELECT 
   c.id,
   'Tech Talk: Cloud Computing',
   'An industry expert talks about modern cloud architecture and DevOps practices.',
   '2025-03-28',
-  '10:00 AM',
+  '10:00:00',
   'CloudWave Solutions',
   true,
-  false
+  false,
+  'upcoming'
 FROM communities c
-JOIN users u ON c.user_id = u.id
-WHERE u.email = 'testadmin@example.com'
-AND NOT EXISTS (SELECT 1 FROM community_events ce WHERE ce.community_id = c.id AND ce.title = 'Tech Talk: Cloud Computing');
+WHERE c.name = 'IEEE Student Branch'
+ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- Sample posts for the test community
+-- 8. SAMPLE POSTS
 -- ============================================================
-
-INSERT INTO community_posts (community_id, caption, link, hashtags)
+INSERT INTO posts (community_id, caption, link, hashtags)
 SELECT 
   c.id,
   'Excited to announce our upcoming AI Workshop! Register now to secure your spot.',
   'https://example.com/ai-workshop-register',
   '["AI", "Workshop", "MachineLearning"]'::jsonb
 FROM communities c
-JOIN users u ON c.user_id = u.id
-WHERE u.email = 'testadmin@example.com'
-AND NOT EXISTS (SELECT 1 FROM community_posts cp WHERE cp.community_id = c.id AND cp.caption LIKE '%AI Workshop%');
+WHERE c.name = 'IEEE Student Branch'
+ON CONFLICT DO NOTHING;
 
-INSERT INTO community_posts (community_id, caption, link, hashtags)
+INSERT INTO posts (community_id, caption, link, hashtags)
 SELECT 
   c.id,
   'Hackathon Night is coming up! Start thinking about your project ideas and form your teams.',
   NULL,
   '["Hackathon", "Teamwork", "Innovation"]'::jsonb
 FROM communities c
-JOIN users u ON c.user_id = u.id
+WHERE c.name = 'IEEE Student Branch'
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- 9. SAMPLE PROPOSALS
+-- ============================================================
+INSERT INTO proposals (community_id, event_name, category, budget, deadline, sponsor_id, status, sponsor_decision)
+SELECT 
+  c.id,
+  'Tech Fest 2026',
+  'Technology',
+  75000,
+  '2026-03-15',
+  (SELECT id FROM users WHERE email = 'sponsor2@example.com'),
+  'sent',
+  'pending'
+FROM communities c
+WHERE c.name = 'IEEE Student Branch'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO proposals (community_id, event_name, category, budget, deadline, status, sponsor_decision)
+SELECT 
+  c.id,
+  'Hackathon 2026',
+  'Technology',
+  50000,
+  '2026-04-01',
+  'draft',
+  'pending'
+FROM communities c
+WHERE c.name = 'IEEE Student Branch'
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- 10. SAMPLE JOIN REQUESTS (pending)
+-- ============================================================
+INSERT INTO join_requests (community_id, user_id, status)
+SELECT 
+  c.id, 
+  u.id, 
+  'pending'
+FROM communities c
+CROSS JOIN users u
+WHERE c.name = 'IEEE Student Branch' 
+  AND u.email IN ('volunteer1@example.com', 'volunteer2@example.com')
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- 11. SAMPLE NOTIFICATIONS
+-- ============================================================
+INSERT INTO notifications (user_id, type, message, is_read)
+SELECT 
+  u.id,
+  'join_request',
+  'Alice Chen requested to join your community',
+  false
+FROM users u
 WHERE u.email = 'testadmin@example.com'
-AND NOT EXISTS (SELECT 1 FROM community_posts cp WHERE cp.community_id = c.id AND cp.caption LIKE '%Hackathon Night%');
+ON CONFLICT DO NOTHING;
 
--- ============================================================
--- Sample join requests for the test community (pending)
--- ============================================================
-
--- Two volunteer users
-INSERT INTO users (email, password_hash, first_name, role, is_approved)
-VALUES
-  ('volunteer1@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Alice Chen', 'volunteer', true),
-  ('volunteer2@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Bob Martinez', 'volunteer', true)
-ON CONFLICT (email) DO UPDATE
-SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
-
--- Their pending join requests to the test community
-INSERT INTO join_requests (community_id, user_id, status)
-SELECT c.id, u.id, 'pending'
-FROM communities c
-JOIN users u ON u.email = 'volunteer1@example.com'
-WHERE c.user_id = (SELECT id FROM users WHERE email = 'testadmin@example.com')
-AND NOT EXISTS (SELECT 1 FROM join_requests jr WHERE jr.community_id = c.id AND jr.user_id = u.id);
-
-INSERT INTO join_requests (community_id, user_id, status)
-SELECT c.id, u.id, 'pending'
-FROM communities c
-JOIN users u ON u.email = 'volunteer2@example.com'
-WHERE c.user_id = (SELECT id FROM users WHERE email = 'testadmin@example.com')
-AND NOT EXISTS (SELECT 1 FROM join_requests jr WHERE jr.community_id = c.id AND jr.user_id = u.id);
+INSERT INTO notifications (user_id, type, message, is_read)
+SELECT 
+  u.id,
+  'join_request',
+  'Bob Martinez requested to join your community',
+  false
+FROM users u
+WHERE u.email = 'testadmin@example.com'
+ON CONFLICT DO NOTHING;
