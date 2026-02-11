@@ -1,6 +1,6 @@
 import React, {useState} from "react";
-import { useTheme } from "../App";
-import Button from "./Button";
+import { useTheme } from "../../App";
+import Button from "../Button";
 
 export interface SponsorshipProps {
     category: string;
@@ -16,7 +16,8 @@ export interface SponsorshipProps {
 const SponOppCard : React.FC <SponsorshipProps>= ({category,visibility,image,title,description,budget,deadline,reach}) => {
     const {isDarkMode} = useTheme();
     return (
-        <div className={`rounded-3xl shadow-sm border border-gray-300 hover:border-[#4CAF50] flex flex-col overflow-hidden hover:shadow-lg
+        <div className={`rounded-3xl shadow-sm border-2 border-gray-300 hover:border-[#4CAF50] flex flex-col 
+            overflow-hidden hover:shadow-lg transition-all duration-75 hover:scale-[1.02]
         ${isDarkMode ? 'bg-slate-900 border-slate-700':'bg-white border-gray-200'} h-full`}> 
             <div className="relative w-full">
                 <img src={image} alt={title} className="w-full h-full"/>
@@ -43,7 +44,7 @@ const SponOppCard : React.FC <SponsorshipProps>= ({category,visibility,image,tit
             {/*Send request button */}
             <div className={`flex justify-end mt-auto`}>
                 <button className={`text-sm font-semibold px-4 py-2 shadow-sm transition-colors border-gray-300
-                    ${isDarkMode ? 'text-[#ffffff] bg-slate-500 hover:bg-[#4CAF50]': 'text-slate-200 bg-[#04445F] hover:bg-[#033043]'}`}>
+                    ${isDarkMode ? 'text-[#ffffff] bg-slate-500 hover:bg-[#4CAF50]': 'text-slate-200 bg-[#04445F] hover:bg-[#4CAF50]'}`}>
                     View Proposal
                 </button>
             </div>
