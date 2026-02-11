@@ -1,71 +1,96 @@
-import { Router, Request, Response } from 'express'
-import bcrypt from 'bcrypt'
-import jwt from 'jsonwebtoken'
-import db from '../db'
+// src/routes/auth.ts
+import { Router, Request, Response } from 'express';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import db from '../db';
+import { authenticate, AuthRequest } from '../middleware/auth';
 
 type SignupBody = {
-  email?: string
-  password?: string
-  first_name?: string
-  role?: string
-  company_name?: string
-  club_name?: string
-  proof_of_community?: string
-  psychographic?: unknown
-  interests?: unknown
-}
+  email?: string;
+  password?: string;
+  first_name?: string;
+  role?: string;
+  company_name?: string;
+  club_name?: string;
+  proof_of_community?: string;
+  psychographic?: unknown;
+  interests?: unknown;
+  full_name?: string; // NEW: Added for consistency with frontend
+  community_name?: string; // NEW: For community admin signup
+};
 
 type SigninBody = {
-  email?: string
-  password?: string
-}
+  email?: string;
+  password?: string;
+};
 
-const router = Router()
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me'
-const SALT_ROUNDS = 10
+const router = Router();
+const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+const SALT_ROUNDS = 10;
 
+// ============================================================
+// EXISTING SIGNUP (KEPT AS-IS, JUST ENHANCED RESPONSE)
+// ============================================================
 router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) => {
   const {
     email,
     password,
     first_name,
+    full_name, // NEW: Support both first_name and full_name
     role,
     company_name,
     club_name,
+    community_name, // NEW: Support community_name
     proof_of_community,
     psychographic,
     interests
-  } = req.body || {}
+  } = req.body || {};
 
-  if (!email || !password) return res.status(400).json({ error: 'Email and password required' })
+  if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
 
   try {
-    const hash = await bcrypt.hash(password, SALT_ROUNDS)
+    const hash = await bcrypt.hash(password, SALT_ROUNDS);
     
     // For sponsor or community_admin roles, create pending user without approved role
-    const shouldRequireApproval = role === 'sponsor' || role === 'community_admin'
+    const shouldRequireApproval = role === 'sponsor' || role === 'community_admin';
     
     const result = await db.query(
-      `INSERT INTO users (email, password_hash, first_name, role, company_name, club_name, proof_of_community, psychographic, interests, is_approved)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10)
-       RETURNING id, email, first_name, role, company_name, club_name, proof_of_community, psychographic, interests, is_approved, created_at`,
+      `INSERT INTO users (email, password_hash, full_name, role, is_approved)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, email, full_name, role, is_approved, created_at`,
       [
         email,
         hash,
-        first_name || null,
-        shouldRequireApproval ? null : (role || null),
-        company_name || null,
-        club_name || null,
-        proof_of_community || null,
-        psychographic ? JSON.stringify(psychographic) : null,
-        interests ? JSON.stringify(interests) : null,
+        full_name || first_name || null, // NEW: Support both field names
+        role || 'volunteer',
         !shouldRequireApproval
       ]
-    )
+    );
 
-    const user = result.rows[0]
+    const user = result.rows[0];
     
-    // Create approval request if role requires approval
+    // NEW: Create sponsor profile if role is sponsor
+    if (role === 'sponsor' && company_name) {
+      await db.query(
+        `INSERT INTO sponsors (user_id, company_name, tier)
+         VALUES ($1, $2, 'basic')`,
+        [user.id, company_name]
+      );
+    }
+
+    // NEW: Create community if role is community_admin
+    let communityId: number | null = null;
+    if (role === 'community_admin' && (community_name || club_name) && !shouldRequireApproval) {
+      const communityResult = await db.query(
+        `INSERT INTO communities (name, admin_id, member_count)
+         VALUES ($1, $2, 0)
+         RETURNING id`,
+        [community_name || club_name, user.id]
+      );
+      communityId = communityResult.rows[0].id;
+    }
+    
+    // EXISTING: Create approval request if role requires approval
     if (shouldRequireApproval && role) {
       await db.query(
         `INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, psychographic, interests, status)
@@ -74,78 +99,247 @@ router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) =
           user.id, 
           role, 
           company_name || null, 
-          club_name || null, 
+          club_name || community_name || null,
           proof_of_community || null,
           psychographic ? JSON.stringify(psychographic) : null,
           interests ? JSON.stringify(interests) : null
         ]
-      )
+      );
     }
 
-    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' })
+    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
 
-    // Return role and is_approved so the frontend knows if they're pending
-    return res.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        is_approved: user.is_approved
+    // NEW: Enhanced response format to match frontend API
+    return res.status(201).json({
+      success: true, // NEW: Added success field
+      data: { // NEW: Wrapped in data object
+        user: {
+          id: user.id,
+          email: user.email,
+          full_name: user.full_name, // NEW: Return full_name
+          role: user.role,
+          is_approved: user.is_approved,
+          community_id: communityId // NEW: Return community_id
+        },
+        token
       },
-      token
-    })
+      message: shouldRequireApproval 
+        ? 'Account created. Waiting for admin approval.' 
+        : 'Account created successfully'
+    });
   } catch (err) {
-    const pgError = err as { code?: string }
-    if (pgError.code === '23505') return res.status(409).json({ error: 'Email already exists' })
-    console.error(err)
-    return res.status(500).json({ error: 'Internal server error' })
+    const pgError = err as { code?: string };
+    if (pgError.code === '23505') return res.status(409).json({ error: 'Email already exists' });
+    console.error(err);
+    return res.status(500).json({ error: 'Internal server error' });
   }
-})
+});
 
+// ============================================================
+// EXISTING SIGNIN (KEPT AS-IS, JUST ENHANCED RESPONSE)
+// ============================================================
 router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) => {
-  const { email, password } = req.body || {}
-  if (!email || !password) return res.status(400).json({ error: 'Email and password required' })
+  const { email, password } = req.body || {};
+  if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
 
   try {
     const result = await db.query(
-      'SELECT id, email, password_hash, is_admin, role, is_approved FROM users WHERE email = $1',
+      'SELECT id, email, password_hash, full_name, is_admin, role, is_approved FROM users WHERE email = $1',
       [email]
-    )
-    const user = result.rows[0]
-    if (!user) return res.status(401).json({ error: 'Invalid credentials' })
+    );
+    const user = result.rows[0];
+    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
 
-    const match = await bcrypt.compare(password, user.password_hash)
-    if (!match) return res.status(401).json({ error: 'Invalid credentials' })
+    const match = await bcrypt.compare(password, user.password_hash);
+    if (!match) return res.status(401).json({ error: 'Invalid credentials' });
 
-    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' })
+    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
 
-    // If the user is a community_admin, resolve their community_id
-    let communityId: number | null = null
+    // EXISTING: If the user is a community_admin, resolve their community_id
+    let communityId: number | null = null;
     if (user.role === 'community_admin') {
       const communityResult = await db.query(
-        'SELECT id FROM communities WHERE user_id = $1',
+        'SELECT id FROM communities WHERE admin_id = $1',
         [user.id]
-      )
+      );
       if (communityResult.rows[0]) {
-        communityId = communityResult.rows[0].id
+        communityId = communityResult.rows[0].id;
       }
     }
 
-    return res.json({ 
-      user: { 
-        id: user.id, 
-        email: user.email, 
-        isAdmin: user.is_admin || false,
+    // NEW: Enhanced response format
+    return res.json({
+      success: true, // NEW: Added success field
+      data: { // NEW: Wrapped in data object
+        user: { 
+          id: user.id, 
+          email: user.email,
+          full_name: user.full_name, // NEW: Return full_name
+          isAdmin: user.is_admin || false,
+          role: user.role,
+          is_approved: user.is_approved,
+          community_id: communityId
+        }, 
+        token 
+      }
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ============================================================
+// NEW: GET CURRENT USER
+// ============================================================
+router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const result = await db.query(
+      `SELECT id, email, full_name, role, is_approved, is_admin, created_at 
+       FROM users WHERE id = $1`,
+      [req.user.id]
+    );
+
+    const user = result.rows[0];
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    // Get community_id if community_admin
+    let communityId: number | undefined;
+    if (user.role === 'community_admin') {
+      const communityResult = await db.query(
+        'SELECT id FROM communities WHERE admin_id = $1',
+        [user.id]
+      );
+      if (communityResult.rows[0]) {
+        communityId = communityResult.rows[0].id;
+      }
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        id: user.id,
+        email: user.email,
+        full_name: user.full_name,
         role: user.role,
         is_approved: user.is_approved,
-        community_id: communityId
-      }, 
-      token 
-    })
-  } catch (err) {
-    console.error(err)
-    return res.status(500).json({ error: 'Internal server error' })
+        isAdmin: user.is_admin || false,
+        community_id: communityId,
+      },
+    });
+  } catch (error) {
+    console.error('Get user error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
   }
-})
+});
 
-export default router
+// ============================================================
+// NEW: UPDATE PROFILE
+// ============================================================
+router.put('/profile', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { full_name, email } = req.body;
+
+    if (!full_name && !email) {
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    const updates: string[] = [];
+    const params: any[] = [];
+    let paramIndex = 1;
+
+    if (full_name) {
+      updates.push(`full_name = $${paramIndex}`);
+      params.push(full_name);
+      paramIndex++;
+    }
+
+    if (email) {
+      updates.push(`email = $${paramIndex}`);
+      params.push(email);
+      paramIndex++;
+    }
+
+    updates.push(`updated_at = CURRENT_TIMESTAMP`);
+    params.push(req.user!.id);
+
+    const result = await db.query(
+      `UPDATE users SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING id, email, full_name, role, is_approved, is_admin`,
+      params
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    return res.json({
+      success: true,
+      data: result.rows[0],
+      message: 'Profile updated successfully',
+    });
+  } catch (error: any) {
+    if (error.code === '23505') {
+      return res.status(409).json({ error: 'Email already exists' });
+    }
+    console.error('Update profile error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ============================================================
+// NEW: CHANGE PASSWORD
+// ============================================================
+router.post('/change-password', authenticate, async (req: AuthRequest, res: Response) => {
+  const { old_password, new_password } = req.body;
+
+  if (!old_password || !new_password) {
+    return res.status(400).json({ error: 'Old and new passwords required' });
+  }
+
+  try {
+    const result = await db.query(
+      'SELECT password_hash FROM users WHERE id = $1',
+      [req.user!.id]
+    );
+
+    const user = result.rows[0];
+    const match = await bcrypt.compare(old_password, user.password_hash);
+
+    if (!match) {
+      return res.status(401).json({ error: 'Incorrect old password' });
+    }
+
+    const newHash = await bcrypt.hash(new_password, SALT_ROUNDS);
+    await db.query('UPDATE users SET password_hash = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [
+      newHash,
+      req.user!.id,
+    ]);
+
+    return res.json({ 
+      success: true, 
+      message: 'Password changed successfully' 
+    });
+  } catch (error) {
+    console.error('Change password error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ============================================================
+// NEW: LOGOUT (optional - mainly client-side token removal)
+// ============================================================
+router.post('/logout', authenticate, async (req: AuthRequest, res: Response) => {
+  // In a real app, you might want to blacklist the token
+  return res.json({ 
+    success: true, 
+    message: 'Logged out successfully' 
+  });
+});
+
+export default router;

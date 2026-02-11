@@ -22,6 +22,8 @@ import {
 import { useTheme } from "../../App";
 import { motion, AnimatePresence } from "framer-motion";
 import type { JoinRequest } from "../../types/notification";
+import { joinRequestAPI } from "../../api/joinRequest.api"; 
+import { useNavigate, useLocation } from "react-router-dom"; // ✅ Added useLocation
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -173,7 +175,7 @@ const NotificationPanel: React.FC<{
   </motion.div>
 );
 
-const ProfileDropdown: React.FC<{ isDarkMode: boolean }> = ({ isDarkMode }) => (
+const ProfileDropdown: React.FC<{ isDarkMode: boolean; onLogout: () => void }> = ({ isDarkMode, onLogout }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -202,6 +204,7 @@ const ProfileDropdown: React.FC<{ isDarkMode: boolean }> = ({ isDarkMode }) => (
         className={`h-px my-1 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
       />
       <button
+        onClick={onLogout}
         className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 text-red-500 transition-colors ${
           isDarkMode ? "hover:bg-red-500/10" : "hover:bg-red-50"
         }`}
@@ -219,6 +222,8 @@ const MobileMenu: React.FC<{
   onRightPanelClick: () => void;
   onCreateClick?: () => void;
   showCreateButton?: boolean;
+  onLogout: () => void;
+  currentPage: string; // ✅ Added to determine navigation
 }> = ({
   isDarkMode,
   unreadCount,
@@ -226,89 +231,104 @@ const MobileMenu: React.FC<{
   onRightPanelClick,
   onCreateClick,
   showCreateButton,
-}) => (
-  <motion.div
-    initial={{ opacity: 0, scale: 0.95 }}
-    animate={{ opacity: 1, scale: 1 }}
-    exit={{ opacity: 0, scale: 0.95 }}
-    className={`absolute right-0 mt-2 w-56 rounded-lg shadow-xl border z-50 overflow-hidden ${
-      isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
-    }`}
-  >
-    <div className="py-2">
-      {showCreateButton && (
-        <button
-          onClick={onCreateClick}
-          className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
-            isDarkMode
-              ? "hover:bg-gray-700 text-gray-200"
-              : "hover:bg-gray-100 text-gray-800"
-          }`}
-        >
-          <Plus size={18} />
-          <span>Create Proposal</span>
-        </button>
-      )}
-      <button
-        onClick={onNotificationClick}
-        className={`w-full px-4 py-2.5 flex items-center justify-between transition-colors ${
-          isDarkMode
-            ? "hover:bg-gray-700 text-gray-200"
-            : "hover:bg-gray-100 text-gray-800"
-        }`}
-      >
-        <div className="flex items-center gap-3">
-          <Bell size={18} />
-          <span className="text-sm">Join Requests</span>
-        </div>
-        {unreadCount > 0 && (
-          <span className="ml-2 px-2 py-0.5 text-xs font-bold bg-red-500 text-white rounded-full">
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
+  onLogout,
+  currentPage,
+}) => {
+  const navigate = useNavigate();
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      className={`absolute right-0 mt-2 w-56 rounded-lg shadow-xl border z-50 overflow-hidden ${
+        isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+      }`}
+    >
+      <div className="py-2">
+        {showCreateButton && (
+          <button
+            onClick={() => {
+              // ✅ Routing logic for mobile
+              if (currentPage.includes('proposal')) {
+                navigate("/communityadmin/proposal/create-proposal");
+              } else {
+                // If on home, this button opens the desktop dropdown logic
+                onCreateClick?.();
+              }
+            }}
+            className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+              isDarkMode
+                ? "hover:bg-gray-700 text-gray-200"
+                : "hover:bg-gray-100 text-gray-800"
+            }`}
+          >
+            <Plus size={18} />
+            <span>{currentPage.includes('proposal') ? 'Create Proposal' : 'Create'}</span>
+          </button>
         )}
-      </button>
-      <button
-        onClick={onRightPanelClick}
-        className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
-          isDarkMode
-            ? "hover:bg-gray-700 text-gray-200"
-            : "hover:bg-gray-100 text-gray-800"
-        }`}
-      >
-        <Calendar size={18} />
-        <span>Calendar</span>
-      </button>
-      {[
-        { icon: CircleUser, label: "My Profile" },
-        { icon: HelpCircle, label: "Help" },
-        { icon: Settings, label: "Settings" },
-      ].map(({ icon: Icon, label }) => (
         <button
-          key={label}
+          onClick={onNotificationClick}
+          className={`w-full px-4 py-2.5 flex items-center justify-between transition-colors ${
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-gray-800"
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <Bell size={18} />
+            <span className="text-sm">Join Requests</span>
+          </div>
+          {unreadCount > 0 && (
+            <span className="ml-2 px-2 py-0.5 text-xs font-bold bg-red-500 text-white rounded-full">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={onRightPanelClick}
           className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
             isDarkMode
               ? "hover:bg-gray-700 text-gray-200"
               : "hover:bg-gray-100 text-gray-800"
           }`}
         >
-          <Icon size={18} />
-          <span>{label}</span>
+          <Calendar size={18} />
+          <span>Calendar</span>
         </button>
-      ))}
-      <div
-        className={`h-px my-2 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
-      />
-      <button
-        className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 text-red-500 transition-colors ${
-          isDarkMode ? "hover:bg-red-500/10" : "hover:bg-red-50"
-        }`}
-      >
-        <LogOut size={18} />
-        <span>Sign Out</span>
-      </button>
-    </div>
-  </motion.div>
-);
+        {[
+          { icon: CircleUser, label: "My Profile" },
+          { icon: HelpCircle, label: "Help" },
+          { icon: Settings, label: "Settings" },
+        ].map(({ icon: Icon, label }) => (
+          <button
+            key={label}
+            className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+              isDarkMode
+                ? "hover:bg-gray-700 text-gray-200"
+                : "hover:bg-gray-100 text-gray-800"
+            }`}
+          >
+            <Icon size={18} />
+            <span>{label}</span>
+          </button>
+        ))}
+        <div
+          className={`h-px my-2 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
+        />
+        <button
+          onClick={onLogout}
+          className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 text-red-500 transition-colors ${
+            isDarkMode ? "hover:bg-red-500/10" : "hover:bg-red-50"
+          }`}
+        >
+          <LogOut size={18} />
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </motion.div>
+  );
+};
 
 interface TopBarProps {
   searchText?: string;
@@ -340,17 +360,38 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
     ref,
   ) => {
     const { isDarkMode, toggleTheme } = useTheme();
+    const navigate = useNavigate();
+    const location = useLocation(); // ✅ Added to get current URL path
     const [notifOpen, setNotifOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
-    const [showDropdown, setShowDropdown] = useState(false);
-    const [activeForm, setActiveForm] = useState<"Post" | "Event" | null>(null);
+
+    // Local state for join requests
+    const [joinRequests, setJoinRequests] = useState<JoinRequest[]>(notifications);
 
     const notifRef = useRef<HTMLDivElement>(null);
     const profileRef = useRef<HTMLDivElement>(null);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
+
+    // Fetch join requests on mount
+    useEffect(() => {
+      const fetchJoinRequests = async () => {
+        try {
+          const data = await joinRequestAPI.getAll();
+          setJoinRequests(data);
+        } catch (err: any) {
+          console.error('Failed to fetch join requests:', err);
+        }
+      };
+      fetchJoinRequests();
+    }, []);
+
+    // Update local state when props change
+    useEffect(() => {
+      setJoinRequests(notifications);
+    }, [notifications]);
 
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
@@ -369,21 +410,60 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
         document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    // Accept handler with API call
+    const handleAcceptRequest = async (id: number) => {
+      try {
+        await joinRequestAPI.accept(id);
+        setJoinRequests((prev) => prev.filter((req) => req.id !== id));
+        onAccept?.(id);
+      } catch (err: any) {
+        console.error('Failed to accept request:', err);
+        alert(err.error || 'Failed to accept request');
+      }
+    };
+
+    // Reject handler with API call
+    const handleRejectRequest = async (id: number) => {
+      try {
+        await joinRequestAPI.reject(id);
+        setJoinRequests((prev) => prev.filter((req) => req.id !== id));
+        onReject?.(id);
+      } catch (err: any) {
+        console.error('Failed to reject request:', err);
+        alert(err.error || 'Failed to reject request');
+      }
+    };
+
+    // Logout handler
+    const handleLogout = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      navigate('/login');
+    };
+
+    // Get user info from localStorage
+    const [userInfo, setUserInfo] = useState({ name: 'Community Admin', community: 'IEEE Branch' });
+    
+    useEffect(() => {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      setUserInfo({
+        name: user.full_name || user.first_name || 'Community Admin',
+        community: user.club_name || user.community_name || 'IEEE Branch',
+      });
+    }, []);
+
     const handleNotificationAction = (
       id: number,
       action: "accept" | "reject",
     ) => {
-      console.log("🔥 handleNotificationAction called:", { id, action });
       if (action === "accept") {
-        console.log("✅ Calling onAccept with id:", id);
-        onAccept?.(id);
+        handleAcceptRequest(id);
       } else {
-        console.log("❌ Calling onReject with id:", id);
-        onReject?.(id);
+        handleRejectRequest(id);
       }
     };
 
-    const unreadCount = notifications.length;
+    const unreadCount = joinRequests.length;
 
     return (
       <div
@@ -480,11 +560,18 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
             </AnimatePresence>
           </div>
 
-          {/* Desktop Create Button - Between search and dark mode */}
-          
-            <div className="relative">
+          {/* Desktop Create Button */}
+          {showCreateButton && (
             <button
-              onClick={() => setShowDropdown(prev => !prev)}
+              onClick={() => {
+                // ✅ Routing logic: If on proposal page, clicking create should navigate
+                if (location.pathname.includes('proposal')) {
+                  navigate("/communityadmin/proposal/create-proposal");
+                } else {
+                  // Default behavior for home dropdown
+                  onCreateClick();
+                }
+              }}
               className={`hidden md:flex items-center gap-2 px-4 py-2 rounded-full shadow-sm transition-all flex-shrink-0 ml-6 mr-3 ${
                 isDarkMode
                   ? "bg-gray-700 hover:bg-gray-600 text-white"
@@ -517,7 +604,7 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
 
           <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
 
-          {/* Calendar Toggle - Shows on md to xl screens */}
+          {/* Calendar Toggle */}
           <div className="hidden md:block xl:hidden">
             <IconButton
               icon={Calendar}
@@ -536,9 +623,9 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
               <AnimatePresence>
                 {notifOpen && (
                   <NotificationPanel
-                    notifications={notifications}
-                    onAccept={onAccept}
-                    onReject={onReject}
+                    notifications={joinRequests}
+                    onAccept={handleAcceptRequest}
+                    onReject={handleRejectRequest}
                     isDarkMode={isDarkMode}
                     unreadCount={unreadCount}
                   />
@@ -559,10 +646,10 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                 <p
                   className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-gray-800"}`}
                 >
-                  Community Admin
+                  {userInfo.name}
                 </p>
                 <span className="text-[10px] text-gray-500 font-medium">
-                  IEEE Branch
+                  {userInfo.community}
                 </span>
               </div>
               <button
@@ -576,7 +663,7 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                 <CircleUser size={24} className="lg:w-7 lg:h-7" />
               </button>
               <AnimatePresence>
-                {profileOpen && <ProfileDropdown isDarkMode={isDarkMode} />}
+                {profileOpen && <ProfileDropdown isDarkMode={isDarkMode} onLogout={handleLogout} />}
               </AnimatePresence>
             </div>
           </div>
@@ -606,6 +693,8 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                     setIsRightPanelOpen(true);
                     setMobileMenuOpen(false);
                   }}
+                  onLogout={handleLogout}
+                  currentPage={location.pathname} // ✅ Passed current path to mobile menu
                 />
               )}
             </AnimatePresence>
@@ -646,12 +735,12 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                       </button>
                     </div>
                     <div className="overflow-y-auto h-full pb-20">
-                      {notifications.length === 0 ? (
+                      {joinRequests.length === 0 ? (
                         <div className="p-8 text-center text-sm text-gray-500">
                           No join requests
                         </div>
                       ) : (
-                        notifications.map((n) => (
+                        joinRequests.map((n) => (
                           <div
                             key={n.id}
                             className={`p-4 border-b last:border-0 ${
@@ -678,7 +767,6 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                                 <div className="flex gap-2 mt-3">
                                   <button
                                     onClick={(e) => {
-                                      console.log("🟢 Accept button clicked in mobile for id:", n.id);
                                       e.stopPropagation();
                                       handleNotificationAction(n.id, "accept");
                                     }}
@@ -688,7 +776,6 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                                   </button>
                                   <button
                                     onClick={(e) => {
-                                      console.log("🔴 Reject button clicked in mobile for id:", n.id);
                                       e.stopPropagation();
                                       handleNotificationAction(n.id, "reject");
                                     }}
