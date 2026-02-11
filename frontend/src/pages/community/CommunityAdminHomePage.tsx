@@ -17,6 +17,9 @@ import {
   Plus,
   LayoutGrid,
 } from "lucide-react";
+import { communityAPI } from "../../api/community.api"; // ✅ ADDED
+import { joinRequestAPI } from "../../api/joinRequest.api"; // ✅ ADDED
+import { useNavigate, useLocation } from "react-router-dom"; // ✅ ADDED for routing
 
 /* ---------- Types ---------- */
 type Event = {
@@ -32,6 +35,14 @@ type Event = {
   isPublic?: boolean;
 };
 
+type Post = {
+  id: number;
+  caption: string;
+  link?: string;
+  hashtags?: string[];
+  image?: string;
+};
+
 type JoinRequest = {
   id: number;
   name: string;
@@ -40,6 +51,8 @@ type JoinRequest = {
 
 const CommunityAdminDashboard: React.FC = () => {
   const { isDarkMode } = useTheme();
+  const navigate = useNavigate(); // ✅ ADDED
+  const location = useLocation(); // ✅ ADDED
 
   /* ---------- UI State ---------- */
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -50,21 +63,13 @@ const CommunityAdminDashboard: React.FC = () => {
   /* ---------- Data State ---------- */
   const [searchText, setSearchText] = useState("");
   const [events, setEvents] = useState<Event[]>([]);
-  const [posts, setPosts] = useState<any[]>([]);
-  // CHANGED: Added setMemberCount to update the state
+  const [posts, setPosts] = useState<Post[]>([]);
   const [memberCount, setMemberCount] = useState(0);
-  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([
-    { id: 1, name: "John Doe", email: "john@gmail.com" },
-    { id: 2, name: "Aisha Khan", email: "aisha@gmail.com" },
-    { id: 3, name: "John Doe", email: "john@gmail.com" },
-    { id: 4, name: "Aisha Khan", email: "aisha@gmail.com" },
-    { id: 5, name: "John Doe", email: "john@gmail.com" },
-    { id: 6, name: "Aisha Khan", email: "aisha@gmail.com" },
-    { id: 7, name: "John Doe", email: "john@gmail.com" },
-    { id: 8, name: "Aisha Khan", email: "aisha@gmail.com" },
-    { id: 9, name: "John Doe", email: "john@gmail.com" },
-    { id: 10, name: "Aisha Khan", email: "aisha@gmail.com" },
-  ]);
+  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
+
+  // ✅ ADDED: Loading and error states
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const createBtnRef = useRef<HTMLDivElement>(null);
 
@@ -72,22 +77,115 @@ const CommunityAdminDashboard: React.FC = () => {
   const middlePanelBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
   const cardBg = isDarkMode ? "bg-gray-900" : "bg-white";
 
-  /* ---------- Handlers ---------- */
-  // CHANGED: Increments memberCount when a request is accepted
-  const handleAcceptRequest = (id: number) => {
-    setJoinRequests((prev) => prev.filter((req) => req.id !== id));
-    setMemberCount((prev) => prev + 1);
-  };
-
-  const handleRejectRequest = (id: number) => {
-    setJoinRequests((prev) => prev.filter((req) => req.id !== id));
-  };
-
-  // Force re-render when joinRequests change
+  /* ---------- Routing Logic (Synchronize URL with activeForm) ---------- */
+  
+  // ✅ ADDED: Sync internal state with URL on load/change
   useEffect(() => {
-    // This ensures the component re-renders when joinRequests update
-  }, [joinRequests, memberCount]);
+    if (location.pathname.endsWith("/create-post")) {
+      setActiveForm("post");
+    } else if (location.pathname.endsWith("/create-event")) {
+      setActiveForm("event");
+    } else {
+      setActiveForm(null);
+    }
+  }, [location.pathname]);
 
+  // ✅ ADDED: Sync URL with internal state changes
+  const handleSetActiveForm = (form: "post" | "event" | null) => {
+    setActiveForm(form);
+    if (form === "post") {
+      navigate("/communityadmin/home/create-post");
+    } else if (form === "event") {
+      navigate("/communityadmin/home/create-event");
+    } else {
+      navigate("/communityadmin/home");
+    }
+  };
+
+  /* ---------- API INTEGRATION ---------- */
+
+  // ✅ ADDED: Fetch all data on mount
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        // Fetch stats (member count, posts count, events count)
+        const stats = await communityAPI.getStats();
+        setMemberCount(stats.member_count);
+
+        // Fetch feed (events + posts)
+        const feed = await communityAPI.getFeed();
+        
+        // Transform events from feed to match component format
+        const transformedEvents = feed.events.map((e: any) => ({
+          id: e.id,
+          title: e.title,
+          description: e.description,
+          date: e.event_date,
+          time: e.event_time,
+          sponsor: e.sponsor_name || '',
+          image: e.image_url,
+          pinned: e.pinned,
+          isPublic: e.is_public,
+          hashtags: [],
+        }));
+        
+        // Transform posts from feed to match component format
+        const transformedPosts = feed.posts.map((p: any) => ({
+          id: p.id,
+          caption: p.caption,
+          link: p.link,
+          hashtags: p.hashtags,
+          image: p.image_url,
+        }));
+
+        setEvents(transformedEvents);
+        setPosts(transformedPosts);
+
+        // Fetch join requests
+        const requests = await joinRequestAPI.getAll();
+        setJoinRequests(requests);
+
+      } catch (err: any) {
+        console.error('Failed to fetch dashboard data:', err);
+        setError(err.error || 'Failed to load dashboard data');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  /* ---------- Handlers ---------- */
+
+  // ✅ UPDATED: Accept request with API call
+  const handleAcceptRequest = async (id: number) => {
+    try {
+      await joinRequestAPI.accept(id);
+      setJoinRequests((prev) => prev.filter((req) => req.id !== id));
+      setMemberCount((prev) => prev + 1);
+    } catch (err: any) {
+      console.error('Failed to accept request:', err);
+      alert(err.error || 'Failed to accept request');
+    }
+  };
+
+  // ✅ UPDATED: Reject request with API call
+  const handleRejectRequest = async (id: number) => {
+    try {
+      await joinRequestAPI.reject(id);
+      setJoinRequests((prev) => prev.filter((req) => req.id !== id));
+    } catch (err: any) {
+      console.error('Failed to reject request:', err);
+      alert(err.error || 'Failed to reject request');
+    }
+  };
+
+  // Note: Create post/event handlers are your teammate's work
+  // Keep them as-is for now
   const handleCreatePost = (data: any) => {
     const newPost = {
       id: Date.now(),
@@ -97,7 +195,7 @@ const CommunityAdminDashboard: React.FC = () => {
       image: data.image ? URL.createObjectURL(data.image) : undefined,
     };
     setPosts([newPost, ...posts]);
-    setActiveForm(null);
+    handleSetActiveForm(null); // ✅ Updated to handle routing
   };
 
   const handleCreateEvent = (data: any) => {
@@ -113,7 +211,7 @@ const CommunityAdminDashboard: React.FC = () => {
       isPublic: data.isPublic,
     };
     setEvents([newEvent, ...events]);
-    setActiveForm(null);
+    handleSetActiveForm(null); // ✅ Updated to handle routing
   };
 
   /* ---------- Filter Logic ---------- */
@@ -124,6 +222,48 @@ const CommunityAdminDashboard: React.FC = () => {
   const filteredPosts = posts.filter((p) =>
     p.caption?.toLowerCase().includes(searchText.toLowerCase()),
   );
+
+  // ✅ ADDED: Show loading state
+  if (loading) {
+    return (
+      <div className="flex h-screen overflow-hidden">
+        <CommunitySidebar
+          isMobileOpen={isSidebarOpen}
+          onMobileClose={() => setIsSidebarOpen(false)}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className={`text-center ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#04445F] mx-auto mb-4"></div>
+            <p className="text-sm font-medium">Loading dashboard...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ✅ ADDED: Show error state
+  if (error) {
+    return (
+      <div className="flex h-screen overflow-hidden">
+        <CommunitySidebar
+          isMobileOpen={isSidebarOpen}
+          onMobileClose={() => setIsSidebarOpen(false)}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center text-red-500">
+            <p className="text-lg font-bold mb-2">Error Loading Dashboard</p>
+            <p className="text-sm">{error}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -170,7 +310,7 @@ const CommunityAdminDashboard: React.FC = () => {
                 >
                   <button
                     onClick={() => {
-                      setActiveForm("post");
+                      handleSetActiveForm("post"); // ✅ Triggers URL change
                       setCreateDropdownOpen(false);
                     }}
                     className={`w-full px-4 py-3 text-left text-sm flex items-center gap-3 font-bold transition-all ${
@@ -184,7 +324,7 @@ const CommunityAdminDashboard: React.FC = () => {
                   </button>
                   <button
                     onClick={() => {
-                      setActiveForm("event");
+                      handleSetActiveForm("event"); // ✅ Triggers URL change
                       setCreateDropdownOpen(false);
                     }}
                     className={`w-full px-4 py-3 text-left text-sm flex items-center gap-3 font-bold transition-all ${
@@ -276,7 +416,7 @@ const CommunityAdminDashboard: React.FC = () => {
                 >
                   <CreatePostForm
                     onSubmit={handleCreatePost}
-                    onCancel={() => setActiveForm(null)}
+                    onCancel={() => handleSetActiveForm(null)} // ✅ Updated to handle routing
                   />
                 </motion.div>
               )}
@@ -289,7 +429,7 @@ const CommunityAdminDashboard: React.FC = () => {
                 >
                   <CreateEventForm
                     onSubmit={handleCreateEvent}
-                    onCancel={() => setActiveForm(null)}
+                    onCancel={() => handleSetActiveForm(null)} // ✅ Updated to handle routing
                   />
                 </motion.div>
               )}
@@ -300,7 +440,7 @@ const CommunityAdminDashboard: React.FC = () => {
               <AnimatePresence>
                 {filteredPosts.map((post) => (
                   <motion.div
-                    key={post.id}
+                    key={`post-${post.id}`} // ✅ Added prefix to resolve duplicate key error
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
                     layout
@@ -311,7 +451,7 @@ const CommunityAdminDashboard: React.FC = () => {
 
                 {filteredEvents.map((event) => (
                   <motion.div
-                    key={event.id}
+                    key={`event-${event.id}`} // ✅ Added prefix to resolve duplicate key error
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
                     layout

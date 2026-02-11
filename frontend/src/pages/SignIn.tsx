@@ -1,9 +1,16 @@
 import React, { useState } from 'react'
 import logo from '../assets/new_linkara_logo.png'
 
-type User = { id: number; email: string; isAdmin?: boolean; role?: string }
+type User = { id: number; email: string; isAdmin?: boolean; role?: string; is_approved?: boolean; community_id?: number }
 
-type AuthResponse = { user: User; token: string; error?: string }
+type AuthResponse = { 
+  success: boolean;
+  data: {
+    user: User;
+    token: string;
+  };
+  error?: string;
+}
 
 interface SignInProps {
   onSuccess?: (user: User) => void
@@ -26,10 +33,22 @@ export default function SignIn({ onSuccess, onNavigateToSignup }: SignInProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       })
-      const data = (await res.json()) as AuthResponse
-      if (!res.ok) throw new Error(data.error || 'Signin failed')
-      localStorage.setItem('token', data.token)
-      onSuccess?.(data.user)
+      const response = (await res.json()) as AuthResponse
+      
+      // Check if request failed
+      if (!res.ok) {
+        throw new Error(response.error || 'Signin failed')
+      }
+      
+      // ✅ FIX: Access nested data structure
+      const { user, token } = response.data
+      
+      // Store token and user in localStorage
+      localStorage.setItem('token', token)
+      localStorage.setItem('user', JSON.stringify(user))
+      
+      // Call success callback
+      onSuccess?.(user)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signin failed')
     } finally {
@@ -82,7 +101,7 @@ export default function SignIn({ onSuccess, onNavigateToSignup }: SignInProps) {
                 {loading ? 'Signing in…' : 'Continue'}
               </button>
 
-              {error && <div className="error" style={{ marginTop: '12px' }}>{error}</div>}
+              {error && <div className="error" style={{ marginTop: '12px', color: '#ef4444' }}>{error}</div>}
             </form>
 
             <div style={{ textAlign: 'center', margin: '24px 0', color: '#94a3b8', fontSize: '0.9rem' }}>
