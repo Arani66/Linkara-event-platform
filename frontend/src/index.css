@@ -940,6 +940,15 @@ input.CurvedField{
   line-height: 10px;
   
 }
+.dark input.CurvedField{
+  width: 200px;
+  border-radius: 12px;
+  background-color: white;
+  height:30px;
+  line-height: 10px;
+  color: black;
+  
+}
 input.CurvedField:focus{
  
   outline: none;
@@ -954,6 +963,12 @@ input.BoxField{
   line-height: 10px;
   border-radius: 0px;
   
+}
+.dark input.BoxField {
+  background-color: white;   /* real dark */
+  color: #e5e7eb;
+  border: 1px solid #374151;
+  color: black;
 }
 input.BoxField:focus{
  
@@ -972,6 +987,17 @@ input.BoxField:focus{
   justify-content: center;
   align-items: center;
 }
+.dark .iconholder{
+  height:30px;
+  width: 30px;
+  border: "1px solid #ccc";
+  background-color: #5be23d;
+  padding: "20px";
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
 textarea{
   width: 100%;
   
@@ -980,11 +1006,23 @@ textarea{
   height:100px;
   line-height: 10px;
   padding: 10px;
+  text-decoration-color: black;
   
+}
+.dark textarea {
+  background-color: white;   /* real dark */
+  color: black;
+  border: 1px solid #374151;
 }
 textarea:focus{
   outline: none;
   border:1.5px solid #3a7f96;                 /* focus border */
   box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25); /* soft focus ring */
   background:#f4f4f4;
+}
+.dark textarea:focus{
+  outline: none;
+  border:1.5px solid #3a7f96;                 /* focus border */
+  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25); /* soft focus ring */
+  background:white;
 }

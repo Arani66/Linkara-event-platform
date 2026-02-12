@@ -1,186 +1,295 @@
 import React, { useState } from 'react';
-import { Calendar } from 'lucide-react';
-import {Clock} from 'lucide-react';
-import {Locate} from 'lucide-react';
-import { ChevronDown } from "lucide-react";
-import { red } from '@mui/material/colors';
-import { use } from 'framer-motion/client';
+import { LinkIcon} from 'lucide-react';
+import { TagIcon} from 'lucide-react';
+import {Image} from 'lucide-react';
+import { Book } from 'lucide-react';
+import { useTheme } from "../App";
+import { createPortal } from 'react-dom'; 
 
+type CaptionFieldProps = {
+  caption:string;
+  setCaption:React.Dispatch<React.SetStateAction<string>>;
+}
 
-type NameFieldprops={
-    name:string;
-    setName:React.Dispatch<React.SetStateAction<string>>;
+type LabelFieldProps ={
+  label:string;
+  setLabel:React.Dispatch<React.SetStateAction<string>>;
 }
-type DateFieldprops={
-    date:Date;
-    setDate:React.Dispatch<React.SetStateAction<Date>>;
-} 
+type LinkFieldProps={
+  link:string;
+  setLink:React.Dispatch<React.SetStateAction<string>>;
+  
+}
+type ImageUploadProps={
+  image:(File|null)[];
+  setImage:React.Dispatch<React.SetStateAction<(File|null)[]>>;
+}
+type DocumentUploadProps = {
+  documents: (File | null)[];
+  setDocuments: React.Dispatch<
+    React.SetStateAction<(File | null)[]>
+  >;
+};
+export function DocumentUpload({
+  documents,
+  setDocuments,
+}: DocumentUploadProps) {
+  const { isDarkMode } = useTheme();
 
-type TimeFieldprops={
-    Time:string;
-    setTime:React.Dispatch<React.SetStateAction<string>>;
-}
-type LocationFieldprops={
-    Location:string;
-    setLocation:React.Dispatch<React.SetStateAction<string>>;
-}
-type AccessFieldprops={
-    Access:string;
-    setAccess:React.Dispatch<React.SetStateAction<string>>;
-}
-type DescriptionFieldprops={
-    Des:string;
-    setDes:React.Dispatch<React.SetStateAction<string>>;
-}
-type EventFieldprops={
-    Event:string;
-    setEvent:React.Dispatch<React.SetStateAction<string>>;
-}
-function EventField({Event,setEvent}:EventFieldprops){
-    return(
-     <div className="flex flex-col gap-2 w-full max-w-sm">
-      <p className="font-bold text-heading">CATEGORY</p>
+  const handleChange = (
+    index: number,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-      <div className="flex items-center gap-2">
-        {/* Icon Box */}
-      
+    const updatedDocs = [...documents];
+    updatedDocs[index] = file;
+    setDocuments(updatedDocs);
+  };
 
-        {/* Select Field */}
-        <select
-          value={Event}
-          onChange={(e) => setEvent(e.target.value)}
-          className="
-            flex-1
-            px-3 py-2.5
-            bg-#f4f4f4
-            border border-default-medium
-            text-heading text-sm
-            rounded-base
-            shadow-xs
-            focus:outline-none
-            focus:ring-2 focus:ring-brand
-            focus:border-brand
-            
-          "
+  return (
+    <div className="flex flex-col gap-6 ">
+      <p className='font-bold'>PDFs</p>
+      <div className="flex flex-row gap-6 ">
+      {documents.map((doc, index) => (
+        <label
+          key={index}
+          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
         >
-          <option value="">Select category</option>
-          <option value="Music">Music</option>
-          <option value="Sports">Sports</option>
-          <option value="Tech">Tech</option>
-          <option value="Dance">Dance</option>
-          <option value="Entertainment">Entertainment</option>
-        <div
-          className="
-            w-10 h-10
-            flex items-center justify-center
-            bg-brand
-            rounded-base
-          "
-        >
-          <ChevronDown size={18} className="text-white" />
-        </div>
-        </select>
+          {doc ? (
+            <>
+              <span className="text-sm font-semibold">
+                {doc.name}
+              </span>
+              <span className="text-xs text-gray-600">
+                {(doc.size / 1024).toFixed(1)} KB
+              </span>
+            </>
+          ) : (
+            <Book color={isDarkMode ? "#5be23d" : "#14b8a6"} />
+          )}
+
+          <input
+            type="file"
+            accept=".pdf,.doc,.docx"
+            className="hidden"
+            onChange={(e) => handleChange(index, e)}
+          />
+        </label>
+      ))}
       </div>
     </div>
-    );
+  );
 }
-function NameField({name,setName}:NameFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
-            
-            <p className='font-bold '>HEADING</p>
-            <input type='text' className='CurvedField' value={name} onChange={(e)=>setName(e.target.value)} />
-        </div>
-    )
-}
-function DateField({date,setDate}:DateFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
-            
-            <p className='font-bold'>DATE</p>
-            <div className='flex items-center'>
-            <div className='iconholder'>
-            <Calendar color='white' size={18} className=''/>
-            </div>
-            <input type='date' className="BoxField" value={date.toISOString().split("T")[0]} onChange={(e)=>setDate(new Date(e.target.value))} />
-            </div>
-            
-
-        </div>
-    )
-}
-function TimeField({Time,setTime}:TimeFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
-            <p className='font-bold'>TIME</p>
-            <div className='flex items-center'>
-            <div className='iconholder'>
-            <Clock color='white' size={18} className=''/>
-            </div>
-            <input className="BoxField" type='time' value={Time} onChange={(e)=>setTime(e.target.value)} />
-            </div>
-        </div>
-    );
-}
-function LocationField({Location,setLocation}:LocationFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
+function LinkField({link,setLink}:LinkFieldProps){
+  return(
+      <div className='gap-2 flex flex-col'>
             <p className='font-bold'>LOCATION</p>
             <div className='flex items-center'>
             <div className='iconholder'>
-            <Locate color='white' size={18} className=''/>
+            <LinkIcon color='white' size={18} className=''/>
             </div>
-            <input className="BoxField" type='text' value={Location} onChange={(e)=>setLocation(e.target.value)} />
+               <input type='url' className="BoxField" value={link} onChange={(e)=>(setLink(e.target.value))}/>
             </div>
         </div>
 
-    )
-}
-function AccessField({Access,setAccess}:AccessFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
-            <label >
-                <input type="radio" name="category" value="Public" checked={Access==='Public'} onChange={(e)=>setAccess(e.target.value)} />
-                PUBLIC
-            </label>
-             <label >
-                <input type="radio" name="category" value="Private" checked={Access==='Private'} onChange={(e)=>setAccess(e.target.value)} />
-                PRIVATE
-            </label>
+  )
+} 
+function CaptionField({caption,setCaption}:CaptionFieldProps){
+  return(
 
+    <div className='gap-2 flex flex-col'>
+    <p className='font-bold'>CAPTION</p>
+    <textarea value={caption} onChange={(e)=>(setCaption(e.target.value))}/>
+    </div>
+  )
+}
+function LabelField({label,setLabel}:LabelFieldProps){
+  const { isDarkMode } = useTheme();
+   return(
+    <div className='gap-2 flex flex-col'>
+            <p className='font-bold'>LOCATION</p>
+            <div className='flex items-center'>
+            <div className='iconholder'>
+            <TagIcon color='white' size={18} className=''/>
+            </div>
+               <input type='Text' className="BoxField" value={label} onChange={(e)=>(setLabel(e.target.value))}/>
+            </div>
         </div>
+    
+   )
 
-    );
 }
-function DescriptionField({Des,setDes}:DescriptionFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
-            <p className='font-bold'>DESCRIPTION</p>
-            <textarea  value={Des} onChange={(e)=>setDes(e.target.value)} />
-        </div>
-    )
+export function ImageUpload({ image, setImage }: ImageUploadProps) {
+  const { isDarkMode } = useTheme();
+  // This handles user selecting a file
+  const handleChange = (
+    index: number,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Copy the existing images array
+    const updatedImages = [...image];
+    updatedImages[index] = file; // replace the image at this index
+    setImage(updatedImages);
+  };
+
+  // For each image in the array, render a clickable box
+  return (
+    <div className="flex flex-col gap-6">
+      <p className='font-bold'>IMAGE</p>
+      <div className='flex flex-row gap-6'>
+      {image.map((img, index) => (
+        <label
+          key={index}
+          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}>
+          {/* Show preview if an image is selected */}
+          {img ? (
+            <img
+              src={URL.createObjectURL(img)} // temporary preview URL
+              alt="preview"
+              className="h-full w-full object-cover rounded-xl"
+            />
+          ) : (
+            // Show + sign if no image is selected yet
+            <Image color={isDarkMode ? "#5be23d" : "#14b8a6"} />
+          )}
+
+          {/* Hidden file input */}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => handleChange(index, e)}
+          />
+        </label>
+      ))}
+      </div>
+    </div>
+  );
 }
-function CreatePost() {
-    const [name,setName]=useState<string>('');
-    const[date,setDate]=useState<Date>(new Date());
-    const[Time,setTime]=useState<string>('');
-    const[Location,setLocation]=useState<string>('');
-    const[Access,setAccess]=useState<string>('Public');
-    const[Des,setDes]=useState<string>('');
-    const[Event,setEvent]=useState<string>('');
-    return(
-        <div className=' flex flex-col gap-5 items-center justify-center'>
+type CreatePostProps={
+  isOpen:boolean;
+  onClose:()=>void;
+}
+
+ // Import Portal
+// ... (Keep your other imports)
+
+function CreatePost({ isOpen, onClose }: CreatePostProps) {
+  const { isDarkMode } = useTheme();
+  const [caption, setCaption] = useState<string>('');
+  const [label, setLabel] = useState<string>('');
+  const [link, setLink] = useState<string>('');
+  const [image, setImage] = useState<(File | null)[]>([null]);
+  const [documents, setDocuments] = useState<(File | null)[]>([null, null]);
+
+  // If the modal isn't open, don't render anything
+  if (!isOpen) return null;
+
+  const submitHandler = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Form Submitted");
+    onClose();
+  };
+
+  // createPortal ensures the modal renders at the top level of the HTML body
+  return createPortal(
+    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div 
+        className={`relative w-[70%] max-w-5xl max-h-[85vh] overflow-y-auto rounded-xl shadow-2xl p-8 animate-in fade-in zoom-in duration-200 
+        ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}
+      >
+        
+        {/* Close Button */}
+        <button 
+          onClick={onClose}
+          className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors"
+        >
+          <span className="text-xl">✕</span>
+        </button>
+
+        <h2 className="text-2xl font-bold mb-6">Create Post</h2>
+
+        <form onSubmit={submitHandler}>
+          <div className='flex flex-col gap-8'>
+            <CaptionField caption={caption} setCaption={setCaption}/>
+            <LabelField label={label} setLabel={setLabel}/>
+            <LinkField link={link} setLink={setLink}/>
             
-            <NameField name={name} setName={setName}></NameField>
-            <DateField date={date} setDate={setDate}></DateField>
-            <TimeField Time={Time} setTime={setTime}></TimeField>
-            <LocationField Location={Location} setLocation={setLocation}></LocationField>
-            <AccessField Access={Access} setAccess={setAccess}></AccessField>
-            <DescriptionField Des={Des} setDes={setDes}></DescriptionField>
-            <EventField Event={Event} setEvent={setEvent}></EventField>
+            <div className='flex flex-wrap justify-start gap-10 mt-4'>
+              <ImageUpload image={image} setImage={setImage}/>
+              <DocumentUpload documents={documents} setDocuments={setDocuments}/>
+            </div>
 
-
-        </div>
-    )
+            <div className='flex justify-end gap-4 mt-8'>
+              <button 
+                type="button" 
+                onClick={onClose} 
+                className={`font-medium py-2 px-10 rounded-full transition-all shadow-lg hover:scale-105 active:scale-95 ${isDarkMode ? "bg-[#5be23d] text-black" : "bg-[#003d52] text-white"}`}
+              >
+                Cancel
+              </button>
+              <button 
+                type="submit" 
+                className={`font-medium py-2 px-10 rounded-full transition-all shadow-lg hover:scale-105 active:scale-95 ${isDarkMode ? "bg-[#5be23d] text-black" : "bg-[#003d52] text-white"}`}
+              >
+                Post
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>,
+    document.body // Target
+  );
 }
 export default CreatePost;
+
+/*const[showDropdown,setShowDropdown]=useState<boolean>(false);
+type DropdownProps={
+  showDropdown:boolean;
+  setShowDropdown:React.Dispatch<React.SetStateAction<boolean>>;
+}*/
+
+
+/*function Dropdown({showDropdown,setShowDropdown}:DropdownProps){
+  const[activeform,setActiveForm]=useState<"Event"|"Post"|null>(null);
+  const handleClick = (
+      e: React.MouseEvent<HTMLButtonElement>
+    ) => {
+      setShowDropdown(!showDropdown);
+      
+    };
+  const handleOption=(option:string)=>{
+    
+    setShowDropdown(false);
+    if(option==="Post"){
+      setActiveForm("Post");
+    }
+    if(option==="Event"){
+      setActiveForm("Event");
+    }
+  }
+  
+  return(
+    <div>
+      <button onClick={handleClick} className="submit-btn">Create</button>
+      {showDropdown ?(
+        <ul>
+          <li onClick={()=>handleOption("Post")}>Post</li>
+          <li onClick={()=>handleOption("Event")}>Event</li>
+        </ul>
+      ):null
+
+
+      }
+      
+      {activeform === "Post" && <PostForm />}
+      {activeform === "Event" && <EventForm />}
+    </div>
+  )
+}*/
