@@ -55,7 +55,7 @@ export function DocumentUpload({
       {documents.map((doc, index) => (
         <label
           key={index}
-          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
+          className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
         >
           {doc ? (
             <>
@@ -139,13 +139,13 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
 
   // For each image in the array, render a clickable box
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-wrap gap-4">
       <p className='font-bold'>IMAGE</p>
-      <div className='flex flex-row gap-6'>
+      <div className='flex flex-wrap gap-4'>
       {image.map((img, index) => (
         <label
           key={index}
-          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}>
+          className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}>
           {/* Show preview if an image is selected */}
           {img ? (
             <img
@@ -200,8 +200,15 @@ function CreatePost({ isOpen, onClose }: CreatePostProps) {
   return createPortal(
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div 
-        className={`relative w-[70%] max-w-5xl max-h-[85vh] overflow-y-auto rounded-xl shadow-2xl p-8 animate-in fade-in zoom-in duration-200 
-        ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}
+       className={`relative 
+  w-[95%] md:w-[80%] lg:w-[70%] 
+  max-w-5xl 
+  max-h-[90vh] md:max-h-[85vh]
+  overflow-y-auto 
+  rounded-xl shadow-2xl 
+  p-4 md:p-8
+  animate-in fade-in zoom-in duration-200 
+  ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}
       >
         
         {/* Close Button */}
@@ -220,12 +227,12 @@ function CreatePost({ isOpen, onClose }: CreatePostProps) {
             <LabelField label={label} setLabel={setLabel}/>
             <LinkField link={link} setLink={setLink}/>
             
-            <div className='flex flex-wrap justify-start gap-10 mt-4'>
+            <div className="flex flex-col md:flex-row gap-8 mt-4">
               <ImageUpload image={image} setImage={setImage}/>
               <DocumentUpload documents={documents} setDocuments={setDocuments}/>
             </div>
 
-            <div className='flex justify-end gap-4 mt-8'>
+            <div className="flex flex-col md:flex-row md:justify-end gap-4 mt-8">
               <button 
                 type="button" 
                 onClick={onClose} 
