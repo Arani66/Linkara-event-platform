@@ -1,8 +1,4 @@
 import React, { useState, useEffect, createContext, useContext } from "react";
-<<<<<<< HEAD
-import CommunityAdminProposalRepository from "./pages/community/CommunityAdminProposalRepository";
-
-=======
 import { Routes, Route, Navigate } from "react-router-dom";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
@@ -38,19 +34,12 @@ type User = {
 type Role = "user" | "sponsor" | "community_admin";
 
 /* ---------- Theme Context ---------- */
->>>>>>> bb751b5364b9db4300362980f44eaba06d311f5a
 type ThemeContextType = {
   isDarkMode: boolean;
   toggleTheme: () => void;
 };
 
-<<<<<<< HEAD
-export const ThemeContext = createContext<ThemeContextType | undefined>(
-  undefined
-);
-=======
 export const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
->>>>>>> bb751b5364b9db4300362980f44eaba06d311f5a
 
 export function useTheme() {
   const context = useContext(ThemeContext);
@@ -62,15 +51,12 @@ export function useTheme() {
 
 /* ---------- Main App Component ---------- */
 export default function App() {
-<<<<<<< HEAD
-=======
   const [view, setView] = useState<View>("landing");
   const [user, setUser] = useState<User | null>(() => {
     const savedUser = localStorage.getItem("user");
     return savedUser ? JSON.parse(savedUser) : null;
   });
   const [selectedRole, setSelectedRole] = useState<Role>("user");
->>>>>>> bb751b5364b9db4300362980f44eaba06d311f5a
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = localStorage.getItem("theme");
     if (saved) return saved === "dark";
@@ -86,14 +72,6 @@ export default function App() {
 
   const toggleTheme = () => setIsDarkMode((prev) => !prev);
 
-<<<<<<< HEAD
-  return (
-    <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
-      <div className="min-h-screen">
-        {/* ONLY TOPBAR */}
-        <CommunityAdminProposalRepository />
-      </div>
-=======
   /* ---------- Auth Handlers ---------- */
   function handleLogout() {
     // ✅ Resolved Conflict: Combined all clear logic
@@ -186,7 +164,6 @@ export default function App() {
         {/* CATCH ALL */}
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
->>>>>>> bb751b5364b9db4300362980f44eaba06d311f5a
     </ThemeContext.Provider>
   );
 }

@@ -1,5 +1,5 @@
-import CreateEvent from "../../pages/CreateEvent";
-import CreatePost from "../../pages/CreatePost";
+
+// CommunityTopBar.tsx
 import React, { useState, useRef, useEffect, forwardRef } from "react";
 import {
   Search,
@@ -580,27 +580,8 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
             >
               <Plus size={20} />
               <span className="text-sm font-medium">Create</span>
-              
             </button>
-            {showDropdown && (
-              <ul className="absolute top-full left-0 mt-1 bg-white border rounded shadow-md z-50" >
-                <li onClick={()=>{setActiveForm("Post"); setShowDropdown(false);}} className="px-4 py-2 hover:bg-gray-100 cursor-pointer">
-                  Post
-                </li>
-                <li onClick={()=>{setActiveForm("Event"); setShowDropdown(false);}} className="px-4 py-2 hover:bg-gray-100 cursor-pointer">
-                  Event
-                </li>
-
-              </ul>
-            )
-
-            }
-            {/* Conditional forms */}
-            {activeForm === "Post" && <CreatePost isOpen={true} onClose={() => setActiveForm(null)}/>}
-            {activeForm === "Event" && <CreateEvent isOpen={true} onClose={() => setActiveForm(null)}/>}
-            
-            </div>
-          
+          )}
 
           <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
 
