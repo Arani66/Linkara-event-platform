@@ -19,7 +19,7 @@ const RightPanel: React.FC<RightPanelProps> = ({
   onClose = () => {},
   calendarType = 'sponsor', // Default to sponsor
 }) => {
-  const bgColor = isDarkMode ? "bg-gray-900" : "bg-white";
+  const bgColor = isDarkMode ? "bg-gray-900" : "bg-black";
   const borderColor = isDarkMode ? "border-l border-gray-700" : "border-l border-gray-200";
   const textColor = isDarkMode ? "text-white" : "text-gray-800";
 
