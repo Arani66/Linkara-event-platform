@@ -1,7 +1,7 @@
 import React, { useState, useContext, useEffect } from "react";
 import { CheckCircle2, CalendarRange, ChevronFirst, ChevronLast, Menu, X, LogOut, Gift, Users } from "lucide-react";
-import logo from "../assets/new_linkara_logo.png";
-import { ThemeContext } from "../App";
+import logo from "../../assets/new_linkara_logo.png";
+import { ThemeContext } from "../../App";
 
 export type AdminNavKey = "approvals" | "events" | "sponsors" | "communities";
 

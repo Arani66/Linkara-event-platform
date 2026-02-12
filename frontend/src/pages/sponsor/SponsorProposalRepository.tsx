@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import SponsorSidebar from "../../components/sponsor/SponsorSidebar";
 import RightPanel from "../../components/RightPanel";
 import {
@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../App";
 import "../../index.css";
 import SponsorTopBar from "../../components/sponsor/SponsorTopbar";
+import { proposalAPI } from "../../api/proposal.api"; // ✅ ADDED
 
 /* ---------- Types ---------- */
 type SponsorDecision = "ACCEPTED" | "REJECTED" | "PENDING";
@@ -36,9 +37,7 @@ type ReceivedProposal = {
 const SponsorProposalRepository: React.FC = () => {
   const { isDarkMode } = useTheme();
   const [searchText, setSearchText] = useState("");
-  const [decisionFilter, setDecisionFilter] = useState<SponsorDecision | "ALL">(
-    "ALL",
-  );
+  const [decisionFilter, setDecisionFilter] = useState<SponsorDecision | "ALL">("ALL");
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -48,45 +47,53 @@ const SponsorProposalRepository: React.FC = () => {
   // Track proposals that should be hidden after showing their status
   const [hiddenProposalIds, setHiddenProposalIds] = useState<number[]>([]);
 
-  // Mock data for Received Proposals
-  const [proposals, setProposals] = useState<ReceivedProposal[]>([
-    {
-      id: 1,
-      communityName: "IEEE Student Branch",
-      event: "Tech-Fest 2026",
-      category: "Technology",
-      budget: 75000,
-      dateReceived: "2026-02-01",
-      sponsorDecision: "PENDING",
-      pdfFile: "#",
-    },
-    {
-      id: 2,
-      communityName: "Rotaract Club",
-      event: "Community Green Drive",
-      category: "Environment",
-      budget: 50000,
-      dateReceived: "2026-01-28",
-      sponsorDecision: "PENDING",
-      pdfFile: "#",
-    },
-    {
-      id: 3,
-      communityName: "AIESEC",
-      event: "Global Youth Summit",
-      category: "Leadership",
-      budget: 120000,
-      dateReceived: "2026-02-03",
-      sponsorDecision: "PENDING",
-      pdfFile: "#",
-    },
-  ]);
+  const [proposals, setProposals] = useState<ReceivedProposal[]>([]);
+
+  // ✅ ADDED: Loading and error states
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const middlePanelBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
   const cardBg = isDarkMode ? "bg-gray-900" : "bg-white";
 
+  /* ---------- API INTEGRATION ---------- */
+
+  // ✅ ADDED: Fetch received proposals on mount
+  useEffect(() => {
+    const fetchProposals = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const data = await proposalAPI.getReceived();
+
+        // Transform API response to component format
+        const transformedProposals = data.map((p: any) => ({
+          id: p.id,
+          communityName: p.community_name,
+          event: p.event_name,
+          category: p.category || '',
+          budget: p.budget,
+          dateReceived: new Date(p.created_at).toLocaleDateString(),
+          sponsorDecision: p.sponsor_decision.toUpperCase() as SponsorDecision,
+          pdfFile: p.pdf_file_url || '#',
+        }));
+
+        setProposals(transformedProposals);
+      } catch (err: any) {
+        console.error('Failed to fetch proposals:', err);
+        setError(err.error || 'Failed to load proposals');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProposals();
+  }, []);
+
   // Effect to handle delayed removal from ALL view after status change
-  React.useEffect(() => {
+  useEffect(() => {
     // When switching to ALL view, immediately hide all non-pending proposals
     if (decisionFilter === "ALL") {
       const nonPendingIds = proposals
@@ -105,10 +112,10 @@ const SponsorProposalRepository: React.FC = () => {
 
     // Reset hidden proposals when switching away from ALL view
     setHiddenProposalIds([]);
-  }, [decisionFilter]);
+  }, [decisionFilter, proposals, hiddenProposalIds]);
 
   // Effect to handle delayed hiding after status change (only for immediate decisions)
-  React.useEffect(() => {
+  useEffect(() => {
     // Only in ALL view
     if (decisionFilter !== "ALL") return;
 
@@ -134,21 +141,75 @@ const SponsorProposalRepository: React.FC = () => {
   }, [proposals, decisionFilter, hiddenProposalIds]);
 
   /* ---------- Handlers ---------- */
-  const handleDecision = (id: number, decision: SponsorDecision) => {
-    setProposals((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, sponsorDecision: decision } : p)),
-    );
-    setSelectedIds((prev) => prev.filter((selectedId) => selectedId !== id));
+
+  // ✅ UPDATED: Accept proposal with API call
+  const handleDecision = async (id: number, decision: SponsorDecision) => {
+    try {
+      setSubmitting(true);
+
+      if (decision === "ACCEPTED") {
+        await proposalAPI.accept(id);
+      } else if (decision === "REJECTED") {
+        await proposalAPI.reject(id);
+      }
+
+      // Update local state
+      setProposals((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, sponsorDecision: decision } : p)),
+      );
+      
+      setSelectedIds((prev) => prev.filter((selectedId) => selectedId !== id));
+
+      // If in ALL view, hide after 1.5s
+      if (decisionFilter === "ALL") {
+        setTimeout(() => {
+          setHiddenProposalIds((prev) => [...prev, id]);
+        }, 1500);
+      }
+    } catch (err: any) {
+      console.error('Failed to update proposal:', err);
+      alert(err.error || 'Failed to update proposal');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleBulkDecision = (decision: SponsorDecision) => {
-    const idsToUpdate = [...selectedIds];
-    setProposals((prev) =>
-      prev.map((p) =>
-        idsToUpdate.includes(p.id) ? { ...p, sponsorDecision: decision } : p,
-      ),
-    );
-    setSelectedIds([]);
+  // ✅ UPDATED: Bulk decision with API call
+  const handleBulkDecision = async (decision: SponsorDecision) => {
+    if (selectedIds.length === 0) return;
+
+    try {
+      setSubmitting(true);
+
+      const idsToUpdate = [...selectedIds];
+
+      if (decision === "ACCEPTED") {
+        await proposalAPI.bulkAccept(idsToUpdate);
+      } else if (decision === "REJECTED") {
+        await proposalAPI.bulkReject(idsToUpdate);
+      }
+
+      // Update local state
+      setProposals((prev) =>
+        prev.map((p) =>
+          idsToUpdate.includes(p.id) ? { ...p, sponsorDecision: decision } : p,
+        ),
+      );
+
+      setSelectedIds([]);
+
+      // If in ALL view, hide after 1.5s
+      if (decisionFilter === "ALL") {
+        setTimeout(() => {
+          setHiddenProposalIds((prev) => [...prev, ...idsToUpdate]);
+        }, 1500);
+      }
+    } catch (err: any) {
+      console.error('Failed to bulk update proposals:', err);
+      alert(err.error || 'Failed to bulk update proposals');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const toggleSelect = (id: number) => {
@@ -188,6 +249,48 @@ const SponsorProposalRepository: React.FC = () => {
     const matchesDecision = p.sponsorDecision === decisionFilter;
     return matchesSearch && matchesDecision;
   });
+
+  // ✅ ADDED: Loading state
+  if (loading) {
+    return (
+      <div className={`flex h-screen overflow-hidden ${isDarkMode ? "bg-gray-900" : "bg-gray-100"}`}>
+        <SponsorSidebar
+          isMobileOpen={isSidebarOpen}
+          onMobileClose={() => setIsSidebarOpen(false)}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className={`text-center ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#04445F] mx-auto mb-4"></div>
+            <p className="text-sm font-medium">Loading proposals...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ✅ ADDED: Error state
+  if (error) {
+    return (
+      <div className={`flex h-screen overflow-hidden ${isDarkMode ? "bg-gray-900" : "bg-gray-100"}`}>
+        <SponsorSidebar
+          isMobileOpen={isSidebarOpen}
+          onMobileClose={() => setIsSidebarOpen(false)}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center text-red-500">
+            <p className="text-lg font-bold mb-2">Error Loading Proposals</p>
+            <p className="text-sm">{error}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -433,7 +536,8 @@ const SponsorProposalRepository: React.FC = () => {
                           <div className="flex gap-2 sm:gap-3">
                             <button
                               onClick={() => handleDecision(p.id, "ACCEPTED")}
-                              className="flex-1 py-2 sm:py-2.5 bg-green-600 text-white rounded-lg flex items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-bold hover:bg-green-700 shadow-sm active:scale-95 transition-all"
+                              disabled={submitting}
+                              className="flex-1 py-2 sm:py-2.5 bg-green-600 text-white rounded-lg flex items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-bold hover:bg-green-700 shadow-sm active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Check size={14} className="sm:w-4 sm:h-4" />
                               <span className="hidden sm:inline">ACCEPT</span>
@@ -441,7 +545,8 @@ const SponsorProposalRepository: React.FC = () => {
                             </button>
                             <button
                               onClick={() => handleDecision(p.id, "REJECTED")}
-                              className="flex-1 py-2 sm:py-2.5 bg-red-600 text-white rounded-lg flex items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-bold hover:bg-red-700 shadow-sm active:scale-95 transition-all"
+                              disabled={submitting}
+                              className="flex-1 py-2 sm:py-2.5 bg-red-600 text-white rounded-lg flex items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-bold hover:bg-red-700 shadow-sm active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <X size={14} className="sm:w-4 sm:h-4" />
                               <span className="hidden sm:inline">REJECT</span>
@@ -513,19 +618,29 @@ const SponsorProposalRepository: React.FC = () => {
                 <div className="flex gap-2 sm:gap-3 flex-1">
                   <button
                     onClick={() => handleBulkDecision("ACCEPTED")}
-                    className="flex-1 sm:flex-none bg-green-500 hover:bg-green-600 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all active:scale-95"
+                    disabled={submitting}
+                    className="flex-1 sm:flex-none bg-green-500 hover:bg-green-600 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <CheckCircle size={14} className="sm:w-4 sm:h-4" />
-                    <span className="hidden sm:inline">APPROVE ALL</span>
-                    <span className="sm:hidden">APPROVE</span>
+                    <span className="hidden sm:inline">
+                      {submitting ? 'APPROVING...' : 'APPROVE ALL'}
+                    </span>
+                    <span className="sm:hidden">
+                      {submitting ? '...' : 'APPROVE'}
+                    </span>
                   </button>
                   <button
                     onClick={() => handleBulkDecision("REJECTED")}
-                    className="flex-1 sm:flex-none bg-red-500 hover:bg-red-600 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all active:scale-95"
+                    disabled={submitting}
+                    className="flex-1 sm:flex-none bg-red-500 hover:bg-red-600 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <XCircle size={14} className="sm:w-4 sm:h-4" />
-                    <span className="hidden sm:inline">REJECT ALL</span>
-                    <span className="sm:hidden">REJECT</span>
+                    <span className="hidden sm:inline">
+                      {submitting ? 'REJECTING...' : 'REJECT ALL'}
+                    </span>
+                    <span className="sm:hidden">
+                      {submitting ? '...' : 'REJECT'}
+                    </span>
                   </button>
                 </div>
 
