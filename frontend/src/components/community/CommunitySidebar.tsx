@@ -1,6 +1,6 @@
 // CommunitySidebar.tsx
 import React, { useState, useEffect } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   Home,
   Building2,
@@ -26,11 +26,12 @@ interface SidebarProps {
   onMobileClose?: () => void;
 }
 
+// ✅ UPDATED: Paths changed to reflect the required /communityadmin structure
 const menuItems: MenuItem[] = [
-  { label: "Home", path: "/", icon: Home },
-  { label: "Sponsors", path: "/sponsors", icon: Building2 },
-  { label: "Sponsorship", path: "/sponsorship", icon: BadgeDollarSign },
-  { label: "Proposal", path: "/proposal", icon: FileText },
+  { label: "Home", path: "/communityadmin/home", icon: Home },
+  { label: "Sponsors", path: "/communityadmin/sponsors", icon: Building2 },
+  { label: "Sponsorship", path: "/communityadmin/sponsorship", icon: BadgeDollarSign },
+  { label: "Proposal", path: "/communityadmin/proposal", icon: FileText },
 ];
 
 const CommunitySidebar: React.FC<SidebarProps> = ({
@@ -40,6 +41,7 @@ const CommunitySidebar: React.FC<SidebarProps> = ({
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const { isDarkMode } = useTheme();
+  const navigate = useNavigate();
 
   // Notify parent about sidebar width (desktop only)
   useEffect(() => {
@@ -59,6 +61,13 @@ const CommunitySidebar: React.FC<SidebarProps> = ({
       document.body.style.overflow = "";
     };
   }, [isMobileOpen]);
+
+  // ✅ Logout handler
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    navigate('/login');
+  };
 
   const bgColor = isDarkMode ? "bg-gray-900" : "bg-white";
   const textColor = isDarkMode ? "text-gray-200" : "text-[#04445F]";
@@ -197,6 +206,7 @@ const CommunitySidebar: React.FC<SidebarProps> = ({
           }}
         >
           <button
+            onClick={handleLogout}
             className={`group relative flex items-center h-11 sm:h-12 w-full rounded-full px-3 transition-all duration-200 ${
               showFull ? "justify-start" : "justify-center"
             } text-red-400 hover:bg-red-500 hover:text-white active:scale-95`}

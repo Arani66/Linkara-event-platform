@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { useTheme } from "../../App";
 import { motion, AnimatePresence } from "framer-motion";
+import { notificationAPI } from "../../api/notification.api"; // ✅ ADDED
+import { useNavigate, useLocation } from "react-router-dom"; // ✅ MAINTAINED
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -106,12 +108,14 @@ const NotificationPanel: React.FC<{
   notifications: Notification[];
   setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>;
   onNotificationClick: (id: number, type: string) => void;
+  onMarkAllRead: () => void; // ✅ ADDED
   isDarkMode: boolean;
   unreadCount: number;
 }> = ({
   notifications,
   setNotifications,
   onNotificationClick,
+  onMarkAllRead, // ✅ ADDED
   isDarkMode,
   unreadCount,
 }) => (
@@ -135,9 +139,7 @@ const NotificationPanel: React.FC<{
       </span>
       {unreadCount > 0 && (
         <button
-          onClick={() =>
-            setNotifications((n) => n.map((x) => ({ ...x, read: true })))
-          }
+          onClick={onMarkAllRead}
           className="text-[10px] text-blue-500 font-bold hover:underline"
         >
           Mark all read
@@ -184,7 +186,7 @@ const NotificationPanel: React.FC<{
   </motion.div>
 );
 
-const ProfileDropdown: React.FC<{ isDarkMode: boolean }> = ({ isDarkMode }) => (
+const ProfileDropdown: React.FC<{ isDarkMode: boolean; onLogout: () => void }> = ({ isDarkMode, onLogout }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -213,6 +215,7 @@ const ProfileDropdown: React.FC<{ isDarkMode: boolean }> = ({ isDarkMode }) => (
         className={`h-px my-1 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
       />
       <button
+        onClick={onLogout}
         className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 text-red-500 transition-colors ${
           isDarkMode ? "hover:bg-red-500/10" : "hover:bg-red-50"
         }`}
@@ -228,7 +231,8 @@ const MobileMenu: React.FC<{
   unreadCount: number;
   onNotificationClick: () => void;
   onRightPanelClick: () => void;
-}> = ({ isDarkMode, unreadCount, onNotificationClick, onRightPanelClick }) => (
+  onLogout: () => void;
+}> = ({ isDarkMode, unreadCount, onNotificationClick, onRightPanelClick, onLogout }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -288,6 +292,7 @@ const MobileMenu: React.FC<{
         className={`h-px my-2 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
       />
       <button
+        onClick={onLogout}
         className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 text-red-500 transition-colors ${
           isDarkMode ? "hover:bg-red-500/10" : "hover:bg-red-50"
         }`}
@@ -311,6 +316,8 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
     ref,
   ) => {
     const { isDarkMode, toggleTheme } = useTheme();
+    const navigate = useNavigate();
+    const location = useLocation(); // ✅ ADDED: For tracking current route
     const [notifOpen, setNotifOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -321,29 +328,58 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
 
-    const [notifications, setNotifications] = useState<Notification[]>([
-      {
-        id: 1,
-        type: "PROPOSAL",
-        message: "IEEE Branch sent 'Tech-Fest 2026' proposal",
-        time: "2m ago",
-        read: false,
-      },
-      {
-        id: 2,
-        type: "MEETING",
-        message: "Meeting with Rotaract starting in 15m",
-        time: "1h ago",
-        read: false,
-      },
-      {
-        id: 3,
-        type: "SYSTEM",
-        message: "Budget report for Q1 is now available",
-        time: "3h ago",
-        read: true,
-      },
-    ]);
+    const [notifications, setNotifications] = useState<Notification[]>([]);
+
+    // ✅ ADDED: Fetch notifications on mount
+    useEffect(() => {
+      const fetchNotifications = async () => {
+        try {
+          const data = await notificationAPI.getAll();
+          
+          // Transform API response to component format
+          const transformedNotifications = data.map((n: any) => ({
+            id: n.id,
+            type: n.type as "PROPOSAL" | "MEETING" | "SYSTEM",
+            message: n.message,
+            time: formatTime(n.created_at),
+            read: n.is_read,
+          }));
+
+          setNotifications(transformedNotifications);
+        } catch (err: any) {
+          console.error('Failed to fetch notifications:', err);
+        }
+      };
+
+      fetchNotifications();
+    }, []);
+
+    // ✅ ADDED: Format timestamp
+    const formatTime = (timestamp: string) => {
+      const now = new Date();
+      const time = new Date(timestamp);
+      const diffMs = now.getTime() - time.getTime();
+      const diffMins = Math.floor(diffMs / 60000);
+      const diffHours = Math.floor(diffMs / 3600000);
+      const diffDays = Math.floor(diffMs / 86400000);
+
+      if (diffMins < 1) return 'Just now';
+      if (diffMins < 60) return `${diffMins}m ago`;
+      if (diffHours < 24) return `${diffHours}h ago`;
+      if (diffDays < 7) return `${diffDays}d ago`;
+      return time.toLocaleDateString();
+    };
+
+    // ✅ ADDED: Get user info from localStorage
+    const [userInfo, setUserInfo] = useState({ name: 'Sponsor User', tier: 'Enterprise Tier' });
+    
+    useEffect(() => {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      setUserInfo({
+        name: user.full_name || user.company_name || 'Sponsor User',
+        tier: user.tier || 'Enterprise Tier',
+      });
+    }, []);
 
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
@@ -362,16 +398,48 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
         document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const handleNotificationClick = (id: number, type: string) => {
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
-      );
-      if (type === "PROPOSAL") {
-        document
-          .getElementById(`proposal-card-${id}`)
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
-        setNotifOpen(false);
+    // ✅ UPDATED: Mark as read with API call
+    const handleNotificationClick = async (id: number, type: string) => {
+      try {
+        await notificationAPI.markAsRead(id);
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
+        );
+        
+        if (type === "PROPOSAL") {
+          // Check if already on the proposals page
+          if (!location.pathname.includes('/sponsor/proposals')) {
+            navigate('/sponsor/proposals');
+          }
+          
+          setTimeout(() => {
+            document
+              .getElementById(`proposal-card-${id}`)
+              ?.scrollIntoView({ behavior: "smooth", block: "center" });
+            setNotifOpen(false);
+          }, 100);
+        }
+      } catch (err: any) {
+        console.error('Failed to mark notification as read:', err);
       }
+    };
+
+    // ✅ ADDED: Mark all as read with API call
+    const handleMarkAllRead = async () => {
+      try {
+        await notificationAPI.markAllAsRead();
+        setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      } catch (err: any) {
+        console.error('Failed to mark all as read:', err);
+        alert(err.error || 'Failed to mark all as read');
+      }
+    };
+
+    // ✅ ADDED: Logout handler
+    const handleLogout = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      navigate('/login');
     };
 
     const unreadCount = notifications.filter((n) => !n.read).length;
@@ -495,6 +563,7 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
                     notifications={notifications}
                     setNotifications={setNotifications}
                     onNotificationClick={handleNotificationClick}
+                    onMarkAllRead={handleMarkAllRead}
                     isDarkMode={isDarkMode}
                     unreadCount={unreadCount}
                   />
@@ -515,10 +584,10 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
                 <p
                   className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-gray-800"}`}
                 >
-                  Sponsor User
+                  {userInfo.name}
                 </p>
                 <span className="text-[10px] text-gray-500 font-medium">
-                  Enterprise Tier
+                  {userInfo.tier}
                 </span>
               </div>
               <button
@@ -532,7 +601,7 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
                 <CircleUser size={24} className="lg:w-7 lg:h-7" />
               </button>
               <AnimatePresence>
-                {profileOpen && <ProfileDropdown isDarkMode={isDarkMode} />}
+                {profileOpen && <ProfileDropdown isDarkMode={isDarkMode} onLogout={handleLogout} />}
               </AnimatePresence>
             </div>
           </div>
@@ -557,6 +626,7 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
                     setIsRightPanelOpen(true);
                     setMobileMenuOpen(false);
                   }}
+                  onLogout={handleLogout}
                 />
               )}
             </AnimatePresence>

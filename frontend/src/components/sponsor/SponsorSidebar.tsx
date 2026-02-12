@@ -1,6 +1,6 @@
 // SponsorSidebar.tsx
 import React, { useState, useEffect } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   Home,
   Building2,
@@ -26,6 +26,7 @@ interface SponsorSidebarProps {
   onMobileClose?: () => void;
 }
 
+// ✅ UPDATED: Paths maintained with /sponsor prefix for correct browser routing
 const menuItems: MenuItem[] = [
   { label: "Home", path: "/sponsor/home", icon: Home },
   { label: "Sponsor", path: "/sponsor/list", icon: Building2 },
@@ -44,6 +45,7 @@ const SponsorSidebar: React.FC<SponsorSidebarProps> = ({
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const { isDarkMode } = useTheme();
+  const navigate = useNavigate(); // ✅ ADDED
 
   // Notify parent about sidebar width (desktop only)
   useEffect(() => {
@@ -63,6 +65,13 @@ const SponsorSidebar: React.FC<SponsorSidebarProps> = ({
       document.body.style.overflow = "";
     };
   }, [isMobileOpen]);
+
+  // ✅ ADDED: Logout handler
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    navigate('/login');
+  };
 
   const bgColor = isDarkMode ? "bg-gray-900" : "bg-white";
   const textColor = isDarkMode ? "text-gray-200" : "text-[#04445F]";
@@ -201,6 +210,7 @@ const SponsorSidebar: React.FC<SponsorSidebarProps> = ({
           }}
         >
           <button
+            onClick={handleLogout}
             className={`group relative flex items-center h-11 sm:h-12 w-full rounded-full px-3 transition-all duration-200 ${
               showFull ? "justify-start" : "justify-center"
             } text-red-400 hover:bg-red-500 hover:text-white active:scale-95`}
