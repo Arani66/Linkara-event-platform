@@ -76,36 +76,39 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
   // Options: 'top' (default) or 'calendar'
-    const [targetSection, setTargetSection] = useState<'top' | 'calendar'>('top');
+  const [targetSection, setTargetSection] = useState<"top" | "calendar">("top");
 
-    // Handler to open specifically for Calendar
-    const openCalendar = () => {
-        setTargetSection('calendar');
-        setIsSidebarOpen(true);
-    };
+  // Handler to open specifically for Calendar
+  const openCalendar = () => {
+    setTargetSection("calendar");
+    setIsSidebarOpen(true);
+  };
 
-    // Handler to open specifically for Filters (Default)
-    const openFilters = () => {
-        setTargetSection('top');
-        setIsSidebarOpen(true);
-    };
+  // Handler to open specifically for Filters (Default)
+  const openFilters = () => {
+    setTargetSection("top");
+    setIsSidebarOpen(true);
+  };
 
-    // Effect to handle the scrolling when the sidebar opens
-    React.useEffect(() => {
-        if (isSidebarOpen && targetSection === 'calendar') {
-            // Small timeout to ensure the sidebar has rendered/slid in
-            setTimeout(() => {
-                const calendarElement = document.getElementById('calendar-section');
-                if (calendarElement) {
-                    calendarElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-            }, 100); 
-        } else if (isSidebarOpen && targetSection === 'top') {
-             // Optional: Scroll to top if filter clicked
-             const sidebar = document.getElementById('sidebar-content');
-             if(sidebar) sidebar.scrollTo({ top: 0, behavior: 'smooth' });
+  // Effect to handle the scrolling when the sidebar opens
+  React.useEffect(() => {
+    if (isSidebarOpen && targetSection === "calendar") {
+      // Small timeout to ensure the sidebar has rendered/slid in
+      setTimeout(() => {
+        const calendarElement = document.getElementById("calendar-section");
+        if (calendarElement) {
+          calendarElement.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
         }
-    }, [isSidebarOpen, targetSection]);
+      }, 100);
+    } else if (isSidebarOpen && targetSection === "top") {
+      // Optional: Scroll to top if filter clicked
+      const sidebar = document.getElementById("sidebar-content");
+      if (sidebar) sidebar.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [isSidebarOpen, targetSection]);
 
   return (
     // Root Wrapper: Stops whole page from scrolling horizontally or vertically
@@ -116,12 +119,12 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <SponsorTopBar 
-            searchText={searchText}
-            setSearchText={setSearchText}
-            setIsRightPanelOpen={openCalendar} 
-            isSidebarOpen={isSidebarOpen}
-            onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+        <SponsorTopBar
+          searchText={searchText}
+          setSearchText={setSearchText}
+          setIsRightPanelOpen={openCalendar}
+          isSidebarOpen={isSidebarOpen}
+          onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}
         />
 
         {/* The Scrolling Container */}
@@ -188,7 +191,10 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
                 </div>
 
                 {/* Sidebar Content */}
-                <div id="sidebar-content" className="p-4 lg:p-0 flex flex-col gap-6 overflow-y-auto lg:overflow-visible">
+                <div
+                  id="sidebar-content"
+                  className="p-4 lg:p-0 flex flex-col gap-6 overflow-y-auto lg:overflow-visible"
+                >
                   {/* Filter: Visible everywhere */}
                   <div
                     className={`rounded-xl shadow-sm border ${isDarkMode ? "bg-slate-900 border-slate-800" : "bg-white border-gray-100"}`}
@@ -197,7 +203,8 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
                   </div>
 
                   {/* Calendar Wrapper */}
-                  <div id="calendar-section"
+                  <div
+                    id="calendar-section"
                     className={`lg:block rounded-xl shadow-sm border p-4 ${isDarkMode ? "bg-slate-900 border-slate-800" : "bg-white border-gray-100"}`}
                   >
                     <Calendar />

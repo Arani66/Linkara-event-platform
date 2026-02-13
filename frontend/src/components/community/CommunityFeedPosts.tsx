@@ -1,6 +1,6 @@
 // Middle section of the Communities tab
 import React from "react";
-import { useTheme } from "../App";
+import { useTheme } from "../../App";
 import { useNavigate } from "react-router-dom";
 
 export interface CommunityFeedProps {

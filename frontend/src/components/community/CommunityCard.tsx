@@ -1,6 +1,6 @@
 import { useState } from "react";
-import Button from "./Button";
-import { useTheme } from "../App";
+import Button from "../Button";
+import { useTheme } from "../../App";
 import { useNavigate } from "react-router-dom";
 
 export interface CommunityProps {

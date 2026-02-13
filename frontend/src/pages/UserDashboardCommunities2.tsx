@@ -3,11 +3,11 @@ import Sidebar from "../components/Sidebar";
 import TopBar from "../components/Topbar";
 import verteximg from "../assets/vertex for community2.jpg";
 import robotnexus from "../assets/robotnexusvolunteer.jpg";
-import CommunityCard from "../components/CommunityCard";
+import CommunityCard from "../components/community/CommunityCard";
 import { myCommunities } from "./UserDashboardCommunities1";
 import CommunityFeedPosts, {
   CommunityFeedProps,
-} from "../components/CommunityFeedPosts";
+} from "../components/community/CommunityFeedPosts";
 import { useTheme } from "../App";
 import Footer from "../components/Footer";
 import { useNavigate } from "react-router-dom";

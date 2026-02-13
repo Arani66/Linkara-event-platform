@@ -1,7 +1,7 @@
 import React from "react";
 import Sidebar from "../components/Sidebar";
 import TopBar from "../components/Topbar";
-import CommunityCard, { CommunityProps } from "../components/CommunityCard";
+import CommunityCard, { CommunityProps } from "../components/community/CommunityCard";
 import { useTheme } from "../App";
 import { useNavigate } from "react-router-dom";
 
