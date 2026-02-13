@@ -23,6 +23,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import type { JoinRequest } from "../../types/notification";
 import { joinRequestAPI } from "../../api/joinRequest.api"; 
 import { useNavigate, useLocation } from "react-router-dom"; // ✅ Added useLocation
+import CreatePost from "../../pages/CreatePost";
+import CreateEvent from "../../pages/CreateEvent";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -342,7 +344,7 @@ interface TopBarProps {
   onSidebarToggle?: () => void;
 }
 
-const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
+const CommunityTopBar = forwardRef(
   (
     {
       searchText = "",
@@ -355,8 +357,8 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
       setIsRightPanelOpen = () => {},
       isSidebarOpen = false,
       onSidebarToggle = () => {},
-    },
-    ref,
+    }: TopBarProps,
+    ref: React.ForwardedRef<HTMLDivElement>,
   ) => {
     const { isDarkMode, toggleTheme } = useTheme();
     const navigate = useNavigate();
@@ -563,44 +565,57 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
 
           {/* Desktop Create Button */}
           {showCreateButton && (
-            <button
-              onClick={() => {
-                // ✅ Routing logic: If on proposal page, clicking create should navigate
-                if (location.pathname.includes('proposal')) {
-                  navigate("/communityadmin/proposal/create-proposal");
-                } else {
-                  // Default behavior for home dropdown
-                  onCreateClick();
-                }
-              }}
-              className={`hidden md:flex items-center gap-2 px-4 py-2 rounded-full shadow-sm transition-all flex-shrink-0 ml-6 mr-3 ${
-                isDarkMode
-                  ? "bg-gray-700 hover:bg-gray-600 text-white"
-                  : "bg-[#04445F] hover:bg-[#03364D] text-white"
-              }`}
-            >
-              <Plus size={20} />
-              <span className="text-sm font-medium">Create</span>
-              
-            </button>
-            {showDropdown && (
-              <ul className="absolute top-full left-0 mt-1 bg-white border rounded shadow-md z-50" >
-                <li onClick={()=>{setActiveForm("Post"); setShowDropdown(false);}} className="px-4 py-2 hover:bg-gray-100 cursor-pointer">
-                  Post
-                </li>
-                <li onClick={()=>{setActiveForm("Event"); setShowDropdown(false);}} className="px-4 py-2 hover:bg-gray-100 cursor-pointer">
-                  Event
-                </li>
-
-              </ul>
-            )
-
-            }
-            {/* Conditional forms */}
-            {activeForm === "Post" && <CreatePost isOpen={true} onClose={() => setActiveForm(null)}/>}
-            {activeForm === "Event" && <CreateEvent isOpen={true} onClose={() => setActiveForm(null)}/>}
-            
+            <div className="relative">
+              <button
+                onClick={() => {
+                  // ✅ Routing logic: If on proposal page, clicking create should navigate
+                  if (location.pathname.includes('proposal')) {
+                    navigate("/communityadmin/proposal/create-proposal");
+                  } else {
+                    // Default behavior for home dropdown
+                    onCreateClick();
+                  }
+                }}
+                className={`hidden md:flex items-center gap-2 px-4 py-2 rounded-full shadow-sm transition-all flex-shrink-0 ml-6 mr-3 ${
+                  isDarkMode
+                    ? "bg-gray-700 hover:bg-gray-600 text-white"
+                    : "bg-[#04445F] hover:bg-[#03364D] text-white"
+                }`}
+              >
+                <Plus size={20} />
+                <span className="text-sm font-medium">Create</span>
+              </button>
+              {showDropdown && (
+                <ul className="absolute top-full left-0 mt-1 bg-white border rounded shadow-md z-50">
+                  <li
+                    onClick={() => {
+                      setActiveForm("Post");
+                      setShowDropdown(false);
+                    }}
+                    className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
+                  >
+                    Post
+                  </li>
+                  <li
+                    onClick={() => {
+                      setActiveForm("Event");
+                      setShowDropdown(false);
+                    }}
+                    className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
+                  >
+                    Event
+                  </li>
+                </ul>
+              )}
             </div>
+          )}
+          {/* Conditional forms */}
+          {activeForm === "Post" && (
+            <CreatePost isOpen={true} onClose={() => setActiveForm(null)} />
+          )}
+          {activeForm === "Event" && (
+            <CreateEvent isOpen={true} onClose={() => setActiveForm(null)} />
+          )}
           
 
           <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
