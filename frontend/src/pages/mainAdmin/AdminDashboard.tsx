@@ -11,7 +11,7 @@ const hideScrollbarStyle = `
 `;
 import logo from '../../assets/new_linkara_logo.png'
 import AdminSidebar, { AdminNavKey } from '../../components/mainAdmin/AdminSidebar'
-import Topbar from '../../components/Topbar'
+import AdminTopbar from '../../components/mainAdmin/AdminTopbar'
 import Calendar from '../../components/Calendar'
 import EventCard from '../../components/EventCard'
 import AdminSponsorsPage from './AdminSponsorsPage'
@@ -374,7 +374,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const approvalsContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -384,9 +384,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <div className="w-full space-y-4">
-          <div className="flex justify-between items-center mb-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
             <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pending Approvals</h2>
             {!loading && requests.length > 0 && (
               <button 
@@ -519,7 +519,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const eventsContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={eventsSearchQuery}
         setSearchText={setEventsSearchQuery}
         showCreateButton={true}
@@ -530,7 +530,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onCreate={handleCreateEvent}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : 'bg-[#F8F9FA]'}`}>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : 'bg-[#F8F9FA]'}`}>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           <div className="lg:col-span-3 space-y-8">
             <div>
@@ -593,7 +593,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const sponsorsContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -603,7 +603,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <AdminSponsorsPage />
       </div>
     </>
@@ -611,7 +611,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const communitiesContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -621,7 +621,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <h2 className={`text-2xl font-bold mb-6 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Communities</h2>
         <p className={isDarkMode ? 'text-slate-400' : 'text-gray-600'}>Communities are displayed in the sidebar. Click on any community to manage it.</p>
       </div>
@@ -635,8 +635,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       <AdminSidebar active={activeTab} onSelect={setActiveTab} onLogout={onLogout} />
 
       <div
-        className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden hide-vertical-scrollbar"
-        style={{ marginLeft: '16rem', marginRight: '-1rem' }}
+        className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden hide-vertical-scrollbar md:ml-64"
       >
         {activeTab === 'approvals' ? (
           <div className="w-full h-full">
