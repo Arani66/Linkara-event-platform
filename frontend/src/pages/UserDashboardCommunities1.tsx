@@ -1,12 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import Sidebar from "../components/Sidebar";
 import TopBar from "../components/Topbar";
 import CommunityCard, { CommunityProps } from "../components/CommunityCard";
 import { useTheme } from "../App";
+import { useNavigate } from "react-router-dom";
 
-interface UserDashboardProps {
-  setView: (view: any) => void;
-}
 
 {
   /*Mock Data */
@@ -47,18 +45,19 @@ const suggestedCommunities: CommunityProps[] = [
   },
 ];
 
-const UserDashboardCommunities1: React.FC<UserDashboardProps> = ({
-  setView,
+const UserDashboardCommunities1: React.FC = ({
 }) => {
   const { isDarkMode } = useTheme();
+  const navigate = useNavigate();
+
   return (
     <div
-      className={`flex flex-col md:flex-row h-screen ${isDarkMode ? "text-slate-100 bg-slate-950" : "bg-[#F8F9FA]"}`}
+      className={`flex h-screen w-full overflow-hidden ${isDarkMode ? "text-slate-100 bg-slate-950" : "bg-[#F8F9FA]"}`}
     >
       <Sidebar />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col min-w-0 h-screen">
         <TopBar />
-        <main className="flex-1 overflow-y-auto pt-6">
+        <main className="flex-1 overflow-y-auto pt-6 pb-20 px-4 md:px-10 scrollbar-hide">
           <div className="mb-8 px-10">
             <h2
               className={`text-base font-bold mb-6 ${isDarkMode ? "text-slate-100" : "text-[#04445F]"}`}
@@ -66,15 +65,11 @@ const UserDashboardCommunities1: React.FC<UserDashboardProps> = ({
         
               My Communities
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-8">
-              {myCommunities.map((card) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-8 mb-4">
+              {myCommunities.map((card, index) => (
                 <CommunityCard
-                  key={card.name}
-                  name={card.name}
-                  institution={card.institution}
-                  logo={card.logo}
-                  isMember={card.isMember}
-                  setView={setView}
+                  key={index} {...card}
+                  
                 />
               ))}
             </div>
@@ -87,14 +82,9 @@ const UserDashboardCommunities1: React.FC<UserDashboardProps> = ({
               Suggested for you
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-8 mb-4">
-              {suggestedCommunities.map((card) => (
+              {suggestedCommunities.map((card,index) => (
                 <CommunityCard
-                  key={card.name}
-                  name={card.name}
-                  institution={card.institution}
-                  logo={card.logo}
-                  isMember={card.isMember}
-                  setView={setView}
+                  key={index} {...card}
                 />
               ))}
             </div>

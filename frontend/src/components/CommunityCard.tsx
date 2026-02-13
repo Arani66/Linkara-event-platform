@@ -1,13 +1,13 @@
 import { useState } from "react";
 import Button from "./Button";
 import { useTheme } from "../App";
+import { useNavigate } from "react-router-dom";
 
 export interface CommunityProps {
   name: string;
   institution: string;
   logo: string;
   isMember: boolean;
-  setView?: (view: string) => void;
   compact?: boolean;
   isActive?: boolean;
 }
@@ -17,16 +17,23 @@ const CommunityCard: React.FC<CommunityProps> = ({
   institution,
   logo,
   isMember,
-  setView,
+  compact,
   isActive,
 }) => {
   const [showPopup, setshowPopup] = useState(false);
+  const navigate = useNavigate();
 
   const handleCardClick = () => {
-    if (isMember && setView) {
-      if (name === "IEEE") setView("usercommunities2");
-      else setView("home");
+    // 3. New Logic: Check member status first
+    if (isMember) {
+      // Direct navigation based on community name
+      if (name === "IEEE") {
+        navigate("/user/communities2");
+      } else {
+        navigate("/home");
+      }
     } else {
+      // If not a member, show the popup
       setshowPopup(true);
     }
   };
@@ -36,17 +43,25 @@ const CommunityCard: React.FC<CommunityProps> = ({
   };
   const handleRedirectToJoin = () => {};
   const { isDarkMode } = useTheme();
-  // if (compact) {
-  //     return (
-  //         <div
-  //             onClick={() => isMember && setView?.('usercommunities2')}
-  //             className={"flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors ${isActive ? 'border-[#4CAF50] bg-green-50' : 'border-transparent hover:bg-gray-50'}"}
-  //         >
-  //             <img src={logo} alt={name} className="h-8 w-8 object-contain rounded-full" />
-  //             <span className="font-semibold text-sm text-[#04445F]">{name}</span>
-  //         </div>
-  //     );
-  // }
+  // THE COMPACT VIEW (Mobile "Chip" Style)
+  if (compact) {
+    return (
+      <div
+        onClick={handleCardClick}
+        className={`flex items-center justify-center px-4 py-2 rounded-full cursor-pointer transition-all whitespace-nowrap border ${
+          isDarkMode
+            ? `bg-slate-800 border-slate-700 hover:bg-slate-700 ${isActive ? "ring-2 ring-blue-500" : ""}`
+            : `bg-white border-gray-200 shadow-sm hover:bg-gray-50 ${isActive ? "ring-2 ring-[#04445F]" : ""}`
+        }`}
+      >
+        <span
+          className={`font-semibold text-sm ${isDarkMode ? "text-slate-200" : "text-[#04445F]"}`}
+        >
+          {name}
+        </span>
+      </div>
+    );
+  }
   return (
     <>
       {" "}

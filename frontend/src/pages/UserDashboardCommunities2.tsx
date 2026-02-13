@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import Sidebar from "../components/Sidebar";
 import TopBar from "../components/Topbar";
 import verteximg from "../assets/vertex for community2.jpg";
@@ -10,10 +10,7 @@ import CommunityFeedPosts, {
 } from "../components/CommunityFeedPosts";
 import { useTheme } from "../App";
 import Footer from "../components/Footer";
-
-interface UserDashboardProps {
-  setView: (view: any) => void;
-}
+import { useNavigate } from "react-router-dom";
 
 {
   /*Mock Data */
@@ -55,24 +52,34 @@ const CommunityFeed: CommunityFeedProps[] = [
   },
 ];
 
-const UserDashboardCommunities2: React.FC<UserDashboardProps> = ({
-  setView,
+const UserDashboardCommunities2: React.FC= ({
 }) => {
   const { isDarkMode } = useTheme();
+
   return (
     <div className="flex flex-col md:flex-row h-screen w-full overflow-hidden bg-[#F8F9FA]">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 h-full">
         <TopBar />
-        <main className="flex-1 flex overflow-hidden">
+        <main className="flex-1 flex overflow-hidden relative">
           {/*Middle scroll section */}
           <div
             className={`flex-1 flex flex-col overflow-y-auto relative ${isDarkMode ? "bg-slate-900" : "bg-transparent"}`}
           >
-            <div className="flex-1">
+            <div className="flex-1 pb-20">
+              {/* Mobile Only Horizontal List */}
+              <div className="lg:hidden flex overflow-x-auto gap-3 p-4 mb-2 scrollbar-hide w-full flex-none">
+                {myCommunities.map((card) => (
+                    <CommunityCard 
+                      key={card.name} 
+                      {...card} 
+                      compact={true} 
+                      // isActive={card.name === "IEEE"} 
+                    />
+                ))}
+              </div>
               <CommunityFeedPosts
                 posts={CommunityFeed}
-                onBack={() => setView("usercommunities1")}
               />
             </div>
             <Footer />
@@ -80,7 +87,7 @@ const UserDashboardCommunities2: React.FC<UserDashboardProps> = ({
 
           {/*Right section - community cards */}
           <aside
-            className={`hidden lg:flex w-1/4 flex-col p-6 overflow-y-auto border-l ${
+            className={`hidden lg:flex w-1/4 flex-col p-6 overflow-y-auto border-l z-10 ${
               isDarkMode
                 ? "bg-slate-950 border-slate-800"
                 : "bg-white border-gray-200"
@@ -95,11 +102,10 @@ const UserDashboardCommunities2: React.FC<UserDashboardProps> = ({
               {myCommunities.map((card) => (
                 <div
                   key={card.name}
-                  className="transform scale-75 origin-top-left w-[133%] -mb-10 "
+                  className="transform scale-90 origin-top-left w-[111%]"
                 >
                   <CommunityCard
                     {...card}
-                    setView={setView}
                     //isActive={card.name === "IEEE"}
                   />
                 </div>

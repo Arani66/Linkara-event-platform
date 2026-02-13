@@ -1,6 +1,7 @@
 // Middle section of the Communities tab
 import React from "react";
 import { useTheme } from "../App";
+import { useNavigate } from "react-router-dom";
 
 export interface CommunityFeedProps {
     title: string;
@@ -16,10 +17,12 @@ export interface CommunityFeedProps {
 
 interface FeedListProps {
     posts: CommunityFeedProps[];
-    onBack: () => void;
 }
-const CommunityFeedPosts: React.FC <FeedListProps> = ({posts, onBack }) => {
+const CommunityFeedPosts: React.FC <FeedListProps> = ({posts}) => {
     const {isDarkMode} = useTheme();
+    const navigate = useNavigate();
+    const onBack = () => {navigate("/user/communities");
+    }
     return(
         <div className={`flex-1 flex flex-col overflow-y-auto p-6 transition-colors duration-100 ${isDarkMode 
                 ? 'bg-slate-950' : 'bg-[#F8F9FA]'
@@ -49,7 +52,7 @@ const CommunityFeedPosts: React.FC <FeedListProps> = ({posts, onBack }) => {
         ))}
         <button 
             onClick= {onBack}
-            className={`mb-6 font-bold flex items-center hover:underline ${isDarkMode? 'text-slate-300': 'text-[#04445F]'}`}>
+            className={`mt-4 mb-6 font-bold flex items-center hover:underline ${isDarkMode? 'text-slate-300': 'text-[#04445F]'}`}>
             ← Back to Communities
         </button>
     </div>
