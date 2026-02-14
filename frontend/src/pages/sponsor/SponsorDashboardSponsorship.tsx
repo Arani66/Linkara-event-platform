@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import Sidebar from "../../components/Sidebar";
+import SponsorSidebar from "../../components/sponsor/SponsorSidebar";
 import SponsorTopBar from "../../components/sponsor/SponsorTopbar";
 import SponOppCard, {
   SponsorshipProps,
@@ -115,7 +115,7 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
     <div
       className={`flex h-screen w-full overflow-hidden ${isDarkMode ? "bg-slate-950" : "bg-[#F4F4F4]"}`}
     >
-      <Sidebar />
+      <SponsorSidebar/>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
