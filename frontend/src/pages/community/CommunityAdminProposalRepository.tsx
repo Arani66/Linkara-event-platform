@@ -12,6 +12,7 @@ import {
   FileUp,
   SearchX,
   FileBarChart,
+  X,
 } from "lucide-react";
 import communityLogo from "../../assets/IEEE-Logo.png";
 import { motion, AnimatePresence } from "framer-motion";
@@ -72,7 +73,8 @@ const CommunityAdminProposalRepository: React.FC = () => {
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
   const [sponsorList, setSponsorList] = useState<Sponsor[]>([]);
-
+  const [sponsorSearchTerm, setSponsorSearchTerm] = useState("");
+  const [showSponsorDropdown, setShowSponsorDropdown] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -80,11 +82,23 @@ const CommunityAdminProposalRepository: React.FC = () => {
   const [newProposal, setNewProposal] = useState<Partial<Proposal>>({
     event: "",
     category: "",
-    budget: 0,
+    budget: undefined,
     sponsorDecision: "PENDING",
   });
 
   const createRef = useRef<HTMLDivElement>(null);
+  const sponsorDropdownRef = useRef<HTMLDivElement>(null);
+
+  /* ---------- Validation Logic ---------- */
+  const isFormValid = useMemo(() => {
+    return (
+      newProposal.event?.trim() !== "" &&
+      newProposal.category?.trim() !== "" &&
+      (newProposal.budget ?? 0) > 0 &&
+      newProposal.pdfFile !== undefined &&
+      (newProposal.sponsor?.trim() !== "" && newProposal.sponsor !== undefined)
+    );
+  }, [newProposal]);
 
   /* ---------- Routing Sync Logic ---------- */
   useEffect(() => {
@@ -177,12 +191,21 @@ const CommunityAdminProposalRepository: React.FC = () => {
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (createRef.current && !createRef.current.contains(e.target as Node)) {
-        closeForm();
+        if (!sponsorDropdownRef.current?.contains(e.target as Node)) {
+            closeForm();
+        }
       }
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
+
+  const filteredSponsors = useMemo(() => {
+    if (!sponsorSearchTerm) return [];
+    return sponsorList
+      .filter((s) => s.name.toLowerCase().includes(sponsorSearchTerm.toLowerCase()))
+      .slice(0, 5);
+  }, [sponsorSearchTerm, sponsorList]);
 
   const handleViewPDF = (p: Proposal) => {
     if (!p.pdfFile) return;
@@ -198,35 +221,39 @@ const CommunityAdminProposalRepository: React.FC = () => {
   });
 
   const saveProposal = async (status: "DRAFT" | "SENT") => {
-    if (!newProposal.event || !newProposal.category || !newProposal.budget) {
-      alert("Event name, category, and budget are required");
-      return;
-    }
-
     try {
       setSubmitting(true);
       const formData = new FormData();
-      formData.append('event_name', newProposal.event);
-      formData.append('category', newProposal.category || '');
-      formData.append('budget', String(newProposal.budget || 0));
+      formData.append('event_name', (newProposal.event || "").trim());
+      formData.append('category', (newProposal.category || "").trim());
+      formData.append('budget', String(newProposal.budget));
       formData.append('status', status.toLowerCase());
       
       if (newProposal.deadline) formData.append('deadline', newProposal.deadline);
+      
       if (newProposal.sponsor && status === 'SENT') {
         const selectedSponsor = sponsorList.find(s => s.name === newProposal.sponsor);
-        if (selectedSponsor) formData.append('sponsor_id', String(selectedSponsor.id));
+        if (selectedSponsor) {
+          formData.append('sponsor_id', String(selectedSponsor.id));
+        }
       }
-      if (newProposal.pdfFile instanceof File) formData.append('pdf', newProposal.pdfFile);
+      
+      if (newProposal.pdfFile instanceof File) {
+        formData.append('pdf', newProposal.pdfFile);
+      }
 
       if (editingProposalId) {
         const updated = await proposalAPI.update(editingProposalId, formData);
         setProposals(prev => prev.map(p => p.id === editingProposalId ? {
-          ...p,
+          id: updated.id,
           event: updated.event_name,
           category: updated.category,
           budget: updated.budget,
+          sponsor: updated.sponsor_name,
           status: updated.status.toUpperCase() as ProposalStatus,
           sponsorDecision: updated.sponsor_decision.toUpperCase() as SponsorDecision,
+          deadline: updated.deadline,
+          lastEdited: new Date(updated.last_edited || updated.created_at).toLocaleDateString(),
           pdfFile: updated.pdf_file_url
         } : p));
       } else {
@@ -239,12 +266,15 @@ const CommunityAdminProposalRepository: React.FC = () => {
           sponsor: created.sponsor_name,
           status: created.status.toUpperCase() as ProposalStatus,
           sponsorDecision: created.sponsor_decision.toUpperCase() as SponsorDecision,
-          lastEdited: new Date().toLocaleDateString(),
+          deadline: created.deadline,
+          lastEdited: new Date(created.created_at).toLocaleDateString(),
           pdfFile: created.pdf_file_url
         }, ...prev]);
       }
+      
       closeForm();
     } catch (err: any) {
+      console.error('Save proposal error:', err);
       alert(err.error || 'Failed to save proposal');
     } finally {
       setSubmitting(false);
@@ -285,7 +315,9 @@ const CommunityAdminProposalRepository: React.FC = () => {
     setEditingProposalId(null);
     setShowAISuggestions(false);
     setActiveEventMenu(null);
-    setNewProposal({ event: "", category: "", budget: 0, sponsorDecision: "PENDING", pdfFile: undefined });
+    setSponsorSearchTerm("");
+    setShowSponsorDropdown(false);
+    setNewProposal({ event: "", category: "", budget: undefined, sponsorDecision: "PENDING", pdfFile: undefined });
   };
 
   const renderDecisionLabel = (decision: SponsorDecision) => {
@@ -310,7 +342,7 @@ const CommunityAdminProposalRepository: React.FC = () => {
   return (
     <div className="flex h-screen overflow-hidden">
       <CommunitySidebar isMobileOpen={isSidebarOpen} onMobileClose={() => setIsSidebarOpen(false)} />
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 relative">
         <CommunityTopBar 
           searchText={searchText} 
           setSearchText={setSearchText} 
@@ -323,9 +355,185 @@ const CommunityAdminProposalRepository: React.FC = () => {
           isSidebarOpen={isSidebarOpen} 
           onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)} 
         />
+        
+        <AnimatePresence>
+          {showCreateProposalForm && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden">
+              <motion.div 
+                initial={{ opacity: 0 }} 
+                animate={{ opacity: 1 }} 
+                exit={{ opacity: 0 }} 
+                onClick={closeForm}
+                className="absolute inset-0 bg-black/40 backdrop-blur-md"
+              />
+              
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.9, y: 20 }} 
+                animate={{ opacity: 1, scale: 1, y: 0 }} 
+                exit={{ opacity: 0, scale: 0.9, y: 20 }} 
+                ref={createRef} 
+                className={`relative w-full max-w-3xl rounded-2xl shadow-2xl border overflow-hidden flex flex-col max-h-[90vh] ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
+              >
+                <div className={`px-6 py-4 border-b flex justify-between items-center ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-50 border-gray-200"}`}>
+                  <h2 className={`text-xl font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
+                    {editingProposalId ? "Edit Proposal Details" : "Create New Event Proposal"}
+                  </h2>
+                  <button onClick={closeForm} className={`p-2 rounded-full hover:bg-gray-200/20 transition-colors ${isDarkMode ? "text-white" : "text-gray-600"}`}>
+                    <X size={24} />
+                  </button>
+                </div>
+
+                <div className="p-6 overflow-y-auto space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 flex items-center gap-1">
+                          Event Name <span className="text-red-500 text-sm">*</span>
+                        </label>
+                        <input placeholder="Enter event name" value={newProposal.event || ""} onChange={(e) => setNewProposal(prev => ({ ...prev, event: e.target.value }))} className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white focus:bg-gray-800" : "bg-white border-gray-300 text-gray-800 focus:bg-white"}`} />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 flex items-center gap-1">
+                          Category <span className="text-red-500 text-sm">*</span>
+                        </label>
+                        <input placeholder="e.g. Workshop, Conference" value={newProposal.category || ""} onChange={(e) => setNewProposal(prev => ({ ...prev, category: e.target.value }))} className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white focus:bg-gray-800" : "bg-white border-gray-300 text-gray-800 focus:bg-white"}`} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 flex items-center gap-1">
+                            Budget (LKR) <span className="text-red-500 text-sm">*</span>
+                          </label>
+                          <input type="number" placeholder="0" value={newProposal.budget || ""} onChange={(e) => setNewProposal(prev => ({ ...prev, budget: Number(e.target.value) }))} className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white focus:bg-gray-800" : "bg-white border-gray-300 text-gray-800 focus:bg-white"}`} />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 block">Submission Deadline</label>
+                          <input type="date" value={newProposal.deadline || ""} onChange={(e) => setNewProposal(prev => ({ ...prev, deadline: e.target.value }))} className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white focus:bg-gray-800" : "bg-white border-gray-300 text-gray-800 focus:bg-white"}`} />
+                        </div>
+                      </div>
+                      <div className={`p-6 border-2 border-dashed rounded-xl text-center transition-all ${isDarkMode ? "border-gray-700 hover:border-blue-500 bg-gray-800/50" : "border-gray-300 hover:border-blue-500 bg-gray-50"}`}>
+                        <label className="cursor-pointer">
+                          <FileUp className="mx-auto mb-2 text-blue-500" size={32} />
+                          <span className="text-xs font-semibold block flex justify-center items-center gap-1">
+                            {newProposal.pdfFile ? (newProposal.pdfFile as File).name || 'PDF attached' : "Upload PDF Proposal"}
+                            {!newProposal.pdfFile && <span className="text-red-500 text-sm">*</span>}
+                          </span>
+                          <input type="file" accept="application/pdf" className="hidden" onChange={(e) => setNewProposal(prev => ({ ...prev, pdfFile: e.target.files?.[0] }))} />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <button onClick={handleAIMatch} disabled={submitting} className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white mt-6 py-3 rounded-xl font-bold text-sm shadow-lg hover:opacity-90 transition-opacity">
+                        ✨ Generate AI Sponsor Matches
+                      </button>
+                      
+                      {showAISuggestions && (
+                        <div className={`border rounded-xl p-3 max-h-48 overflow-y-auto space-y-2 ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}>
+                          {aiSuggestions.map((s) => (
+                            <div key={`sug-${s.id}`} className={`flex justify-between items-center p-3 rounded-lg border ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}>
+                              <div>
+                                <p className="text-xs font-bold">{s.name}</p>
+                                <p className="text-[10px] text-green-500 font-bold">{s.score}% Match Score</p>
+                              </div>
+                              <button onClick={() => {
+                                setNewProposal(prev => ({ ...prev, sponsor: s.name }));
+                                setSponsorSearchTerm(s.name);
+                              }} className="text-[10px] bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold">Select</button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="relative" ref={sponsorDropdownRef}>
+                        <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 flex items-center gap-1">
+                          Target Sponsor Agency <span className="text-red-500 text-sm">*</span>
+                        </label>
+                        <div className="relative">
+                          <input 
+                            type="text"
+                            placeholder="Type to search registered sponsors..."
+                            value={sponsorSearchTerm || newProposal.sponsor || ""}
+                            onFocus={() => setShowSponsorDropdown(true)}
+                            onChange={(e) => {
+                              setSponsorSearchTerm(e.target.value);
+                              setNewProposal(prev => ({ ...prev, sponsor: "" }));
+                              setShowSponsorDropdown(true);
+                            }}
+                            className={`w-full border rounded-xl pl-4 pr-10 py-2.5 text-sm outline-none transition-all ${
+                              isDarkMode ? "bg-gray-800 border-gray-700 text-white" : "bg-white border-gray-300 text-gray-800"
+                            }`}
+                          />
+                          
+                          {newProposal.sponsor && (
+                            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                              <CheckCircle size={16} className="text-green-500" />
+                            </div>
+                          )}
+                        </div>
+
+                        <AnimatePresence>
+                          {showSponsorDropdown && filteredSponsors.length > 0 && (
+                            <motion.div 
+                              initial={{ opacity: 0, y: -10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -10 }}
+                              className={`absolute z-[110] w-full mt-1 border rounded-xl shadow-xl overflow-hidden ${
+                                isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+                              }`}
+                            >
+                              {filteredSponsors.map((s) => (
+                                <button
+                                  key={`dropdown-sp-${s.id}`}
+                                  onClick={() => {
+                                    setNewProposal(prev => ({ ...prev, sponsor: s.name }));
+                                    setSponsorSearchTerm(s.name);
+                                    setShowSponsorDropdown(false);
+                                  }}
+                                  className={`w-full text-left px-4 py-3 text-sm transition-colors flex items-center gap-2 ${
+                                    isDarkMode ? "hover:bg-gray-700 text-gray-200" : "hover:bg-blue-50 text-gray-700"
+                                  }`}
+                                >
+                                  <div className={`w-2 h-2 rounded-full bg-blue-500`} />
+                                  {s.name}
+                                </button>
+                              ))}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                        
+                        {sponsorSearchTerm && filteredSponsors.length === 0 && !newProposal.sponsor && (
+                            <p className="text-[10px] text-amber-500 font-medium mt-1 ml-1 italic">
+                                No registered sponsor found with this name.
+                            </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`px-6 py-4 border-t flex justify-end gap-3 ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-50"}`}>
+                  <button onClick={() => saveProposal("DRAFT")} disabled={submitting} className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${isDarkMode ? "bg-gray-700 text-gray-300 hover:bg-gray-600" : "bg-gray-200 text-gray-700 hover:bg-gray-300"}`}>
+                    {submitting ? 'Saving...' : 'Keep as Draft'}
+                  </button>
+                  <button 
+                    onClick={() => saveProposal("SENT")} 
+                    disabled={!isFormValid || submitting} 
+                    className={`px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-all ${
+                      isFormValid && !submitting
+                        ? "bg-[#04445F] text-white hover:bg-[#065a7e] opacity-100" 
+                        : "bg-gray-400 text-gray-200 cursor-not-allowed opacity-50"
+                    }`}
+                  >
+                    {submitting ? 'Sending...' : 'Submit Proposal'}
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
         <div className="flex flex-1 overflow-hidden">
           <div className={`flex-1 p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 overflow-y-auto scrollbar-none ${middlePanelBg}`}>
-            {/* STATS SUMMARY SECTION - MEMBER COUNT REMOVED */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
               {[
                 { label: "Total Proposals", value: stats.total, icon: FileBarChart, color: "text-blue-600", bg: "bg-blue-50" },
@@ -343,7 +551,6 @@ const CommunityAdminProposalRepository: React.FC = () => {
               ))}
             </div>
 
-            {/* DUAL FILTERS */}
             <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-3 md:gap-4 overflow-x-auto">
               <div className={`flex items-center gap-2 p-1.5 rounded-xl shadow-sm border ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}>
                 {(["ALL", "DRAFT", "SENT"] as const).map((status) => (
@@ -357,56 +564,6 @@ const CommunityAdminProposalRepository: React.FC = () => {
               </div>
             </div>
 
-            {/* CREATE/EDIT FORM */}
-            <AnimatePresence>
-              {showCreateProposalForm && (
-                <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} ref={createRef} className={`rounded-xl shadow-lg border overflow-hidden ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}>
-                  <div className={`px-4 md:px-6 py-3 md:py-4 border-b flex justify-between items-center ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-50 border-gray-200"}`}>
-                    <h2 className={`text-lg md:text-xl font-semibold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>{editingProposalId ? "Edit Proposal" : "Create Proposal"}</h2>
-                    <button onClick={closeForm} className="text-xl font-bold">✕</button>
-                  </div>
-                  <div className="p-4 md:p-6 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                    <div className="space-y-3 md:space-y-4">
-                      {/* ✅ Corrected Input Handling with Functional Updates */}
-                      <input placeholder="Event name" value={newProposal.event || ""} onChange={(e) => { const val = e.target.value; setNewProposal(prev => ({ ...prev, event: val })); }} className={`w-full border rounded-lg px-3 py-2 text-sm ${isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800"}`} />
-                      <input placeholder="Category" value={newProposal.category || ""} onChange={(e) => { const val = e.target.value; setNewProposal(prev => ({ ...prev, category: val })); }} className={`w-full border rounded-lg px-3 py-2 text-sm ${isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800"}`} />
-                      <input type="number" placeholder="Budget" value={newProposal.budget || ""} onChange={(e) => { const val = Number(e.target.value); setNewProposal(prev => ({ ...prev, budget: val })); }} className={`w-full border rounded-lg px-3 py-2 text-sm ${isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800"}`} />
-                      <input type="date" value={newProposal.deadline || ""} onChange={(e) => { const val = e.target.value; setNewProposal(prev => ({ ...prev, deadline: val })); }} className={`w-full border rounded-lg px-3 py-2 text-sm ${isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800"}`} />
-                      <div className="p-4 border-2 border-dashed rounded-lg text-center">
-                        <label className="cursor-pointer">
-                          <FileUp className="mx-auto mb-1" size={20} />
-                          <span className="text-xs truncate block">{newProposal.pdfFile ? (newProposal.pdfFile as File).name || 'PDF attached' : "Upload Proposal PDF"}</span>
-                          <input type="file" accept="application/pdf" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; setNewProposal(prev => ({ ...prev, pdfFile: file })); }} />
-                        </label>
-                      </div>
-                    </div>
-                    <div className="space-y-3 md:space-y-4">
-                      <button onClick={handleAIMatch} disabled={submitting} className="w-full bg-green-600 text-white py-2 rounded-lg font-bold text-sm">AI Match Sponsors</button>
-                      {showAISuggestions && (
-                        <div className={`border rounded-lg p-2 max-h-40 overflow-y-auto ${isDarkMode ? "bg-gray-800" : "bg-gray-50"}`}>
-                          {aiSuggestions.map((s) => (
-                            <div key={`sug-${s.id}`} className="flex justify-between items-center p-2 rounded border mb-1">
-                              <span className="text-xs font-bold">{s.name} ({s.score}%)</span>
-                              <button onClick={() => setNewProposal(prev => ({ ...prev, sponsor: s.name }))} className="text-[10px] bg-blue-600 text-white px-2 py-1 rounded">Select</button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      <select value={newProposal.sponsor || ""} onChange={(e) => { const val = e.target.value; setNewProposal(prev => ({ ...prev, sponsor: val })); }} className={`w-full border rounded-lg px-3 py-2 text-sm ${isDarkMode ? "bg-gray-800" : "bg-white"}`}>
-                        <option value="">Select Sponsor</option>
-                        {sponsorList.map((s) => ( <option key={`sp-${s.id}`} value={s.name}>{s.name}</option> ))}
-                      </select>
-                    </div>
-                  </div>
-                  <div className={`px-4 md:px-6 py-3 md:py-4 border-t flex justify-end gap-3 ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-50"}`}>
-                    <button onClick={() => saveProposal("DRAFT")} disabled={submitting} className="px-4 py-2 bg-gray-300 rounded-lg text-sm">{submitting ? 'Saving...' : 'Save Draft'}</button>
-                    <button onClick={() => saveProposal("SENT")} disabled={submitting} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">{submitting ? 'Sending...' : 'Send Proposal'}</button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* PROPOSAL CARDS LIST */}
             <div className="space-y-3 md:space-y-4 pb-10">
               <AnimatePresence>
                 {filteredProposals.length > 0 ? (
@@ -414,18 +571,30 @@ const CommunityAdminProposalRepository: React.FC = () => {
                     <motion.div key={`prop-${p.id}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ delay: i * 0.05 }} layout className={`relative rounded-xl border p-4 md:p-5 shadow-sm ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}>
                       <div className="flex items-start justify-between">
                         <div className="flex gap-3 md:gap-4">
-                          <div className={`p-2 md:p-3 rounded-lg ${isDarkMode ? "bg-blue-900/30" : "bg-blue-50"}`}><FileText className="w-6 h-6" /></div>
+                          <div className={`p-2 md:p-3 rounded-lg ${isDarkMode ? "bg-blue-900/30 text-white" : "bg-blue-50 text-[#04445F]"}`}><FileText className="w-6 h-6" /></div>
                           <div>
-                            <h3 className="font-bold text-sm md:text-base">{p.event}</h3>
-                            <p className="text-[10px] md:text-xs mt-1 uppercase font-bold">{p.category} • LKR {p.budget.toLocaleString()}</p>
+                            <h3 className={`font-bold text-sm md:text-base ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>{p.event}</h3>
+                            <p className={`text-[10px] md:text-xs mt-1 uppercase font-bold ${isDarkMode ? "text-gray-400" : "text-[#04445F]"}`}>
+                                {p.category} • LKR {p.budget.toLocaleString()}
+                            </p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 md:gap-3">
                           <span className={`px-2 md:px-3 py-1 rounded-full text-[9px] font-black uppercase ${p.status === "DRAFT" ? "bg-gray-100 text-gray-500" : "bg-blue-100 text-blue-700"}`}>{p.status === "SENT" ? "SUBMITTED" : "DRAFT"}</span>
-                          <button onClick={() => setActiveEventMenu(activeEventMenu === p.id ? null : p.id)} className="p-1"><MoreVertical size={16} /></button>
+                          <button 
+                            onClick={() => setActiveEventMenu(activeEventMenu === p.id ? null : p.id)} 
+                            className={`p-1 ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
+                          >
+                            <MoreVertical size={16} />
+                          </button>
                           {activeEventMenu === p.id && (
                             <div className={`absolute right-5 mt-24 w-36 rounded-lg shadow-xl z-50 py-1 ${isDarkMode ? "bg-gray-800 border border-gray-700" : "bg-white border border-gray-200"}`}>
-                              <button onClick={() => { setNewProposal({ event: p.event, category: p.category, budget: p.budget, sponsor: p.sponsor, deadline: p.deadline, pdfFile: p.pdfFile }); setEditingProposalId(p.id); handleSetShowForm(true); setActiveEventMenu(null); }} className="w-full px-4 py-2 text-left text-xs">Edit</button>
+                              <button 
+                                onClick={() => { setNewProposal({ event: p.event, category: p.category, budget: p.budget, sponsor: p.sponsor, deadline: p.deadline, pdfFile: p.pdfFile }); setSponsorSearchTerm(p.sponsor || ""); setEditingProposalId(p.id); handleSetShowForm(true); setActiveEventMenu(null); }} 
+                                className={`w-full px-4 py-2 text-left text-xs font-bold ${isDarkMode ? "text-white" : "text-[#04445F] hover:bg-gray-100"}`}
+                              >
+                                Edit
+                              </button>
                               <button onClick={() => handleDelete(p.id)} className="w-full px-4 py-2 text-left text-xs text-red-600">Delete</button>
                             </div>
                           )}
@@ -436,7 +605,13 @@ const CommunityAdminProposalRepository: React.FC = () => {
                         <div className="text-right uppercase">{p.status === "DRAFT" ? "Last Edited:" : "Deadline:"} {p.status === "DRAFT" ? p.lastEdited : p.deadline || "N/A"}</div>
                       </div>
                       <div className="mt-3 md:mt-4 pt-3 border-t flex items-center justify-between">
-                        <button onClick={() => handleViewPDF(p)} disabled={!p.pdfFile} className="flex items-center gap-1 text-[10px] font-bold"><Eye size={14} /> {p.pdfFile ? "VIEW PDF" : "NO PDF"}</button>
+                        <button 
+                          onClick={() => handleViewPDF(p)} 
+                          disabled={!p.pdfFile} 
+                          className={`flex items-center gap-1 text-[10px] font-bold ${p.pdfFile ? (isDarkMode ? "text-white" : "text-[#04445F] hover:opacity-80") : "text-gray-400"}`}
+                        >
+                          <Eye size={14} /> {p.pdfFile ? "VIEW PDF" : "NO PDF"}
+                        </button>
                         <div className="text-right uppercase">{renderDecisionLabel(p.sponsorDecision)}</div>
                       </div>
                     </motion.div>

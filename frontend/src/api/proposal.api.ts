@@ -18,16 +18,6 @@ export interface Proposal {
   created_at: string;
 }
 
-export interface CreateProposalData {
-  event_name: string;
-  category: string;
-  budget: number;
-  deadline?: string;
-  sponsor_id?: number;
-  sponsor_name?: string;
-  status?: 'draft' | 'sent';
-}
-
 export interface AIMatchResult {
   id: number;
   name: string;
@@ -38,25 +28,12 @@ export interface AIMatchResult {
 export const proposalAPI = {
   // ===== COMMUNITY ADMIN APIs =====
 
-  // Create proposal
-  create: async (data: CreateProposalData, pdfFile?: File): Promise<Proposal> => {
-    const formData = new FormData();
-    
-    Object.entries(data).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        formData.append(key, value.toString());
-      }
-    });
-    
-    if (pdfFile) {
-      formData.append('pdf', pdfFile);
-    }
-    
+  // ✅ FIXED - Create proposal accepts FormData directly
+  create: async (formData: FormData): Promise<Proposal> => {
     const response: any = await apiClient.post('/proposals', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
-    // ✅ Extracting .data because the component expects the Proposal object directly
-    return response.data; 
+    return response.data;
   },
 
   // Get all proposals (community admin)
@@ -75,24 +52,11 @@ export const proposalAPI = {
     return response.data;
   },
 
-  // Update proposal
-  update: async (id: number, data: Partial<CreateProposalData>, pdfFile?: File): Promise<Proposal> => {
-    const formData = new FormData();
-    
-    Object.entries(data).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        formData.append(key, value.toString());
-      }
-    });
-    
-    if (pdfFile) {
-      formData.append('pdf', pdfFile);
-    }
-    
+  // ✅ FIXED - Update proposal accepts FormData directly
+  update: async (id: number, formData: FormData): Promise<Proposal> => {
     const response: any = await apiClient.put(`/proposals/${id}`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
-    // ✅ Extracting .data to match component usage
     return response.data;
   },
 
@@ -108,12 +72,6 @@ export const proposalAPI = {
     budget: number;
   }): Promise<AIMatchResult[]> => {
     const response: any = await apiClient.post('/proposals/ai-match', data);
-    return response.data;
-  },
-
-  // Send proposal (change status from draft to sent)
-  send: async (id: number, sponsor_id: number): Promise<Proposal> => {
-    const response: any = await apiClient.put(`/proposals/${id}/send`, { sponsor_id });
     return response.data;
   },
 
@@ -141,15 +99,15 @@ export const proposalAPI = {
   },
 
   // Bulk accept proposals (sponsor)
-  // ✅ Matches Backend key 'ids' and method 'PUT'
   bulkAccept: async (ids: number[]): Promise<{ success: boolean; count: number }> => {
-    return await apiClient.put('/proposals/bulk-accept', { ids });
+    const response: any = await apiClient.put('/proposals/bulk-accept', { ids });
+    return response;
   },
 
   // Bulk reject proposals (sponsor)
-  // ✅ Matches Backend key 'ids' and method 'PUT'
   bulkReject: async (ids: number[]): Promise<{ success: boolean; count: number }> => {
-    return await apiClient.put('/proposals/bulk-reject', { ids });
+    const response: any = await apiClient.put('/proposals/bulk-reject', { ids });
+    return response;
   },
 
   // ===== SHARED APIs =====
