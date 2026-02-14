@@ -407,8 +407,6 @@ input[type="email"], input[type="password"], input[type="text"] {
   width: 100%;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1.5px solid #e2e8f0;
-  background: #ffffff;
   font-size: 0.95rem;
   outline: none;
   transition: all 0.2s;
@@ -416,8 +414,17 @@ input[type="email"], input[type="password"], input[type="text"] {
 }
 input:focus { 
   box-shadow: 0 0 0 3px rgba(16,185,129,0.1); 
-  border-color: var(--green-primary); 
-  background: #fff;
+  border-color: blue; 
+}
+input[type="email"]:focus, 
+input[type="text"]:focus {
+  box-shadow: 0 0 0 3px rgba(16,185,129,0.1); 
+  border-color: blue; 
+}
+input[type="number"]:focus, 
+input[type="date"]:focus {
+  box-shadow: 0 0 0 3px rgba(16,185,129,0.1); 
+  border-color: blue; 
 }
 input::placeholder {
   color: #cbd5e1;
