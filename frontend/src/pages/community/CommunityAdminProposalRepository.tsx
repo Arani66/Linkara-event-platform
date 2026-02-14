@@ -145,7 +145,7 @@ const CommunityAdminProposalRepository: React.FC = () => {
 
         const sponsors = await sponsorAPI.getAll();
         const transformedSponsors = sponsors.map((s: any) => ({
-          id: s.id,
+          id: s.user_id,
           name: s.company_name || s.name,
         }));
         setSponsorList(transformedSponsors);
@@ -209,7 +209,7 @@ const CommunityAdminProposalRepository: React.FC = () => {
 
   const handleViewPDF = (p: Proposal) => {
     if (!p.pdfFile) return;
-    const fileURL = p.pdfFile instanceof File ? URL.createObjectURL(p.pdfFile) : p.pdfFile;
+    const fileURL = p.pdfFile instanceof File ? URL.createObjectURL(p.pdfFile) : `http://localhost:5001${p.pdfFile}`;
     window.open(fileURL, "_blank");
   };
 
@@ -235,6 +235,7 @@ const CommunityAdminProposalRepository: React.FC = () => {
         const selectedSponsor = sponsorList.find(s => s.name === newProposal.sponsor);
         if (selectedSponsor) {
           formData.append('sponsor_id', String(selectedSponsor.id));
+          formData.append('sponsor_name', selectedSponsor.name); 
         }
       }
       

@@ -154,6 +154,43 @@ FROM users u
 WHERE u.email = 'sponsor2@example.com'
 ON CONFLICT DO NOTHING;
 
+
+-- ========================================================
+-- newly added
+-- ============================================================
+-- APPROVED SPONSOR 3 (for testing multiple sponsors)
+-- Email: sponsor3@example.com
+-- Password: 123
+-- ============================================================
+INSERT INTO users (email, password_hash, full_name, first_name, role, company_name, is_approved)
+VALUES (
+  'sponsor3@example.com',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  'Tech Innovators Sponsor',
+  'Tech',
+  'sponsor',
+  'Tech Innovators Ltd.',
+  true
+)
+ON CONFLICT (email) DO UPDATE
+SET 
+  password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  role = 'sponsor',
+  is_approved = true;
+
+-- Create sponsor profile
+INSERT INTO sponsors (user_id, company_name, preferred_categories, min_budget, max_budget, tier)
+SELECT 
+  u.id,
+  'Tech Innovators Ltd.',
+  '["Education", "Workshop", "Conference"]'::jsonb,
+  30000,
+  150000,
+  'enterprise'
+FROM users u
+WHERE u.email = 'sponsor3@example.com'
+ON CONFLICT DO NOTHING;
+
 -- ============================================================
 -- 6. VOLUNTEERS (for join requests)
 -- Email: volunteer1@example.com, volunteer2@example.com
