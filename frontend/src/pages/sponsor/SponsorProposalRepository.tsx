@@ -219,7 +219,9 @@ const SponsorProposalRepository: React.FC = () => {
   };
 
   const handleViewPDF = (pdfUrl: string) => {
-    window.open(pdfUrl, "_blank");
+    const fullUrl = `http://localhost:5001${pdfUrl}`;
+    console.log('🔍 Opening PDF:', fullUrl);
+    window.open(fullUrl, "_blank");
   };
 
   const stats = useMemo(

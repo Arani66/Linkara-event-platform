@@ -10,7 +10,7 @@ const router = Router();
 router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const result = await db.query(`
-      SELECT s.id, s.company_name, s.tier, s.preferred_categories, s.min_budget, s.max_budget,
+      SELECT s.id, s.user_id, s.company_name, s.tier, s.preferred_categories, s.min_budget, s.max_budget,
              u.email, u.full_name
       FROM sponsors s
       JOIN users u ON s.user_id = u.id

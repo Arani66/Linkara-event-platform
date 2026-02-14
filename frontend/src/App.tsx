@@ -110,7 +110,7 @@ export default function App() {
     }
 
     if (u.role === "sponsor" && u.is_approved) {
-      window.location.href = "/sponsor/home";
+      window.location.href = "/sponsor/proposals";
       return;
     }
 
@@ -157,7 +157,7 @@ export default function App() {
         {/* SPONSOR PROTECTED ROUTES */}
         <Route path="/sponsor/home" element={<SponsorDashboard />} />
         <Route path="/sponsor/proposals" element={<SponsorProposalRepository />} />
-        <Route path="/sponsor/sponsorship" element={<SponsorshipDashboardSponsorship />} />
+        <Route path="/sponsor/sponsorships" element={<SponsorshipDashboardSponsorship />} />
 
         {/*USER ROUTES */}
         <Route path="/user/communities" element={<UserDashboardCommunities1 />} />  
