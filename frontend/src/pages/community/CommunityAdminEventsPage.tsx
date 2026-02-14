@@ -1,10 +1,10 @@
 import React from "react";
-import Sidebar from "../components/Sidebar";
-import TopBar from "../components/Topbar";
-import Calendar from "../components/Calendar";
-import EventCard from "../components/EventCard";
-import Footer from "../components/Footer";
-import { useTheme } from "../App";
+import Sidebar from "../../components/Sidebar";
+import TopBar from "../../components/Topbar";
+import Calendar from "../../components/Calendar";
+import EventCard from "../../components/EventCard";
+import Footer from "../../components/Footer";
+import { useTheme } from "../../App";
 
 const OngoingEvents = [
   {
@@ -81,9 +81,20 @@ const CommunityAdminEventsPage: React.FC = () => {
   return (
     <div className={`flex flex-col md:flex-row h-screen ${isDarkMode? 'bg-slate-950': 'bg-[#F8F9FA]'}` }>
       <Sidebar />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col min-w-0 h-full">
         <TopBar />
-        <main className="flex-1 overflow-y-auto h-full">
+        <main className="flex-1 overflow-y-auto">
+          {/* MOBILE ONLY: Community Identity Banner */}
+          {/* Shows at the top on phones, disappears on desktops */}
+          <div className={`lg:hidden w-full p-4 flex justify-center items-center border-b ${
+             isDarkMode ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"
+          }`}>
+            <img
+              src="https://ieee.iit.ac.lk/wp-content/uploads/2022/08/iit-ieee-blue.png"
+              alt="IIT IEEE logo"
+              className="h-12 w-12 object-contain"
+            />
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 p-8">
             <div className="lg:col-span-3 space-y-8">
               {/*Ongoing Events*/}
@@ -91,18 +102,9 @@ const CommunityAdminEventsPage: React.FC = () => {
                 Ongoing Events
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {OngoingEvents.map((event) => (
+                {OngoingEvents.map((event, index) => (
                   <EventCard
-                    key={event.id}
-                    id={event.id}
-                    title={event.title}
-                    category={event.category}
-                    eventDate={event.eventDate}
-                    eventTime={event.eventTime}
-                    location={event.location}
-                    imageUrl={event.imageUrl}
-                    clubName={event.clubName}
-                    description={event.description}
+                      key={index} {...event}
                   />
                 ))}
               </div>

@@ -342,7 +342,7 @@ interface TopBarProps {
   onSidebarToggle?: () => void;
 }
 
-const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
+const CommunityTopBar = forwardRef(
   (
     {
       searchText = "",
@@ -355,8 +355,8 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
       setIsRightPanelOpen = () => {},
       isSidebarOpen = false,
       onSidebarToggle = () => {},
-    },
-    ref,
+    }: TopBarProps,
+    ref: React.ForwardedRef<HTMLDivElement>,
   ) => {
     const { isDarkMode, toggleTheme } = useTheme();
     const navigate = useNavigate();
@@ -365,6 +365,8 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
     const [profileOpen, setProfileOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [showDropdown, setShowDropdown] = useState(false);
+    const [activeForm, setActiveForm] = useState<"Post" | "Event" | null>(null);
 
     const [joinRequests, setJoinRequests] = useState<JoinRequest[]>(notifications);
 
@@ -557,6 +559,14 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
               <span className="text-sm font-bold">Create</span>
             </button>
           )}
+          {/* Conditional forms */}
+          {activeForm === "Post" && (
+            <CreatePost isOpen={true} onClose={() => setActiveForm(null)} />
+          )}
+          {activeForm === "Event" && (
+            <CreateEvent isOpen={true} onClose={() => setActiveForm(null)} />
+          )}
+          
 
           <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
 
