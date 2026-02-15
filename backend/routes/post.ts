@@ -2,26 +2,18 @@
 import { Router, Response } from 'express';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { upload } from '../middleware/upload';
 
 const router = Router();
-
-// NOTE: Create, Update, Delete are handled by your teammate
-// These routes are for DISPLAY only
 
 // Get all posts (filtered)
 router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { community_id, event_id, search } = req.query;
+    const { community_id, search } = req.query;
 
     let query = `
-      SELECT p.*, 
-             e.id as event_id, 
-             e.title as event_name, 
-             e.event_date, 
-             e.is_public as is_event_public,
-             c.name as community_name
+      SELECT p.*, c.name as community_name
       FROM posts p
-      LEFT JOIN events e ON p.event_id = e.id
       LEFT JOIN communities c ON p.community_id = c.id
       WHERE 1=1
     `;
@@ -40,16 +32,9 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
       paramIndex++;
     }
 
-    // Filter by event
-    if (event_id) {
-      query += ` AND p.event_id = $${paramIndex}`;
-      params.push(event_id);
-      paramIndex++;
-    }
-
     // Search filter
     if (search) {
-      query += ` AND p.caption ILIKE $${paramIndex}`;
+      query += ` AND (p.caption ILIKE $${paramIndex} OR p.description ILIKE $${paramIndex})`;
       params.push(`%${search}%`);
       paramIndex++;
     }
@@ -74,14 +59,8 @@ router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
 
     const result = await db.query(`
-      SELECT p.*,
-             e.id as event_id,
-             e.title as event_name,
-             e.event_date,
-             e.is_public as is_event_public,
-             c.name as community_name
+      SELECT p.*, c.name as community_name
       FROM posts p
-      LEFT JOIN events e ON p.event_id = e.id
       LEFT JOIN communities c ON p.community_id = c.id
       WHERE p.id = $1
     `, [id]);
@@ -110,6 +89,150 @@ router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   }
 });
 
-// Additional routes (Create, Update, Delete) will be handled by your teammate
+// CREATE POST (Community Admin only)
+router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, res: Response) => {
+  try {
+    const { caption, description } = req.body;
+    const community_id = req.user?.community_id;
+
+    console.log('Create post request:', { caption, description, community_id });
+
+    if (!community_id) {
+      return res.status(400).json({ error: 'Community ID required' });
+    }
+
+    if (!caption) {
+      return res.status(400).json({ error: 'Caption is required' });
+    }
+
+    const image_url = req.file ? `/uploads/posts/${req.file.filename}` : null;
+
+    const result = await db.query(`
+      INSERT INTO posts (community_id, caption, description, image_url)
+      VALUES ($1, $2, $3, $4)
+      RETURNING *
+    `, [
+      community_id,
+      caption,
+      description || null,
+      image_url,
+    ]);
+
+    console.log('Post created successfully:', result.rows[0]);
+
+    return res.status(201).json({
+      success: true,
+      data: result.rows[0],
+      message: 'Post created successfully',
+    });
+  } catch (error) {
+    console.error('Create post error:', error);
+    return res.status(500).json({ error: 'Failed to create post' });
+  }
+});
+
+// UPDATE POST (Community Admin only)
+router.put('/:id', authenticate, upload.single('image'), async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { caption, description } = req.body;
+    const user_community_id = req.user?.community_id;
+
+    console.log('Update post request:', { id, caption, description });
+
+    // Check ownership
+    const checkResult = await db.query(
+      'SELECT community_id FROM posts WHERE id = $1',
+      [id]
+    );
+
+    if (checkResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+
+    if (checkResult.rows[0].community_id !== user_community_id && !req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const image_url = req.file ? `/uploads/posts/${req.file.filename}` : undefined;
+
+    const updates: string[] = [];
+    const params: any[] = [];
+    let paramIndex = 1;
+
+    if (caption) {
+      updates.push(`caption = $${paramIndex}`);
+      params.push(caption);
+      paramIndex++;
+    }
+
+    if (description !== undefined) {
+      updates.push(`description = $${paramIndex}`);
+      params.push(description || null);
+      paramIndex++;
+    }
+
+    if (image_url) {
+      updates.push(`image_url = $${paramIndex}`);
+      params.push(image_url);
+      paramIndex++;
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    updates.push(`updated_at = CURRENT_TIMESTAMP`);
+    params.push(id);
+
+    const result = await db.query(
+      `UPDATE posts SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`,
+      params
+    );
+
+    console.log('Post updated successfully:', result.rows[0]);
+
+    return res.json({
+      success: true,
+      data: result.rows[0],
+      message: 'Post updated successfully',
+    });
+  } catch (error) {
+    console.error('Update post error:', error);
+    return res.status(500).json({ error: 'Failed to update post' });
+  }
+});
+
+// DELETE POST (Community Admin only)
+router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const user_community_id = req.user?.community_id;
+
+    // Check ownership
+    const checkResult = await db.query(
+      'SELECT community_id FROM posts WHERE id = $1',
+      [id]
+    );
+
+    if (checkResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+
+    if (checkResult.rows[0].community_id !== user_community_id && !req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    await db.query('DELETE FROM posts WHERE id = $1', [id]);
+
+    return res.json({
+      success: true,
+      message: 'Post deleted successfully',
+    });
+  } catch (error) {
+    console.error('Delete post error:', error);
+    return res.status(500).json({ error: 'Failed to delete post' });
+  }
+});
 
 export default router;
