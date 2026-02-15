@@ -2,7 +2,7 @@ import { useState } from "react";
 import SponsorProfileLayout from "../../components/sponsor/SponsorProfileLayout";
 import { CompanyProfileData } from "../../types/companyProfile";
 
-export default function CompanyProfilePage() {
+export default function SponsorProfilePage() {
   // ✅ Full option lists (includes “More” options)
   const preferredCategoryOptions = [
     "Web design",
