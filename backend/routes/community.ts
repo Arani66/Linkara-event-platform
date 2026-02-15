@@ -26,7 +26,7 @@ router.get('/', async (req, res: Response) => {
   }
 });
 
-// ✅ CORRECTED: Wrapped in 'data' for frontend consistency
+// Get current user's community stats
 router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const community_id = req.user?.community_id;
@@ -79,7 +79,7 @@ router.get('/members', authenticate, async (req: AuthRequest, res: Response) => 
   }
 });
 
-// ✅ CORRECTED: Wrapped in 'data' for frontend consistency
+// ✅ FIXED: Get current user's community feed (CLEANED - removed old columns)
 router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const community_id = req.user?.community_id;
@@ -99,8 +99,9 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ error: 'You must be a member to view this community feed' });
     }
 
-    let eventsQuery = `SELECT id, title, description, event_date, event_time, registration_deadline, sponsor_name, image_url, is_public, pinned, status, created_at FROM events WHERE community_id = $1`;
-    let postsQuery = `SELECT p.id, p.caption, p.link, p.hashtags, p.image_url, p.created_at, e.id as event_id, e.title as event_name, e.event_date, e.is_public as is_event_public FROM posts p LEFT JOIN events e ON p.event_id = e.id WHERE p.community_id = $1`;
+    // ✅ FIXED: Only select columns that exist in new schema
+    let eventsQuery = `SELECT id, title, description, image_url, is_public, created_at FROM events WHERE community_id = $1`;
+    let postsQuery = `SELECT id, caption, description, image_url, created_at FROM posts WHERE community_id = $1`;
 
     const params: any[] = [community_id];
     if (searchString) {
@@ -110,7 +111,7 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
     }
 
     const eventsResult = await db.query(eventsQuery + ' ORDER BY created_at DESC', params);
-    const postsResult = await db.query(postsQuery + ' ORDER BY p.created_at DESC', params);
+    const postsResult = await db.query(postsQuery + ' ORDER BY created_at DESC', params);
 
     return res.json({
       success: true,
@@ -125,7 +126,7 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
   }
 });
 
-// ✅ CORRECTED: Wrapped in 'data' for frontend consistency
+// Get specific community stats
 router.get('/:id/stats', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const community_id = parseInt(req.params.id);
@@ -147,18 +148,28 @@ router.get('/:id/stats', authenticate, async (req: AuthRequest, res: Response) =
   }
 });
 
+// Get specific community members
 router.get('/:id/members', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const community_id = parseInt(req.params.id);
-    const result = await db.query(`SELECT id, full_name, email, created_at as joined_at FROM users WHERE community_id = $1 AND role != 'community_admin' ORDER BY created_at DESC`, [community_id]);
-    return res.json({ success: true, data: result.rows });
+    const result = await db.query(`
+      SELECT id, full_name, email, created_at as joined_at 
+      FROM users 
+      WHERE community_id = $1 AND role != 'community_admin' 
+      ORDER BY created_at DESC
+    `, [community_id]);
+    
+    return res.json({ 
+      success: true, 
+      data: result.rows 
+    });
   } catch (error) {
     console.error('Get members error:', error);
     return res.status(500).json({ error: 'Failed to fetch members' });
   }
 });
 
-// ✅ CORRECTED: Wrapped in 'data' for frontend consistency
+// ✅ FIXED: Get specific community feed (CLEANED - removed old columns)
 router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const community_id = parseInt(req.params.id);
@@ -168,10 +179,15 @@ router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) =>
 
     const isMember = req.user?.community_id === community_id;
     const isAdmin = req.user?.isAdmin;
-    if (!isMember && !isAdmin) return res.status(403).json({ error: 'Access denied' });
+    
+    if (!isMember && !isAdmin) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
 
-    let eventsQuery = `SELECT * FROM events WHERE community_id = $1`;
-    let postsQuery = `SELECT * FROM posts WHERE community_id = $1`;
+    // ✅ FIXED: Only select columns that exist in new schema
+    let eventsQuery = `SELECT id, title, description, image_url, is_public, created_at FROM events WHERE community_id = $1`;
+    let postsQuery = `SELECT id, caption, description, image_url, created_at FROM posts WHERE community_id = $1`;
+    
     const params: any[] = [community_id];
 
     if (searchString) {
@@ -185,7 +201,10 @@ router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) =>
 
     return res.json({
       success: true,
-      data: { events: eventsResult.rows, posts: postsResult.rows }
+      data: { 
+        events: eventsResult.rows, 
+        posts: postsResult.rows 
+      }
     });
   } catch (error) {
     console.error('Get feed error:', error);
@@ -193,65 +212,138 @@ router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) =>
   }
 });
 
+// Get single community
 router.get('/:id', async (req, res: Response) => {
   try {
     const { id } = req.params;
-    const result = await db.query(`SELECT c.*, u.full_name as admin_name, u.email as admin_email FROM communities c LEFT JOIN users u ON c.admin_id = u.id WHERE c.id = $1`, [id]);
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Community not found' });
-    return res.json({ success: true, data: result.rows[0] });
+    const result = await db.query(`
+      SELECT c.*, u.full_name as admin_name, u.email as admin_email 
+      FROM communities c 
+      LEFT JOIN users u ON c.admin_id = u.id 
+      WHERE c.id = $1
+    `, [id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Community not found' });
+    }
+    
+    return res.json({ 
+      success: true, 
+      data: result.rows[0] 
+    });
   } catch (error) {
     console.error('Get community error:', error);
     return res.status(500).json({ error: 'Failed to fetch community' });
   }
 });
 
+// Create community (admin only)
 router.post('/', authenticate, requireAdmin, upload.single('logo'), async (req: AuthRequest, res: Response) => {
   try {
     const { name, description, admin_id } = req.body;
-    if (!name || !admin_id) return res.status(400).json({ error: 'Name and admin_id are required' });
+    
+    if (!name || !admin_id) {
+      return res.status(400).json({ error: 'Name and admin_id are required' });
+    }
+    
     const logo_url = req.file ? `/uploads/logos/${req.file.filename}` : null;
-    const result = await db.query(`INSERT INTO communities (name, description, logo_url, admin_id, member_count) VALUES ($1, $2, $3, $4, 0) RETURNING *`, [name, description || null, logo_url, admin_id]);
+    
+    const result = await db.query(`
+      INSERT INTO communities (name, description, logo_url, admin_id, member_count) 
+      VALUES ($1, $2, $3, $4, 0) 
+      RETURNING *
+    `, [name, description || null, logo_url, admin_id]);
+    
     await db.query('UPDATE users SET community_id = $1 WHERE id = $2', [result.rows[0].id, admin_id]);
-    return res.status(201).json({ success: true, data: result.rows[0], message: 'Community created successfully' });
+    
+    return res.status(201).json({ 
+      success: true, 
+      data: result.rows[0], 
+      message: 'Community created successfully' 
+    });
   } catch (error: any) {
-    if (error.code === '23505') return res.status(409).json({ error: 'Community name already exists' });
+    if (error.code === '23505') {
+      return res.status(409).json({ error: 'Community name already exists' });
+    }
     console.error('Create community error:', error);
     return res.status(500).json({ error: 'Failed to create community' });
   }
 });
 
+// Update community
 router.put('/:id', authenticate, upload.single('logo'), async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { name, description } = req.body;
+    
     const checkResult = await db.query('SELECT admin_id FROM communities WHERE id = $1', [id]);
-    if (checkResult.rows.length === 0) return res.status(404).json({ error: 'Community not found' });
+    
+    if (checkResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Community not found' });
+    }
+    
     const isOwner = checkResult.rows[0].admin_id === req.user?.id;
     const isPlatformAdmin = req.user?.isAdmin;
-    if (!isOwner && !isPlatformAdmin) return res.status(403).json({ error: 'Access denied' });
+    
+    if (!isOwner && !isPlatformAdmin) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+    
     const logo_url = req.file ? `/uploads/logos/${req.file.filename}` : undefined;
+    
     const updates: string[] = [];
     const params: any[] = [];
     let paramIndex = 1;
-    if (name) { updates.push(`name = $${paramIndex}`); params.push(name); paramIndex++; }
-    if (description !== undefined) { updates.push(`description = $${paramIndex}`); params.push(description); paramIndex++; }
-    if (logo_url) { updates.push(`logo_url = $${paramIndex}`); params.push(logo_url); paramIndex++; }
+    
+    if (name) { 
+      updates.push(`name = $${paramIndex}`); 
+      params.push(name); 
+      paramIndex++; 
+    }
+    if (description !== undefined) { 
+      updates.push(`description = $${paramIndex}`); 
+      params.push(description); 
+      paramIndex++; 
+    }
+    if (logo_url) { 
+      updates.push(`logo_url = $${paramIndex}`); 
+      params.push(logo_url); 
+      paramIndex++; 
+    }
+    
     updates.push(`updated_at = CURRENT_TIMESTAMP`);
     params.push(id);
-    const result = await db.query(`UPDATE communities SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`, params);
-    return res.json({ success: true, data: result.rows[0], message: 'Community updated successfully' });
+    
+    const result = await db.query(
+      `UPDATE communities SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`, 
+      params
+    );
+    
+    return res.json({ 
+      success: true, 
+      data: result.rows[0], 
+      message: 'Community updated successfully' 
+    });
   } catch (error) {
     console.error('Update community error:', error);
     return res.status(500).json({ error: 'Failed to update community' });
   }
 });
 
+// Delete community (admin only)
 router.delete('/:id', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const result = await db.query('DELETE FROM communities WHERE id = $1 RETURNING id', [id]);
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Community not found' });
-    return res.json({ success: true, message: 'Community deleted successfully' });
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Community not found' });
+    }
+    
+    return res.json({ 
+      success: true, 
+      message: 'Community deleted successfully' 
+    });
   } catch (error) {
     console.error('Delete community error:', error);
     return res.status(500).json({ error: 'Failed to delete community' });

@@ -2,13 +2,14 @@
 import { Router, Response } from 'express';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { upload } from '../middleware/upload';
 
 const router = Router();
 
 // Get all events (filtered)
 router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { is_public, status, search } = req.query;
+    const { is_public, search } = req.query;
     const user_community_id = req.user?.community_id;
 
     let query = 'SELECT * FROM events WHERE 1=1';
@@ -31,13 +32,6 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
       paramIndex++;
     }
 
-    // Status filter
-    if (status && status !== 'all') {
-      query += ` AND status = $${paramIndex}`;
-      params.push(status);
-      paramIndex++;
-    }
-
     // Search filter
     if (search) {
       query += ` AND title ILIKE $${paramIndex}`;
@@ -45,7 +39,7 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
       paramIndex++;
     }
 
-    query += ' ORDER BY event_date DESC, created_at DESC';
+    query += ' ORDER BY created_at DESC';
 
     const result = await db.query(query, params);
 
@@ -68,7 +62,7 @@ router.get('/public', async (req, res: Response) => {
       SELECT e.*, c.name as community_name
       FROM events e
       LEFT JOIN communities c ON e.community_id = c.id
-      WHERE e.is_public = true AND e.status IN ('upcoming', 'today')
+      WHERE e.is_public = true
     `;
     const params: any[] = [];
     let paramIndex = 1;
@@ -79,7 +73,7 @@ router.get('/public', async (req, res: Response) => {
       paramIndex++;
     }
 
-    query += ' ORDER BY e.event_date ASC';
+    query += ' ORDER BY e.created_at DESC';
 
     const result = await db.query(query, params);
 
@@ -122,14 +116,6 @@ router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
       }
     }
 
-    // Get posts count
-    const postsResult = await db.query(
-      'SELECT COUNT(*) as count FROM posts WHERE event_id = $1',
-      [id]
-    );
-
-    event.posts_count = parseInt(postsResult.rows[0]?.count) || 0;
-
     return res.json({
       success: true,
       data: event,
@@ -140,7 +126,129 @@ router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   }
 });
 
-// Delete event (community admin only)
+// CREATE EVENT (Community Admin only)
+router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, res: Response) => {
+  try {
+    const { title, description, is_public } = req.body;
+    const community_id = req.user?.community_id;
+
+    console.log('Create event request:', { title, description, is_public, community_id });
+
+    if (!community_id) {
+      return res.status(400).json({ error: 'Community ID required' });
+    }
+
+    if (!title || !description) {
+      return res.status(400).json({ error: 'Title and description are required' });
+    }
+
+    const image_url = req.file ? `/uploads/events/${req.file.filename}` : null;
+
+    const result = await db.query(`
+      INSERT INTO events (
+        community_id, title, description, image_url, is_public
+      ) VALUES ($1, $2, $3, $4, $5)
+      RETURNING *
+    `, [
+      community_id,
+      title,
+      description,
+      image_url,
+      is_public === 'true' || is_public === true,
+    ]);
+
+    console.log('Event created successfully:', result.rows[0]);
+
+    return res.status(201).json({
+      success: true,
+      data: result.rows[0],
+      message: 'Event created successfully',
+    });
+  } catch (error) {
+    console.error('Create event error:', error);
+    return res.status(500).json({ error: 'Failed to create event' });
+  }
+});
+
+// UPDATE EVENT (Community Admin only)
+router.put('/:id', authenticate, upload.single('image'), async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { title, description, is_public } = req.body;
+    const user_community_id = req.user?.community_id;
+
+    console.log('Update event request:', { id, title, description, is_public });
+
+    // Check ownership
+    const checkResult = await db.query(
+      'SELECT community_id FROM events WHERE id = $1',
+      [id]
+    );
+
+    if (checkResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Event not found' });
+    }
+
+    if (checkResult.rows[0].community_id !== user_community_id && !req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const image_url = req.file ? `/uploads/events/${req.file.filename}` : undefined;
+
+    const updates: string[] = [];
+    const params: any[] = [];
+    let paramIndex = 1;
+
+    if (title) {
+      updates.push(`title = $${paramIndex}`);
+      params.push(title);
+      paramIndex++;
+    }
+
+    if (description) {
+      updates.push(`description = $${paramIndex}`);
+      params.push(description);
+      paramIndex++;
+    }
+
+    if (is_public !== undefined) {
+      updates.push(`is_public = $${paramIndex}`);
+      params.push(is_public === 'true' || is_public === true);
+      paramIndex++;
+    }
+
+    if (image_url) {
+      updates.push(`image_url = $${paramIndex}`);
+      params.push(image_url);
+      paramIndex++;
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    updates.push(`updated_at = CURRENT_TIMESTAMP`);
+    params.push(id);
+
+    const result = await db.query(
+      `UPDATE events SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`,
+      params
+    );
+
+    console.log('Event updated successfully:', result.rows[0]);
+
+    return res.json({
+      success: true,
+      data: result.rows[0],
+      message: 'Event updated successfully',
+    });
+  } catch (error) {
+    console.error('Update event error:', error);
+    return res.status(500).json({ error: 'Failed to update event' });
+  }
+});
+
+// DELETE EVENT (community admin only)
 router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -162,7 +270,6 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ error: 'Access denied' });
     }
 
-    // Note: Posts linked to this event will have event_id set to NULL (ON DELETE SET NULL)
     await db.query('DELETE FROM events WHERE id = $1', [id]);
 
     return res.json({
@@ -172,136 +279,6 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   } catch (error) {
     console.error('Delete event error:', error);
     return res.status(500).json({ error: 'Failed to delete event' });
-  }
-});
-
-// Pin/Unpin event
-router.put('/:id/pin', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-    const user_community_id = req.user?.community_id;
-
-    // Check ownership
-    const checkResult = await db.query(
-      'SELECT community_id, pinned FROM events WHERE id = $1',
-      [id]
-    );
-
-    if (checkResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Event not found' });
-    }
-
-    const event = checkResult.rows[0];
-
-    if (event.community_id !== user_community_id && !req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Access denied' });
-    }
-
-    // Toggle pin status
-    const newPinnedStatus = !event.pinned;
-
-    const result = await db.query(
-      'UPDATE events SET pinned = $1 WHERE id = $2 RETURNING *',
-      [newPinnedStatus, id]
-    );
-
-    return res.json({
-      success: true,
-      data: result.rows[0],
-      message: `Event ${newPinnedStatus ? 'pinned' : 'unpinned'} successfully`,
-    });
-  } catch (error) {
-    console.error('Pin event error:', error);
-    return res.status(500).json({ error: 'Failed to pin/unpin event' });
-  }
-});
-
-// Get posts linked to event
-router.get('/:id/posts', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-
-    // Check if event exists and get community
-    const eventResult = await db.query(
-      'SELECT community_id, is_public FROM events WHERE id = $1',
-      [id]
-    );
-
-    if (eventResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Event not found' });
-    }
-
-    const event = eventResult.rows[0];
-
-    // Check access for private events
-    if (!event.is_public) {
-      const isMember = req.user?.community_id === event.community_id;
-      const isSponsor = req.user?.role === 'sponsor';
-      const isAdmin = req.user?.isAdmin;
-
-      if (!isMember && !isSponsor && !isAdmin) {
-        return res.status(403).json({ error: 'Access denied' });
-      }
-    }
-
-    // Get posts
-    const result = await db.query(`
-      SELECT p.*, e.title as event_name, e.event_date, e.is_public as is_event_public
-      FROM posts p
-      LEFT JOIN events e ON p.event_id = e.id
-      WHERE p.event_id = $1
-      ORDER BY p.created_at DESC
-    `, [id]);
-
-    return res.json({
-      success: true,
-      data: result.rows,
-    });
-  } catch (error) {
-    console.error('Get event posts error:', error);
-    return res.status(500).json({ error: 'Failed to fetch event posts' });
-  }
-});
-
-// Update event status (can be called by cron or manually)
-router.put('/:id/status', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
-
-    if (!status || !['upcoming', 'registration_closed', 'today', 'completed', 'cancelled'].includes(status)) {
-      return res.status(400).json({ error: 'Invalid status' });
-    }
-
-    const user_community_id = req.user?.community_id;
-
-    // Check ownership
-    const checkResult = await db.query(
-      'SELECT community_id FROM events WHERE id = $1',
-      [id]
-    );
-
-    if (checkResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Event not found' });
-    }
-
-    if (checkResult.rows[0].community_id !== user_community_id && !req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Access denied' });
-    }
-
-    const result = await db.query(
-      'UPDATE events SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING *',
-      [status, id]
-    );
-
-    return res.json({
-      success: true,
-      data: result.rows[0],
-      message: 'Event status updated',
-    });
-  } catch (error) {
-    console.error('Update event status error:', error);
-    return res.status(500).json({ error: 'Failed to update event status' });
   }
 });
 

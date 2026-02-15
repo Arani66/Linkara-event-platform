@@ -1,51 +1,49 @@
-import React, { useState } from "react";
-import { X, Upload, Calendar as CalendarIcon, Clock } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { X, Image as ImageIcon } from "lucide-react";
 import { useTheme } from "../App";
 
 interface CreateEventFormProps {
   onSubmit: (data: EventFormData) => void;
   onCancel: () => void;
+  initialData?: Partial<EventFormData>;
 }
 
 export interface EventFormData {
-  title: string;
+  eventName: string;
   description: string;
-  eventDate: string;
-  eventTime: string;
-  registrationDeadline?: string;
-  sponsor: string;
-  image?: File;
   isPublic: boolean;
-  requiresRegistration: boolean;
-  maxParticipants?: number;
+  image?: File;
 }
 
-const sponsorList = [
-  { id: 1, name: "GreenLife Corp" },
-  { id: 2, name: "Tech Innovators" },
-  { id: 3, name: "Eco Foundation" },
-];
-
-const CreateEventForm: React.FC<CreateEventFormProps> = ({ onSubmit, onCancel }) => {
+const CreateEventForm: React.FC<CreateEventFormProps> = ({ onSubmit, onCancel, initialData }) => {
   const { isDarkMode } = useTheme();
   
   const [formData, setFormData] = useState<EventFormData>({
-    title: "",
-    description: "",
-    eventDate: "",
-    eventTime: "",
-    registrationDeadline: "",
-    sponsor: "",
-    isPublic: true,
-    requiresRegistration: false,
-    maxParticipants: undefined,
+    eventName: initialData?.eventName || "",
+    description: initialData?.description || "",
+    isPublic: initialData?.isPublic ?? true,
   });
   
   const [imagePreview, setImagePreview] = useState<string>("");
 
+  // Update form when initialData changes (for edit mode)
+  useEffect(() => {
+    if (initialData) {
+      setFormData({
+        eventName: initialData.eventName || "",
+        description: initialData.description || "",
+        isPublic: initialData.isPublic ?? true,
+      });
+    }
+  }, [initialData]);
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (!file.type.startsWith('image/')) {
+        alert('Please upload an image file (PNG or JPG)');
+        return;
+      }
       setFormData({ ...formData, image: file });
       setImagePreview(URL.createObjectURL(file));
     }
@@ -53,177 +51,120 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({ onSubmit, onCancel })
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title || !formData.eventDate || !formData.eventTime || !formData.sponsor) {
-      alert("Please fill in all required fields");
+    
+    if (!formData.eventName.trim()) {
+      alert("Event name is required");
       return;
     }
+    if (!formData.description.trim()) {
+      alert("Description is required");
+      return;
+    }
+    if (!initialData && !formData.image) {
+      alert("Event image is required");
+      return;
+    }
+    
     onSubmit(formData);
   };
 
-  const cardBg = isDarkMode ? "bg-gray-900" : "bg-white";
-  const inputBg = isDarkMode ? "bg-gray-800" : "bg-white";
-  const borderColor = isDarkMode ? "border-gray-700" : "border-gray-300";
-  const textColor = isDarkMode ? "text-white" : "text-gray-800";
-  const labelColor = isDarkMode ? "text-gray-300" : "text-gray-700";
-
   return (
-    <div className={`${cardBg} rounded-xl shadow-lg border ${isDarkMode ? "border-gray-700" : "border-gray-200"} overflow-hidden max-w-4xl mx-auto`}>
+    <div className={`relative w-full max-w-3xl mx-auto rounded-2xl shadow-2xl border overflow-hidden flex flex-col max-h-[90vh] ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}>
       {/* Header */}
-      <div className={`px-6 py-4 border-b flex justify-between items-center ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-50 border-gray-200"}`}>
-        <h2 className={`text-xl font-bold ${textColor}`}>Create Event</h2>
-        <button onClick={onCancel} className={`${isDarkMode ? "text-gray-400 hover:text-gray-200" : "text-gray-500 hover:text-gray-700"}`}>
+      <div className={`px-4 sm:px-6 py-3 sm:py-4 border-b flex justify-between items-center ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-50 border-gray-200"}`}>
+        <h2 className={`text-lg sm:text-xl font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
+          {initialData ? "Edit Event" : "Create Event"}
+        </h2>
+        <button 
+          onClick={onCancel} 
+          className={`p-2 rounded-full hover:bg-gray-200/20 transition-colors ${isDarkMode ? "text-white" : "text-gray-600"}`}
+        >
           <X size={24} />
         </button>
       </div>
 
       <form onSubmit={handleSubmit}>
-        <div className="p-6 space-y-6">
-          {/* Grid Layout - 2 Columns */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {/* Left Column */}
-            <div className="space-y-4">
-              {/* Event Title */}
+            <div className="space-y-3 sm:space-y-4">
+              {/* Event Name */}
               <div>
-                <label className={`block text-sm font-bold mb-2 ${labelColor}`}>
-                  Event Title <span className="text-red-500">*</span>
+                <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 flex items-center gap-1">
+                  Event Name <span className="text-red-500 text-sm">*</span>
                 </label>
-                <input
-                  type="text"
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder="Tech Fest 2026"
-                  className={`w-full px-4 py-2 rounded-lg border ${borderColor} ${inputBg} ${textColor} focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
+                <input 
+                  placeholder="Enter event name" 
+                  value={formData.eventName} 
+                  onChange={(e) => setFormData({ ...formData, eventName: e.target.value })} 
+                  className={`w-full border rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white focus:bg-gray-800" : "bg-white border-gray-300 text-gray-800 focus:bg-white"}`} 
                 />
               </div>
 
               {/* Description */}
               <div>
-                <label className={`block text-sm font-bold mb-2 ${labelColor}`}>
-                  Description <span className="text-red-500">*</span>
+                <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 flex items-center gap-1">
+                  Description <span className="text-red-500 text-sm">*</span>
                 </label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Annual technology festival featuring workshops, hackathons..."
-                  rows={4}
-                  className={`w-full px-4 py-2 rounded-lg border ${borderColor} ${inputBg} ${textColor} focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none`}
+                <textarea 
+                  placeholder="Enter event description..." 
+                  value={formData.description} 
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })} 
+                  rows={5}
+                  className={`w-full border rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-sm outline-none transition-all resize-none ${isDarkMode ? "bg-gray-800 border-gray-700 text-white focus:bg-gray-800" : "bg-white border-gray-300 text-gray-800 focus:bg-white"}`} 
                 />
               </div>
 
-              {/* Event Date */}
-              <div>
-                <label className={`block text-sm font-bold mb-2 ${labelColor}`}>
-                  Event Date <span className="text-red-500">*</span>
-                  <span className="text-xs font-normal ml-2">(When event happens)</span>
-                </label>
-                <div className="relative">
-                  <CalendarIcon className={`absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 ${isDarkMode ? "text-gray-400" : "text-gray-500"}`} />
-                  <input
-                    type="date"
-                    value={formData.eventDate}
-                    onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
-                    className={`w-full pl-10 pr-4 py-2 rounded-lg border ${borderColor} ${inputBg} ${textColor} focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
+              {/* Image Upload */}
+              <div className={`p-4 sm:p-6 border-2 border-dashed rounded-xl text-center transition-all ${isDarkMode ? "border-gray-700 hover:border-blue-500 bg-gray-800/50" : "border-gray-300 hover:border-blue-500 bg-gray-50"}`}>
+                <label className="cursor-pointer">
+                  <input 
+                    type="file" 
+                    accept="image/png, image/jpeg, image/jpg" 
+                    onChange={handleImageChange} 
+                    className="hidden" 
+                    id="event-image-upload"
                   />
-                </div>
-              </div>
-
-              {/* Event Time */}
-              <div>
-                <label className={`block text-sm font-bold mb-2 ${labelColor}`}>
-                  Event Time <span className="text-red-500">*</span>
+                  {imagePreview ? (
+                    <div className="space-y-2">
+                      <img src={imagePreview} alt="Preview" className="max-h-32 sm:max-h-40 mx-auto rounded-lg" />
+                      <span className="text-xs font-semibold text-blue-500 block">
+                        Click to change image
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <ImageIcon className="mx-auto mb-2 text-blue-500" size={28} />
+                      <span className="text-xs font-semibold block flex justify-center items-center gap-1">
+                        {initialData ? "Change Event Image (Optional)" : "Upload Event Image"}
+                        {!initialData && <span className="text-red-500 text-sm">*</span>}
+                      </span>
+                      <p className="text-[10px] text-gray-500 mt-1">PNG or JPG (max 5MB)</p>
+                    </>
+                  )}
                 </label>
-                <div className="relative">
-                  <Clock className={`absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 ${isDarkMode ? "text-gray-400" : "text-gray-500"}`} />
-                  <input
-                    type="time"
-                    value={formData.eventTime}
-                    onChange={(e) => setFormData({ ...formData, eventTime: e.target.value })}
-                    className={`w-full pl-10 pr-4 py-2 rounded-lg border ${borderColor} ${inputBg} ${textColor} focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
-                  />
-                </div>
-              </div>
-
-              {/* Registration Deadline */}
-              <div>
-                <label className={`block text-sm font-bold mb-2 ${labelColor}`}>
-                  Registration Deadline (Optional)
-                  <span className="text-xs font-normal ml-2 block mt-1">Leave blank if no registration required</span>
-                </label>
-                <div className="relative">
-                  <CalendarIcon className={`absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 ${isDarkMode ? "text-gray-400" : "text-gray-500"}`} />
-                  <input
-                    type="date"
-                    value={formData.registrationDeadline}
-                    onChange={(e) => setFormData({ ...formData, registrationDeadline: e.target.value })}
-                    className={`w-full pl-10 pr-4 py-2 rounded-lg border ${borderColor} ${inputBg} ${textColor} focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
-                  />
-                </div>
               </div>
             </div>
 
             {/* Right Column */}
-            <div className="space-y-4">
-              {/* Sponsor */}
+            <div className="space-y-3 sm:space-y-4">
+              {/* Visibility */}
               <div>
-                <label className={`block text-sm font-bold mb-2 ${labelColor}`}>
-                  Sponsor <span className="text-red-500">*</span>
+                <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 flex items-center gap-1">
+                  Visibility <span className="text-red-500 text-sm">*</span>
                 </label>
-                <select
-                  value={formData.sponsor}
-                  onChange={(e) => setFormData({ ...formData, sponsor: e.target.value })}
-                  className={`w-full px-4 py-2 rounded-lg border ${borderColor} ${inputBg} ${textColor} focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
-                >
-                  <option value="">Select Sponsor</option>
-                  {sponsorList.map((s) => (
-                    <option key={s.id} value={s.name}>{s.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Event Image */}
-              <div>
-                <label className={`block text-sm font-bold mb-2 ${labelColor}`}>
-                  Event Image (Optional)
-                </label>
-                <div className={`border-2 border-dashed rounded-lg p-6 text-center ${borderColor} ${isDarkMode ? "bg-gray-800" : "bg-gray-50"}`}>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageChange}
-                    className="hidden"
-                    id="event-image-upload"
-                  />
-                  <label htmlFor="event-image-upload" className="cursor-pointer">
-                    <Upload className={`mx-auto mb-2 w-8 h-8 ${isDarkMode ? "text-gray-500" : "text-gray-400"}`} />
-                    <p className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}>
-                      Click to upload or drag & drop
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">PNG, JPG up to 5MB</p>
-                  </label>
-                  {imagePreview && (
-                    <img src={imagePreview} alt="Preview" className="mt-4 max-h-32 mx-auto rounded-lg" />
-                  )}
-                </div>
-              </div>
-
-              {/* Visibility Settings */}
-              <div>
-                <label className={`block text-sm font-bold mb-2 ${labelColor}`}>
-                  Visibility Settings
-                </label>
-                <div className={`border rounded-lg p-4 space-y-3 ${borderColor} ${isDarkMode ? "bg-gray-800" : "bg-gray-50"}`}>
+                <div className={`border rounded-xl p-3 sm:p-4 space-y-3 ${isDarkMode ? "border-gray-700 bg-gray-800" : "border-gray-300 bg-gray-50"}`}>
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="radio"
                       name="visibility"
                       checked={formData.isPublic === true}
                       onChange={() => setFormData({ ...formData, isPublic: true })}
-                      className="mt-1"
+                      className="mt-1 accent-red-600"
                     />
                     <div>
-                      <p className={`font-bold text-sm ${textColor}`}>🟢 Public Event</p>
-                      <p className="text-xs text-gray-500">Visible to everyone in home feeds</p>
+                      <p className={`font-bold text-sm ${isDarkMode ? "text-white" : "text-gray-800"}`}>Public</p>
+                      <p className="text-xs text-gray-500">Visible to everyone (community members and non-members)</p>
                     </div>
                   </label>
                   <label className="flex items-start gap-3 cursor-pointer">
@@ -232,45 +173,13 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({ onSubmit, onCancel })
                       name="visibility"
                       checked={formData.isPublic === false}
                       onChange={() => setFormData({ ...formData, isPublic: false })}
-                      className="mt-1"
+                      className="mt-1 accent-red-600"
                     />
                     <div>
-                      <p className={`font-bold text-sm ${textColor}`}>🔒 Private Event</p>
-                      <p className="text-xs text-gray-500">Community members only (visible to sponsors)</p>
+                      <p className={`font-bold text-sm ${isDarkMode ? "text-white" : "text-gray-800"}`}>Private</p>
+                      <p className="text-xs text-gray-500">Visible only to joined community members</p>
                     </div>
                   </label>
-                </div>
-              </div>
-
-              {/* Registration Settings */}
-              <div>
-                <label className={`block text-sm font-bold mb-2 ${labelColor}`}>
-                  Registration Settings (Optional)
-                </label>
-                <div className={`border rounded-lg p-4 space-y-3 ${borderColor} ${isDarkMode ? "bg-gray-800" : "bg-gray-50"}`}>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={formData.requiresRegistration}
-                      onChange={(e) => setFormData({ ...formData, requiresRegistration: e.target.checked })}
-                    />
-                    <span className={`text-sm font-medium ${textColor}`}>Requires Registration</span>
-                  </label>
-                  
-                  {formData.requiresRegistration && (
-                    <div>
-                      <label className={`block text-xs font-bold mb-1 ${labelColor}`}>
-                        Max Participants (Optional)
-                      </label>
-                      <input
-                        type="number"
-                        value={formData.maxParticipants || ""}
-                        onChange={(e) => setFormData({ ...formData, maxParticipants: e.target.value ? parseInt(e.target.value) : undefined })}
-                        placeholder="100"
-                        className={`w-full px-3 py-2 rounded-lg border ${borderColor} ${inputBg} ${textColor} text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
-                      />
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
@@ -278,19 +187,19 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({ onSubmit, onCancel })
         </div>
 
         {/* Footer */}
-        <div className={`px-6 py-4 border-t flex justify-end gap-3 ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-50 border-gray-200"}`}>
-          <button
+        <div className={`px-4 sm:px-6 py-3 sm:py-4 border-t flex justify-end gap-2 sm:gap-3 ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-50"}`}>
+          <button 
             type="button"
-            onClick={onCancel}
-            className={`px-6 py-2 rounded-lg font-medium transition-colors ${isDarkMode ? "bg-gray-700 hover:bg-gray-600 text-white" : "bg-gray-300 hover:bg-gray-400 text-gray-800"}`}
+            onClick={onCancel} 
+            className={`px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${isDarkMode ? "bg-gray-700 text-gray-300 hover:bg-gray-600" : "bg-gray-200 text-gray-700 hover:bg-gray-300"}`}
           >
             Cancel
           </button>
-          <button
+          <button 
             type="submit"
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors"
+            className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg transition-all bg-[#04445F] text-white hover:bg-[#065a7e]"
           >
-            Create Event 🚀
+            {initialData ? "Update Event" : "Create Event"}
           </button>
         </div>
       </form>

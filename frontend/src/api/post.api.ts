@@ -5,13 +5,8 @@ export interface Post {
   id: number;
   community_id: number;
   community_name?: string;
-  event_id?: number;
-  event_name?: string;
-  event_date?: string;
-  is_event_public?: boolean;
   caption: string;
-  link?: string;
-  hashtags?: string[];
+  description?: string;
   image_url?: string;
   created_at: string;
   updated_at: string;
@@ -21,7 +16,6 @@ export const postAPI = {
   // Get all posts (filtered)
   getAll: async (filters?: {
     community_id?: number;
-    event_id?: number;
     search?: string;
   }): Promise<Post[]> => {
     const response = await apiClient.get('/posts', { params: filters });
@@ -34,15 +28,44 @@ export const postAPI = {
     return response.data;
   },
 
-  // NOTE: Create, Update, Delete are handled by your teammate
-  // These are here for reference/future use
-  
-  // Create post (your teammate's responsibility)
-  // create: async (data, imageFile?) => { ... },
+  // CREATE POST
+  create: async (data: {
+    caption: string;
+    description?: string;
+    image?: File;
+  }): Promise<Post> => {
+    const formData = new FormData();
+    formData.append('caption', data.caption);
+    if (data.description) formData.append('description', data.description);
+    if (data.image) formData.append('image', data.image);
 
-  // Update post (your teammate's responsibility)
-  // update: async (id, data, imageFile?) => { ... },
+    const response = await apiClient.post('/posts', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    
+    return response.data || response;
+  },
 
-  // Delete post (your teammate's responsibility)
-  // delete: async (id) => { ... },
+  // UPDATE POST
+  update: async (id: number, data: {
+    caption?: string;
+    description?: string;
+    image?: File;
+  }): Promise<Post> => {
+    const formData = new FormData();
+    if (data.caption) formData.append('caption', data.caption);
+    if (data.description !== undefined) formData.append('description', data.description);
+    if (data.image) formData.append('image', data.image);
+
+    const response = await apiClient.put(`/posts/${id}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    
+    return response.data || response;
+  },
+
+  // DELETE POST
+  delete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/posts/${id}`);
+  },
 };
