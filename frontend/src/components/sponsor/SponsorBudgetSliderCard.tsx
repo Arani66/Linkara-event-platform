@@ -19,7 +19,7 @@ export default function BudgetSliderCard({
         Budget
       </Typography>
       <Typography variant="caption" color="text.secondary">
-        Change ...
+        Adjust the slider to set your sponsorship budget.
       </Typography>
 
       <Box sx={{ mt: 2 }}>
