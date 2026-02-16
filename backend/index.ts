@@ -1,20 +1,54 @@
-import express from 'express'
-import cors from 'cors'
-import dotenv from 'dotenv'
-import authRoutes from './routes/auth'
-import eventCardRoutes from './routes/eventCardOperations'
-import adminRoutes from './routes/admin'
+// src/index.ts
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import path from 'path';
 
-dotenv.config()
+import authRoutes from './routes/auth';
+import communityRoutes from './routes/community';
+import proposalRoutes from './routes/proposal';
+import joinRequestRoutes from './routes/joinRequest';
+import eventRoutes from './routes/event';
+import postRoutes from './routes/post';
+import meetingRoutes from './routes/meeting';
+import sponsorRoutes from './routes/sponsor';
+import notificationRoutes from './routes/notification';
+import adminRoutes from './routes/admin';
 
-const app = express()
-app.use(cors())
-app.use(express.json())
+dotenv.config();
+const app = express();
 
-app.use('/api/auth', authRoutes)
-app.use('/api/event-cards', eventCardRoutes)
-app.use('/api/admin', adminRoutes)
-app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
+app.use(cors({
+  origin: 'http://localhost:5000',
+}));
 
-const port = process.env.PORT ? Number(process.env.PORT) : 5001
-app.listen(port, () => console.log(`Backend listening on port ${port}`))
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+app.use('/api/auth', authRoutes);
+app.use('/api/communities', communityRoutes);
+app.use('/api/proposals', proposalRoutes);
+app.use('/api/join-requests', joinRequestRoutes);
+app.use('/api/events', eventRoutes);
+app.use('/api/posts', postRoutes);
+app.use('/api/meetings', meetingRoutes);
+app.use('/api/sponsors', sponsorRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/admin', adminRoutes);
+
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  res.status(err.status || 500).json({ error: err.message || 'Internal server error' });
+});
+
+const port = 5001; 
+app.listen(port, () => {
+  console.log(` Backend server running on port ${port}`);
+  console.log(` API available at http://localhost:${port}/api`);
+});
+
+export default app;

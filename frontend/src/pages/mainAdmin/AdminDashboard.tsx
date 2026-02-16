@@ -9,13 +9,13 @@ const hideScrollbarStyle = `
     display: none; /* Chrome, Safari, Opera */
   }
 `;
-import logo from '../assets/new_linkara_logo.png'
-import AdminSidebar, { AdminNavKey } from '../components/AdminSidebar'
-import Topbar from '../components/Topbar'
-import Calendar from '../components/Calendar'
-import EventCard from '../components/EventCard'
+import logo from '../../assets/new_linkara_logo.png'
+import AdminSidebar, { AdminNavKey } from '../../components/mainAdmin/AdminSidebar'
+import AdminTopbar from '../../components/mainAdmin/AdminTopbar'
+import Calendar from '../../components/Calendar'
+import EventCard from '../../components/EventCard'
 import AdminSponsorsPage from './AdminSponsorsPage'
-import { ThemeContext } from '../App'
+import { ThemeContext } from '../../App'
 
 type ApprovalRequest = {
   id: number
@@ -30,6 +30,81 @@ type ApprovalRequest = {
   interests: string[]
   status: string
   created_at: string
+}
+
+const mockApprovalStorageKey = 'adminMockApprovals'
+const mockApprovalSessionKey = 'adminMockApprovalsSession'
+
+const generateMockApprovalRequests = (): ApprovalRequest[] => {
+  const baseId = Math.floor(Math.random() * 1000) + 100
+  const now = Date.now()
+  return [
+    {
+      id: baseId + 1,
+      user_id: 2001,
+      email: 'n.carter@example.com',
+      first_name: 'Nina',
+      requested_role: 'sponsor',
+      company_name: 'Aurora Tech',
+      club_name: '',
+      proof_of_community: 'https://example.com/proof/aurora',
+      psychographic: { industry: 'Technology', focus: 'STEM' },
+      interests: ['AI', 'Robotics'],
+      status: 'pending',
+      created_at: new Date(now - 86400000).toISOString()
+    },
+    {
+      id: baseId + 2,
+      user_id: 2002,
+      email: 'r.silva@example.com',
+      first_name: 'Ravi',
+      requested_role: 'community',
+      company_name: '',
+      club_name: 'Tech Innovators Society',
+      proof_of_community: 'https://example.com/proof/tis',
+      psychographic: { campus: 'Main', size: 'Large' },
+      interests: ['Hackathons', 'Startups'],
+      status: 'pending',
+      created_at: new Date(now - 172800000).toISOString()
+    },
+    {
+      id: baseId + 3,
+      user_id: 2003,
+      email: 'l.perera@example.com',
+      first_name: 'Lakshmi',
+      requested_role: 'sponsor',
+      company_name: 'Evergreen Finance',
+      club_name: '',
+      proof_of_community: 'https://example.com/proof/evergreen',
+      psychographic: { industry: 'Finance', focus: 'Education' },
+      interests: ['Workshops', 'Mentorship'],
+      status: 'pending',
+      created_at: new Date(now - 259200000).toISOString()
+    }
+  ]
+}
+
+const loadMockApprovals = () => {
+  const sessionId = sessionStorage.getItem('loginSessionId') || ''
+  const storedSession = sessionStorage.getItem(mockApprovalSessionKey)
+  const storedApprovals = sessionStorage.getItem(mockApprovalStorageKey)
+
+  if (storedApprovals && storedSession === sessionId) {
+    try {
+      return JSON.parse(storedApprovals) as ApprovalRequest[]
+    } catch {
+      sessionStorage.removeItem(mockApprovalStorageKey)
+    }
+  }
+
+  const freshApprovals = generateMockApprovalRequests()
+  sessionStorage.setItem(mockApprovalStorageKey, JSON.stringify(freshApprovals))
+  sessionStorage.setItem(mockApprovalSessionKey, sessionId)
+  return freshApprovals
+}
+
+const persistMockApprovals = (nextApprovals: ApprovalRequest[]) => {
+  sessionStorage.setItem(mockApprovalStorageKey, JSON.stringify(nextApprovals))
 }
 
 interface AdminDashboardProps {
@@ -53,6 +128,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [processing, setProcessing] = useState<number | null>(null)
+  const [useMockApprovals, setUseMockApprovals] = useState(false)
   const [events, setEvents] = useState<any[]>([
     {
       id: 1,
@@ -61,6 +137,14 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       location: 'Sports Ground',
       imageUrl: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=500&h=300&fit=crop',
       category: 'sports'
+    },
+    {
+      id: 4,
+      title: 'INNOVATION EXPO 2025',
+      date: 'Dec 15 - 10:00am',
+      location: 'Main Auditorium',
+      imageUrl: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800&h=500&fit=crop',
+      category: 'tech'
     },
     {
       id: 2,
@@ -196,7 +280,14 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     setError(null)
     try {
       const token = localStorage.getItem('token')
-      if (!token) throw new Error('No authentication token')
+      if (!token) {
+        const fallbackRequests = loadMockApprovals()
+        setRequests(fallbackRequests)
+        setFilteredRequests(fallbackRequests)
+        setUseMockApprovals(true)
+        setLoading(false)
+        return
+      }
 
       const res = await fetch('/api/admin/approval-requests', {
         headers: { 'Authorization': `Bearer ${token}` }
@@ -208,16 +299,36 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       }
 
       const data = await res.json()
-      setRequests(data.requests || [])
-      setFilteredRequests(data.requests || [])
+      const serverRequests = data.requests || []
+      if (serverRequests.length > 0) {
+        setRequests(serverRequests)
+        setFilteredRequests(serverRequests)
+        setUseMockApprovals(false)
+      } else {
+        const fallbackRequests = loadMockApprovals()
+        setRequests(fallbackRequests)
+        setFilteredRequests(fallbackRequests)
+        setUseMockApprovals(true)
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch requests')
+      const fallbackRequests = loadMockApprovals()
+      setRequests(fallbackRequests)
+      setFilteredRequests(fallbackRequests)
+      setUseMockApprovals(true)
+      setError(null)
     } finally {
       setLoading(false)
     }
   }
 
   async function handleApprove(requestId: number) {
+    if (useMockApprovals) {
+      const nextRequests = requests.filter(r => r.id !== requestId)
+      setRequests(nextRequests)
+      setFilteredRequests(nextRequests)
+      persistMockApprovals(nextRequests)
+      return
+    }
     setProcessing(requestId)
     try {
       const token = localStorage.getItem('token')
@@ -238,6 +349,13 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   }
 
   async function handleReject(requestId: number) {
+    if (useMockApprovals) {
+      const nextRequests = requests.filter(r => r.id !== requestId)
+      setRequests(nextRequests)
+      setFilteredRequests(nextRequests)
+      persistMockApprovals(nextRequests)
+      return
+    }
     setProcessing(requestId)
     try {
       const token = localStorage.getItem('token')
@@ -256,7 +374,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const approvalsContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -266,9 +384,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <div className="w-full space-y-4">
-          <div className="flex justify-between items-center mb-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
             <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pending Approvals</h2>
             {!loading && requests.length > 0 && (
               <button 
@@ -401,7 +519,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const eventsContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={eventsSearchQuery}
         setSearchText={setEventsSearchQuery}
         showCreateButton={true}
@@ -412,49 +530,70 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onCreate={handleCreateEvent}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
-        <div className="flex flex-col lg:flex-row gap-10">
-        
-        {/* Left Side: Events */}
-        <div className="flex-1">
-          <div className="mb-8">
-            <h3 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Events</h3>
-          </div>
-          
-          {/* Grid matching the 3-column layout of your design */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-8">
-            {filteredEvents.map((event) => (
-              <EventCard
-                key={event.id}
-                id={event.id}
-                title={event.title}
-                eventDate={event.date}
-                location={event.location}
-                imageUrl={event.imageUrl}
-                category={event.category}
-                onDelete={(id) => setEvents(events.filter(e => e.id !== id))}
-                onEdit={(id) => console.log('Edit', id)}
-                onHide={(id) => console.log('Hide', id)}
-              />
-            ))}
-          </div>
-        </div>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : 'bg-[#F8F9FA]'}`}>
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+          <div className="lg:col-span-3 space-y-8">
+            <div>
+              <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-slate-100' : 'text-[#04445F]'}`}>Ongoing Events</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredEvents.slice(0, 3).map((event) => (
+                  <EventCard
+                    key={event.id}
+                    id={event.id}
+                    title={event.title}
+                    eventDate={event.date}
+                    location={event.location}
+                    imageUrl={event.imageUrl}
+                    category={event.category}
+                    onDelete={(id) => setEvents(events.filter(e => e.id !== id))}
+                    onEdit={(id) => console.log('Edit', id)}
+                    onHide={(id) => console.log('Hide', id)}
+                  />
+                ))}
+              </div>
+            </div>
 
-        {/* Right Side: Calendar Sidebar */}
-        <div className="w-full lg:w-[340px] flex-shrink-0">
-          {/* Empty Space above calendar as requested */}
-          <div className={`mt-16 rounded-3xl border p-5 shadow-sm ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-gray-100'}`}>
-            <Calendar />
+            <div>
+              <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-slate-100' : 'text-[#04445F]'}`}>Past Events</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredEvents.slice(3).map((event) => (
+                  <EventCard
+                    key={event.id}
+                    id={event.id}
+                    title={event.title}
+                    eventDate={event.date}
+                    location={event.location}
+                    imageUrl={event.imageUrl}
+                    category={event.category}
+                    onDelete={(id) => setEvents(events.filter(e => e.id !== id))}
+                    onEdit={(id) => console.log('Edit', id)}
+                    onHide={(id) => console.log('Hide', id)}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="hidden lg:flex flex-col gap-8">
+            <div className={`p-6 rounded-xl shadow-sm border flex flex-col items-center justify-center text-center ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-emerald-600'}`}>
+              <img
+                src={logo}
+                alt="Linkara logo"
+                className="w-3/4 h-auto"
+              />
+            </div>
+            <div className={`rounded-xl shadow-sm border overflow-hidden ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-gray-100'}`}>
+              <Calendar />
+            </div>
           </div>
         </div>
-      </div>
       </div>
     </>
   )
 
   const sponsorsContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -464,7 +603,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <AdminSponsorsPage />
       </div>
     </>
@@ -472,7 +611,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const communitiesContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -482,7 +621,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <h2 className={`text-2xl font-bold mb-6 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Communities</h2>
         <p className={isDarkMode ? 'text-slate-400' : 'text-gray-600'}>Communities are displayed in the sidebar. Click on any community to manage it.</p>
       </div>
@@ -496,8 +635,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       <AdminSidebar active={activeTab} onSelect={setActiveTab} onLogout={onLogout} />
 
       <div
-        className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden hide-vertical-scrollbar"
-        style={{ marginLeft: '16rem', marginRight: '-1rem' }}
+        className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden hide-vertical-scrollbar md:ml-64"
       >
         {activeTab === 'approvals' ? (
           <div className="w-full h-full">

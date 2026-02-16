@@ -1,42 +1,35 @@
 import React, { useState, useRef, useEffect } from "react";
-import { MoreVertical } from "lucide-react";
+import { MoreVertical, Clock } from "lucide-react";
 import VisibilityBadge from "./VisibilityBadge";
 import { useTheme } from "../App";
 
 export interface EventCardProps {
   id: number;
-  title: string;
+  eventName: string;
   description: string;
-  date: string;
-  time: string;
-  sponsor: string;
+  tags?: string[];
   image?: string;
-  pinned?: boolean;
-  isPublic?: boolean;
+  isPublic: boolean;
+  createdAt?: string; // NEW: Created date
   onDelete?: (id: number) => void;
-  onPin?: (id: number) => void;
+  onEdit?: (id: number) => void;
 }
 
 const NewEventCard: React.FC<EventCardProps> = ({
   id,
-  title,
+  eventName,
   description,
-  date,
-  time,
-  sponsor,
+  tags = [],
   image,
-  pinned = false,
-  isPublic = true,
+  isPublic,
+  createdAt,
   onDelete,
-  onPin
+  onEdit,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const { isDarkMode } = useTheme();
 
-  /* -----------------------------
-     Close menu on outside click
-     ----------------------------- */
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -53,82 +46,132 @@ const NewEventCard: React.FC<EventCardProps> = ({
     };
   }, [menuOpen]);
 
-  /* -----------------------------
-     Theme-based styles
-     ----------------------------- */
+  // Format date helper
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return null;
+    
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
+    const diffInDays = Math.floor(diffInHours / 24);
+
+    if (diffInHours < 1) {
+      const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
+      return diffInMinutes < 1 ? 'Just now' : `${diffInMinutes}m ago`;
+    } else if (diffInHours < 24) {
+      return `${diffInHours}h ago`;
+    } else if (diffInDays < 7) {
+      return `${diffInDays}d ago`;
+    } else {
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+  };
+
   const cardBg = isDarkMode ? "bg-gray-900" : "bg-white";
-  const titleColor = isDarkMode ? "text-gray-200" : "text-gray-900";
+  const textColor = isDarkMode ? "text-gray-200" : "text-gray-800";
   const descColor = isDarkMode ? "text-gray-300" : "text-gray-700";
-  const footerStyle = isDarkMode
-    ? "text-gray-400 border-gray-700"
-    : "text-gray-500 border-gray-200";
   const menuBg = isDarkMode ? "bg-gray-800" : "bg-white";
   const menuHover = isDarkMode ? "hover:bg-gray-700" : "hover:bg-gray-100";
   const menuBorder = isDarkMode ? "border-gray-700" : "border-gray-200";
+  const tagBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
+  const tagText = isDarkMode ? "text-gray-300" : "text-gray-600";
 
   return (
-    <div className={`${cardBg} rounded-lg shadow overflow-hidden relative max-w-md mx-auto mb-6`}>
+    <div className={`${cardBg} rounded-xl shadow-lg overflow-hidden max-w-md mx-auto mb-6 relative`}>
+      {/* Visibility Badge - Top Left */}
       <VisibilityBadge isPublic={isPublic} />
 
+      {/* Three Dot Menu - Top Right */}
+      <div className="absolute top-3 right-3 z-10">
+        <button
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className={`p-2 rounded-full backdrop-blur-sm transition-all ${isDarkMode ? "bg-gray-900/80 hover:bg-gray-800" : "bg-white/80 hover:bg-gray-100"} shadow-lg`}
+        >
+          <MoreVertical className={`h-5 w-5 ${isDarkMode ? "text-white" : "text-gray-800"}`} />
+        </button>
+
+        {/* Dropdown Menu */}
+        {menuOpen && (
+          <div
+            ref={menuRef}
+            className={`absolute right-0 mt-2 w-40 rounded-lg border ${menuBorder} ${menuBg} shadow-xl overflow-hidden`}
+          >
+            <button
+              onClick={() => {
+                onEdit?.(id);
+                setMenuOpen(false);
+              }}
+              className={`w-full px-4 py-2.5 text-left text-sm font-medium ${menuHover} ${textColor} transition-colors`}
+            >
+              Edit
+            </button>
+            <button
+              onClick={() => {
+                if (confirm('Are you sure you want to delete this event?')) {
+                  onDelete?.(id);
+                }
+                setMenuOpen(false);
+              }}
+              className={`w-full px-4 py-2.5 text-left text-sm font-medium text-red-600 ${isDarkMode ? "hover:bg-red-900/20" : "hover:bg-red-50"} transition-colors`}
+            >
+              Delete
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Event Image */}
       {image && (
-        <img
-          src={image}
-          alt={title}
-          className="w-full h-48 object-cover"
+        <img 
+          src={image} 
+          alt={eventName} 
+          className="w-full h-72 object-cover"
         />
       )}
 
-      <div className="p-4">
-        <h3 className={`text-lg font-semibold ${titleColor}`}>
-          {title}
+      {/* Event Content */}
+      <div className="p-5">
+        {/* Event Name */}
+        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>
+          {eventName}
         </h3>
-        <p className={`mt-2 whitespace-pre-line ${descColor}`}>
+
+        {/* Description */}
+        <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
           {description}
         </p>
+
+        {/* Tags */}
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {tags.map((tag, idx) => (
+              <span 
+                key={idx} 
+                className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className={`px-4 py-2 flex items-center justify-between border-t text-sm ${footerStyle}`}>
-        <span>
-          {date} · {time} · Sponsor: {sponsor}
-        </span>
-
-        <button
-          onClick={() => setMenuOpen((prev) => !prev)}
-          className={`rounded-full p-1 ${
-            isDarkMode ? "hover:bg-gray-700" : "hover:bg-gray-100"
-          }`}
-        >
-          <MoreVertical className="h-5 w-5" />
-        </button>
-      </div>
-
-      {/* MENU */}
-      {menuOpen && (
-        <div
-          ref={menuRef}
-          className={`absolute right-4 top-12 z-50 w-44 rounded-lg border ${menuBorder} ${menuBg} shadow-lg text-white`}
-        >
-          <button
-            onClick={() => {
-              onDelete?.(id);
-              setMenuOpen(false);
-            }}
-            className={`w-full px-4 py-2 text-left text-sm ${menuHover}`}
-          >
-            Delete Post
-          </button>
-
-          <button
-            onClick={() => {
-              onPin?.(id);
-              setMenuOpen(false);
-            }}
-            className={`w-full px-4 py-2 text-left text-sm ${menuHover}`}
-          >
-            {pinned ? "Unpin Post" : "Pin Post"}
-          </button>
+      {/* Footer */}
+      <div className={`px-5 py-3 border-t ${isDarkMode ? "border-gray-800" : "border-gray-200"}`}>
+        <div className="flex items-center justify-between">
+          <span className={`text-xs font-medium ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+            IEEE Student Branch
+          </span>
+          {/* Created Date - Right Side */}
+          {createdAt && (
+            <span className={`text-xs font-medium flex items-center gap-1 ${isDarkMode ? "text-gray-500" : "text-gray-400"}`}>
+              <Clock size={12} />
+              {formatDate(createdAt)}
+            </span>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };

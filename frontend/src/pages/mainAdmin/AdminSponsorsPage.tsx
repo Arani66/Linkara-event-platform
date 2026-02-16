@@ -1,8 +1,8 @@
 import React, { useState, useContext } from 'react';
 import styled from 'styled-components';
 import { ChevronDown, Send, Plus, Trash2, TrendingUp, TrendingDown, Edit2, X, Eye } from 'lucide-react';
-import { ThemeContext } from '../App';
-import SponsorsDisplayView from '../components/SponsorsDisplayView';
+import { ThemeContext } from '../../App';
+import SponsorsDisplayView from '../../components/SponsorsDisplayView';
 
 // --- Types ---
 interface Sponsor {
@@ -41,6 +41,7 @@ const DashboardContainer = styled.div<{ $isDarkMode?: boolean }>`
     width: 100%;
     padding: 1rem;
     background-color: ${props => props.$isDarkMode ? '#0f172a' : '#ffffff'};
+    overflow-x: hidden;
 
     @media (min-width: 768px) {
         padding: 1.5rem;
@@ -59,6 +60,10 @@ const HeaderSection = styled.div<{ $isDarkMode?: boolean }>`
     padding: 3rem 2rem;
     border-radius: 1.25rem;
     border: 1px solid ${props => props.$isDarkMode ? '#1e40af' : '#e0f2fe'};
+
+    @media (max-width: 640px) {
+        padding: 2.25rem 1.5rem;
+    }
 `;
 
 const HeaderTitleRow = styled.div`
@@ -67,6 +72,7 @@ const HeaderTitleRow = styled.div`
     justify-content: center;
     gap: 1rem;
     margin-bottom: 1.25rem;
+    flex-wrap: wrap;
 `;
 
 const TitleIcon = styled.div`
@@ -87,6 +93,7 @@ const Title = styled.h1`
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+    text-align: center;
 
     @media (min-width: 768px) {
         font-size: 2.25rem;
@@ -111,6 +118,11 @@ const ActionButtonsContainer = styled.div`
     justify-content: center;
     margin-top: 1.5rem;
     flex-wrap: wrap;
+
+    @media (max-width: 640px) {
+        flex-direction: column;
+        align-items: stretch;
+    }
 `;
 
 const AddSponsorButton = styled.button`
@@ -127,6 +139,11 @@ const AddSponsorButton = styled.button`
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+
+    @media (max-width: 640px) {
+        width: 100%;
+        justify-content: center;
+    }
 
     &:hover {
         transform: translateY(-2px);
@@ -152,6 +169,11 @@ const PreviewButton = styled.button`
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+
+    @media (max-width: 640px) {
+        width: 100%;
+        justify-content: center;
+    }
 
     &:hover {
         transform: translateY(-2px);
@@ -564,20 +586,21 @@ const ModalOverlay = styled.div`
     z-index: 50;
 `;
 
-const Modal = styled.div`
-    background-color: white;
+const Modal = styled.div<{ $isDarkMode?: boolean }>`
+    background-color: ${props => props.$isDarkMode ? '#0f172a' : 'white'};
+    color: ${props => props.$isDarkMode ? '#e5e7eb' : '#111827'};
     border-radius: 1rem;
     padding: 2.5rem;
     max-width: 32rem;
     width: 90%;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    border: 1px solid #f3f4f6;
+    border: 1px solid ${props => props.$isDarkMode ? '#1f2937' : '#f3f4f6'};
 `;
 
-const ModalTitle = styled.h3`
+const ModalTitle = styled.h3<{ $isDarkMode?: boolean }>`
     font-size: 1.35rem;
     font-weight: 700;
-    color: #1f2937;
+    color: ${props => props.$isDarkMode ? '#f8fafc' : '#1f2937'};
     margin-bottom: 1.25rem;
 `;
 
@@ -585,37 +608,45 @@ const FormGroup = styled.div`
     margin-bottom: 1rem;
 `;
 
-const Label = styled.label`
+const Label = styled.label<{ $isDarkMode?: boolean }>`
     display: block;
     font-size: 0.875rem;
     font-weight: 600;
-    color: #374151;
+    color: ${props => props.$isDarkMode ? '#cbd5e1' : '#374151'};
     margin-bottom: 0.5rem;
 `;
 
-const Input = styled.input`
+const Input = styled.input<{ $isDarkMode?: boolean }>`
     width: 100%;
     padding: 0.75rem;
-    border: 1.5px solid #e5e7eb;
+    border: 1.5px solid ${props => props.$isDarkMode ? '#334155' : '#e5e7eb'};
     border-radius: 0.625rem;
     font-size: 0.9rem;
+    color: ${props => props.$isDarkMode ? '#e5e7eb' : '#111827'};
+    background-color: ${props => props.$isDarkMode ? '#0a101c' : '#ffffff'};
     transition: all 0.3s ease;
+
+    &::placeholder {
+        color: ${props => props.$isDarkMode ? '#94a3b8' : '#9ca3af'};
+    }
 
     &:focus {
         outline: none;
-        border-color: #2563eb;
-        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        border-color: ${props => props.$isDarkMode ? '#475569' : '#2563eb'};
+        background-color: ${props => props.$isDarkMode ? '#0a101c' : '#ffffff'};
+        box-shadow: ${props => props.$isDarkMode ? 'none' : '0 0 0 4px rgba(37, 99, 235, 0.1)'};
     }
 `;
 
-const Select = styled.select`
+const Select = styled.select<{ $isDarkMode?: boolean }>`
     width: 100%;
     padding: 0.75rem;
-    border: 1.5px solid #e5e7eb;
+    border: 1.5px solid ${props => props.$isDarkMode ? '#334155' : '#e5e7eb'};
     border-radius: 0.625rem;
     font-size: 0.9rem;
     transition: all 0.3s ease;
-    background-color: white;
+    color: ${props => props.$isDarkMode ? '#e5e7eb' : '#111827'};
+    background-color: ${props => props.$isDarkMode ? '#0b1220' : '#ffffff'};
 
     &:focus {
         outline: none;
@@ -949,11 +980,12 @@ const AdminSponsorsPage = () => {
             {/* Add Sponsor Modal */}
             {showAddModal && (
                 <ModalOverlay onClick={() => setShowAddModal(false)}>
-                    <Modal onClick={(e) => e.stopPropagation()}>
-                        <ModalTitle>Add New Sponsor</ModalTitle>
+                    <Modal $isDarkMode={isDarkMode} onClick={(e) => e.stopPropagation()}>
+                        <ModalTitle $isDarkMode={isDarkMode}>Add New Sponsor</ModalTitle>
                         <FormGroup>
-                            <Label>Sponsor Name *</Label>
+                            <Label $isDarkMode={isDarkMode}>Sponsor Name *</Label>
                             <Input
+                                $isDarkMode={isDarkMode}
                                 type="text"
                                 placeholder="e.g., Tech Corp"
                                 value={newSponsor.name}
@@ -961,8 +993,9 @@ const AdminSponsorsPage = () => {
                             />
                         </FormGroup>
                         <FormGroup>
-                            <Label>Category *</Label>
+                            <Label $isDarkMode={isDarkMode}>Category *</Label>
                             <Input
+                                $isDarkMode={isDarkMode}
                                 type="text"
                                 placeholder="e.g., Technology"
                                 value={newSponsor.category}
@@ -970,8 +1003,9 @@ const AdminSponsorsPage = () => {
                             />
                         </FormGroup>
                         <FormGroup>
-                            <Label>Tier</Label>
+                            <Label $isDarkMode={isDarkMode}>Tier</Label>
                             <Select
+                                $isDarkMode={isDarkMode}
                                 value={newSponsor.tier}
                                 onChange={(e) => setNewSponsor({ ...newSponsor, tier: e.target.value as any })}
                             >
@@ -981,8 +1015,9 @@ const AdminSponsorsPage = () => {
                             </Select>
                         </FormGroup>
                         <FormGroup>
-                            <Label>Logo Emoji</Label>
+                            <Label $isDarkMode={isDarkMode}>Logo Emoji</Label>
                             <Input
+                                $isDarkMode={isDarkMode}
                                 type="text"
                                 placeholder="🎁"
                                 value={newSponsor.logo}
@@ -1005,16 +1040,17 @@ const AdminSponsorsPage = () => {
             {/* Money Modal */}
             {showMoneyModal && selectedSponsor && (
                 <ModalOverlay onClick={() => setShowMoneyModal(false)}>
-                    <Modal onClick={(e) => e.stopPropagation()}>
-                        <ModalTitle>
+                    <Modal $isDarkMode={isDarkMode} onClick={(e) => e.stopPropagation()}>
+                        <ModalTitle $isDarkMode={isDarkMode}>
                             {moneyAction === 'increase' ? 'Increase' : 'Decrease'} Sponsorship Amount
                         </ModalTitle>
-                        <p style={{ color: '#4b5563', marginBottom: '1rem', fontSize: '0.875rem' }}>
+                        <p style={{ color: isDarkMode ? '#94a3b8' : '#4b5563', marginBottom: '1rem', fontSize: '0.875rem' }}>
                             Sponsor: <strong>{selectedSponsor.name}</strong>
                         </p>
                         <FormGroup>
-                            <Label>Amount ($)</Label>
+                            <Label $isDarkMode={isDarkMode}>Amount ($)</Label>
                             <MoneyModalInput
+                                $isDarkMode={isDarkMode}
                                 type="number"
                                 placeholder="0.00"
                                 value={moneyAmount}
@@ -1038,18 +1074,19 @@ const AdminSponsorsPage = () => {
             {/* Edit Field Modal */}
             {showEditModal && selectedSponsor && (
                 <ModalOverlay onClick={() => setShowEditModal(false)}>
-                    <Modal onClick={(e) => e.stopPropagation()}>
-                        <ModalTitle>
+                    <Modal $isDarkMode={isDarkMode} onClick={(e) => e.stopPropagation()}>
+                        <ModalTitle $isDarkMode={isDarkMode}>
                             Edit {editFieldType === 'events' ? 'Events' : 'Reach'}
                         </ModalTitle>
-                        <p style={{ color: '#4b5563', marginBottom: '1rem', fontSize: '0.875rem' }}>
+                        <p style={{ color: isDarkMode ? '#94a3b8' : '#4b5563', marginBottom: '1rem', fontSize: '0.875rem' }}>
                             Sponsor: <strong>{selectedSponsor.name}</strong>
                         </p>
                         <FormGroup>
-                            <Label>
+                            <Label $isDarkMode={isDarkMode}>
                                 {editFieldType === 'events' ? 'Number of Events' : 'People Reached'}
                             </Label>
                             <Input
+                                $isDarkMode={isDarkMode}
                                 type={editFieldType === 'events' ? 'number' : 'text'}
                                 placeholder={editFieldType === 'events' ? '0' : 'e.g., 350K'}
                                 value={editFieldValue}
