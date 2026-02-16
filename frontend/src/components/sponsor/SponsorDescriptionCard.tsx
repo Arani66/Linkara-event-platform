@@ -18,7 +18,6 @@ export default function DescriptionCard({ value, onChange }: Props) {
           onChange={(e) => onChange?.(e.target.value)}
           multiline
           minRows={5}
-          placeholder=""
           fullWidth
           sx={{
             mt: 2,
