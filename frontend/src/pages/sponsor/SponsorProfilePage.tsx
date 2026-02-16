@@ -6,7 +6,7 @@ export default function SponsorProfilePage() {
   // ✅ Full option lists (includes “More” options)
   const preferredCategoryOptions = [
     "Web design",
-    "Hachathons",
+    "Hackathons",
     "Swimming",
     "Software Developement",
     "Table Tennis",
