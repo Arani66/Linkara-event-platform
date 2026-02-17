@@ -154,6 +154,41 @@ FROM users u
 WHERE u.email = 'sponsor2@example.com'
 ON CONFLICT DO NOTHING;
 
+
+-- ============================================================
+-- APPROVED SPONSOR 3 (for testing multiple sponsors)
+-- Email: sponsor3@example.com
+-- Password: 123
+-- ============================================================
+INSERT INTO users (email, password_hash, full_name, first_name, role, company_name, is_approved)
+VALUES (
+  'sponsor3@example.com',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  'Tech Innovators Sponsor',
+  'Tech',
+  'sponsor',
+  'Tech Innovators Ltd.',
+  true
+)
+ON CONFLICT (email) DO UPDATE
+SET 
+  password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  role = 'sponsor',
+  is_approved = true;
+
+-- Create sponsor profile
+INSERT INTO sponsors (user_id, company_name, preferred_categories, min_budget, max_budget, tier)
+SELECT 
+  u.id,
+  'Tech Innovators Ltd.',
+  '["Education", "Workshop", "Conference"]'::jsonb,
+  30000,
+  150000,
+  'enterprise'
+FROM users u
+WHERE u.email = 'sponsor3@example.com'
+ON CONFLICT DO NOTHING;
+
 -- ============================================================
 -- 6. VOLUNTEERS (for join requests)
 -- Email: volunteer1@example.com, volunteer2@example.com
@@ -167,72 +202,55 @@ ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
 -- ============================================================
--- 7. SAMPLE EVENTS
+-- 7. SAMPLE EVENTS (UPDATED - Only necessary fields)
 -- ============================================================
-INSERT INTO events (community_id, title, description, event_date, event_time, sponsor_name, is_public, pinned, status)
+INSERT INTO events (community_id, title, description, is_public)
 SELECT 
   c.id,
   'AI Workshop 2025',
   'A hands-on workshop covering the basics of machine learning and neural networks.',
-  '2025-03-15',
-  '14:00:00',
-  'TechCorp Inc.',
-  true,
-  true,
-  'upcoming'
+  true
 FROM communities c
 WHERE c.name = 'IEEE Student Branch'
 ON CONFLICT DO NOTHING;
 
-INSERT INTO events (community_id, title, description, event_date, event_time, sponsor_name, is_public, pinned, status)
+INSERT INTO events (community_id, title, description, is_public)
 SELECT 
   c.id,
   'Hackathon Night',
   'A 12-hour hackathon open to all members. Teams of 3-5 encouraged.',
-  '2025-04-02',
-  '18:00:00',
-  'StartupHub',
-  false,
-  false,
-  'upcoming'
+  false
 FROM communities c
 WHERE c.name = 'IEEE Student Branch'
 ON CONFLICT DO NOTHING;
 
-INSERT INTO events (community_id, title, description, event_date, event_time, sponsor_name, is_public, pinned, status)
+INSERT INTO events (community_id, title, description, is_public)
 SELECT 
   c.id,
   'Tech Talk: Cloud Computing',
   'An industry expert talks about modern cloud architecture and DevOps practices.',
-  '2025-03-28',
-  '10:00:00',
-  'CloudWave Solutions',
-  true,
-  false,
-  'upcoming'
+  true
 FROM communities c
 WHERE c.name = 'IEEE Student Branch'
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- 8. SAMPLE POSTS
+-- 8. SAMPLE POSTS (UPDATED - Only necessary fields)
 -- ============================================================
-INSERT INTO posts (community_id, caption, link, hashtags)
+INSERT INTO posts (community_id, caption, description)
 SELECT 
   c.id,
-  'Excited to announce our upcoming AI Workshop! Register now to secure your spot.',
-  'https://example.com/ai-workshop-register',
-  '["AI", "Workshop", "MachineLearning"]'::jsonb
+  'AI Workshop Announcement',
+  'Excited to announce our upcoming AI Workshop! Register now to secure your spot.'
 FROM communities c
 WHERE c.name = 'IEEE Student Branch'
 ON CONFLICT DO NOTHING;
 
-INSERT INTO posts (community_id, caption, link, hashtags)
+INSERT INTO posts (community_id, caption, description)
 SELECT 
   c.id,
-  'Hackathon Night is coming up! Start thinking about your project ideas and form your teams.',
-  NULL,
-  '["Hackathon", "Teamwork", "Innovation"]'::jsonb
+  'Hackathon Night Coming Up',
+  'Hackathon Night is coming up! Start thinking about your project ideas and form your teams.'
 FROM communities c
 WHERE c.name = 'IEEE Student Branch'
 ON CONFLICT DO NOTHING;

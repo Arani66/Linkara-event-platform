@@ -41,6 +41,7 @@ const DashboardContainer = styled.div<{ $isDarkMode?: boolean }>`
     width: 100%;
     padding: 1rem;
     background-color: ${props => props.$isDarkMode ? '#0f172a' : '#ffffff'};
+    overflow-x: hidden;
 
     @media (min-width: 768px) {
         padding: 1.5rem;
@@ -59,6 +60,10 @@ const HeaderSection = styled.div<{ $isDarkMode?: boolean }>`
     padding: 3rem 2rem;
     border-radius: 1.25rem;
     border: 1px solid ${props => props.$isDarkMode ? '#1e40af' : '#e0f2fe'};
+
+    @media (max-width: 640px) {
+        padding: 2.25rem 1.5rem;
+    }
 `;
 
 const HeaderTitleRow = styled.div`
@@ -67,6 +72,7 @@ const HeaderTitleRow = styled.div`
     justify-content: center;
     gap: 1rem;
     margin-bottom: 1.25rem;
+    flex-wrap: wrap;
 `;
 
 const TitleIcon = styled.div`
@@ -87,6 +93,7 @@ const Title = styled.h1`
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+    text-align: center;
 
     @media (min-width: 768px) {
         font-size: 2.25rem;
@@ -111,6 +118,11 @@ const ActionButtonsContainer = styled.div`
     justify-content: center;
     margin-top: 1.5rem;
     flex-wrap: wrap;
+
+    @media (max-width: 640px) {
+        flex-direction: column;
+        align-items: stretch;
+    }
 `;
 
 const AddSponsorButton = styled.button`
@@ -127,6 +139,11 @@ const AddSponsorButton = styled.button`
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+
+    @media (max-width: 640px) {
+        width: 100%;
+        justify-content: center;
+    }
 
     &:hover {
         transform: translateY(-2px);
@@ -152,6 +169,11 @@ const PreviewButton = styled.button`
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+
+    @media (max-width: 640px) {
+        width: 100%;
+        justify-content: center;
+    }
 
     &:hover {
         transform: translateY(-2px);

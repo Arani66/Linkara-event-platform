@@ -10,12 +10,18 @@ const hideScrollbarStyle = `
   }
 `;
 import logo from '../../assets/new_linkara_logo.png'
+import ieeeLogo from '../../assets/IEEE-Logo.png'
+import ietLogo from '../../assets/green logo erasebg-transformed.png'
+import vertexLogo from '../../assets/vertex for community2.jpg'
+import robotNexusLogo from '../../assets/robotnexusvolunteer.jpg'
 import AdminSidebar, { AdminNavKey } from '../../components/mainAdmin/AdminSidebar'
-import Topbar from '../../components/Topbar'
+import AdminTopbar from '../../components/mainAdmin/AdminTopbar'
 import Calendar from '../../components/Calendar'
 import EventCard from '../../components/EventCard'
 import AdminSponsorsPage from './AdminSponsorsPage'
 import { ThemeContext } from '../../App'
+import { useNavigate } from 'react-router-dom'
+import CommunityAdminHomePage from '../community/CommunityAdminHomePage'
 
 type ApprovalRequest = {
   id: number
@@ -121,6 +127,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   }, []);
   const themeContext = useContext(ThemeContext)
   const isDarkMode = themeContext?.isDarkMode ?? false
+  const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState<AdminNavKey>('approvals')
   const [requests, setRequests] = useState<ApprovalRequest[]>([])
   const [filteredRequests, setFilteredRequests] = useState<ApprovalRequest[]>([])
@@ -165,6 +172,32 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   ])
   const [filteredEvents, setFilteredEvents] = useState<any[]>(events)
   const [eventsSearchQuery, setEventsSearchQuery] = useState('')
+  const [communityStatuses, setCommunityStatuses] = useState<Record<string, 'monitored' | 'good' | null>>({})
+  const [selectedCommunity, setSelectedCommunity] = useState<string | null>(null)
+
+  const communityFallbackLogo = ieeeLogo
+  const adminCommunities = [
+    {
+      name: 'IEEE',
+      institution: 'Informatics Institute of Technology',
+      logo: ieeeLogo
+    },
+    {
+      name: 'IET',
+      institution: 'Informatics Institute of Technology',
+      logo: ietLogo || communityFallbackLogo
+    },
+    {
+      name: 'Vertex',
+      institution: 'Informatics Institute of Technology',
+      logo: vertexLogo || communityFallbackLogo
+    },
+    {
+      name: 'Robot Nexus',
+      institution: 'Informatics Institute of Technology',
+      logo: robotNexusLogo || communityFallbackLogo
+    }
+  ]
 
   useEffect(() => {
     fetchRequests()
@@ -374,7 +407,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const approvalsContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -384,9 +417,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <div className="w-full space-y-4">
-          <div className="flex justify-between items-center mb-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
             <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pending Approvals</h2>
             {!loading && requests.length > 0 && (
               <button 
@@ -519,7 +552,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const eventsContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={eventsSearchQuery}
         setSearchText={setEventsSearchQuery}
         showCreateButton={true}
@@ -530,7 +563,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onCreate={handleCreateEvent}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : 'bg-[#F8F9FA]'}`}>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : 'bg-[#F8F9FA]'}`}>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           <div className="lg:col-span-3 space-y-8">
             <div>
@@ -593,7 +626,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const sponsorsContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -603,7 +636,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <AdminSponsorsPage />
       </div>
     </>
@@ -611,7 +644,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const communitiesContent = (
     <>
-      <Topbar 
+      <AdminTopbar 
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -621,9 +654,115 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
       />
       
-      <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
-        <h2 className={`text-2xl font-bold mb-6 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Communities</h2>
-        <p className={isDarkMode ? 'text-slate-400' : 'text-gray-600'}>Communities are displayed in the sidebar. Click on any community to manage it.</p>
+      <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
+        {selectedCommunity ? (
+          <div className="admin-community-preview">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{selectedCommunity}</h2>
+                <p className={isDarkMode ? 'text-slate-400' : 'text-gray-600'}>Community feed preview</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedCommunity(null)}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold border transition ${
+                  isDarkMode
+                    ? 'border-slate-700 text-slate-200 hover:border-emerald-400'
+                    : 'border-gray-200 text-gray-700 hover:border-emerald-500'
+                }`}
+              >
+                Back to communities
+              </button>
+            </div>
+            <style>
+              {`.admin-community-preview aside { display: none !important; }`}
+            </style>
+            <div className="rounded-xl overflow-hidden border border-transparent">
+              <CommunityAdminHomePage />
+            </div>
+          </div>
+        ) : (
+          <>
+            <h2 className={`text-2xl font-bold mb-6 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Communities</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+              {adminCommunities.map((community) => {
+                const status = communityStatuses[community.name] || null
+                const statusLabel = status === 'monitored' ? 'Monitored' : status === 'good' ? 'Good' : ''
+
+                return (
+                  <div
+                    key={community.name}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedCommunity(community.name)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        setSelectedCommunity(community.name)
+                      }
+                    }}
+                    className={`text-left p-4 rounded-xl border shadow-sm transition-transform hover:-translate-y-1 ${
+                      isDarkMode
+                        ? 'bg-slate-900 border-slate-800 hover:border-emerald-400'
+                        : 'bg-white border-gray-200 hover:border-emerald-500'
+                    }`}
+                  >
+                    <div className="flex flex-col gap-3">
+                      <img
+                        src={community.logo || communityFallbackLogo}
+                        alt={community.name}
+                        className="h-28 w-28 object-contain rounded-full self-center"
+                      />
+                      <div className="text-center">
+                        <h3 className={`font-bold text-base ${isDarkMode ? 'text-slate-100' : 'text-gray-900'}`}>{community.name}</h3>
+                        <p className={`text-sm ${isDarkMode ? 'text-slate-400' : 'text-gray-600'}`}>{community.institution}</p>
+                        {statusLabel ? (
+                          <span className={`inline-flex mt-2 items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                            isDarkMode
+                              ? 'bg-emerald-900/40 text-emerald-200'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}>
+                            {statusLabel}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setCommunityStatuses((prev) => ({ ...prev, [community.name]: 'monitored' }))
+                          }}
+                          className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition ${
+                            isDarkMode
+                              ? 'border-slate-700 text-slate-200 hover:border-emerald-400'
+                              : 'border-gray-200 text-gray-700 hover:border-emerald-500'
+                          }`}
+                        >
+                          Mark Monitored
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setCommunityStatuses((prev) => ({ ...prev, [community.name]: 'good' }))
+                          }}
+                          className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition ${
+                            isDarkMode
+                              ? 'border-slate-700 text-slate-200 hover:border-emerald-400'
+                              : 'border-gray-200 text-gray-700 hover:border-emerald-500'
+                          }`}
+                        >
+                          Mark Good
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </>
+        )}
       </div>
     </>
   )
@@ -635,8 +774,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       <AdminSidebar active={activeTab} onSelect={setActiveTab} onLogout={onLogout} />
 
       <div
-        className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden hide-vertical-scrollbar"
-        style={{ marginLeft: '16rem', marginRight: '-1rem' }}
+        className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden hide-vertical-scrollbar md:ml-64"
       >
         {activeTab === 'approvals' ? (
           <div className="w-full h-full">
