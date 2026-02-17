@@ -1,6 +1,6 @@
 -- ============================================================
 -- LINKARA DATABASE INITIALIZATION
--- Merges existing tables with new Linkara platform tables
+-- Clean schema with only necessary fields
 -- ============================================================
 
 -- Drop new tables if they exist (for clean setup)
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   first_name TEXT,
-  full_name TEXT, -- NEW: Added for consistency
+  full_name TEXT,
   role TEXT,
   company_name TEXT,
   club_name TEXT,
@@ -32,9 +32,9 @@ CREATE TABLE IF NOT EXISTS users (
   interests JSONB,
   is_admin BOOLEAN DEFAULT false,
   is_approved BOOLEAN DEFAULT false,
-  community_id INTEGER, -- NEW: Link to communities
+  community_id INTEGER,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() -- NEW: For tracking updates
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
@@ -50,11 +50,11 @@ CREATE TABLE IF NOT EXISTS approval_requests (
   proof_of_community TEXT,
   psychographic JSONB,
   interests JSONB,
-  status TEXT DEFAULT 'pending', -- pending, approved, rejected
+  status TEXT DEFAULT 'pending',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   reviewed_at TIMESTAMP WITH TIME ZONE,
   reviewed_by INTEGER REFERENCES users(id),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() -- NEW
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 -- 3. Event cards table (EXISTING - KEPT AS-IS)
@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS event_cards (
 -- NEW TABLES (FOR LINKARA PLATFORM)
 -- ============================================================
 
--- 4. Communities table (NEW)
+-- 4. Communities table (CLEAN)
 CREATE TABLE IF NOT EXISTS communities (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
@@ -93,16 +93,16 @@ CREATE TABLE IF NOT EXISTS communities (
 
 CREATE INDEX idx_communities_admin ON communities(admin_id);
 
--- Add foreign key for users.community_id (after communities exists)
+-- Add foreign key for users.community_id
 ALTER TABLE users ADD CONSTRAINT IF NOT EXISTS fk_users_community 
   FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE SET NULL;
 
--- 5. Join requests table (NEW)
+-- 5. Join requests table
 CREATE TABLE IF NOT EXISTS join_requests (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
-  status TEXT DEFAULT 'pending', -- pending, accepted, rejected
+  status TEXT DEFAULT 'pending',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   UNIQUE (user_id, community_id)
@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS join_requests (
 CREATE INDEX idx_join_requests_community ON join_requests(community_id);
 CREATE INDEX idx_join_requests_status ON join_requests(status);
 
--- 6. Sponsors table (NEW)
+-- 6. Sponsors table
 CREATE TABLE IF NOT EXISTS sponsors (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -120,14 +120,14 @@ CREATE TABLE IF NOT EXISTS sponsors (
   min_budget DECIMAL(15, 2),
   max_budget DECIMAL(15, 2),
   past_categories JSONB,
-  tier TEXT DEFAULT 'basic', -- basic, premium, enterprise
+  tier TEXT DEFAULT 'basic',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 CREATE INDEX idx_sponsors_user ON sponsors(user_id);
 
--- 7. Proposals table (NEW)
+-- 7. Proposals table
 CREATE TABLE IF NOT EXISTS proposals (
   id SERIAL PRIMARY KEY,
   community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
@@ -137,8 +137,8 @@ CREATE TABLE IF NOT EXISTS proposals (
   deadline DATE,
   sponsor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   sponsor_name TEXT,
-  status TEXT DEFAULT 'draft', -- draft, sent
-  sponsor_decision TEXT DEFAULT 'pending', -- pending, accepted, rejected
+  status TEXT DEFAULT 'draft',
+  sponsor_decision TEXT DEFAULT 'pending',
   pdf_file_url TEXT,
   last_edited TIMESTAMP WITH TIME ZONE DEFAULT now(),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now()
@@ -148,46 +148,34 @@ CREATE INDEX idx_proposals_community ON proposals(community_id);
 CREATE INDEX idx_proposals_sponsor ON proposals(sponsor_id);
 CREATE INDEX idx_proposals_status ON proposals(status);
 
--- 8. Events table (NEW)
+-- 8. Events table (CLEAN - Only necessary fields)
 CREATE TABLE IF NOT EXISTS events (
   id SERIAL PRIMARY KEY,
   community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   description TEXT,
-  event_date DATE NOT NULL,
-  event_time TIME NOT NULL,
-  registration_deadline DATE,
-  sponsor_name TEXT,
   image_url TEXT,
   is_public BOOLEAN DEFAULT true,
-  requires_registration BOOLEAN DEFAULT false,
-  max_participants INTEGER,
-  pinned BOOLEAN DEFAULT false,
-  status TEXT DEFAULT 'upcoming', -- upcoming, registration_closed, today, completed, cancelled
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 CREATE INDEX idx_events_community ON events(community_id);
-CREATE INDEX idx_events_date ON events(event_date);
 
--- 9. Posts table (NEW)
+-- 9. Posts table (CLEAN - Only necessary fields)
 CREATE TABLE IF NOT EXISTS posts (
   id SERIAL PRIMARY KEY,
   community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
-  event_id INTEGER REFERENCES events(id) ON DELETE SET NULL,
   caption TEXT NOT NULL,
-  link TEXT,
-  hashtags JSONB,
+  description TEXT,
   image_url TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 CREATE INDEX idx_posts_community ON posts(community_id);
-CREATE INDEX idx_posts_event ON posts(event_id);
 
--- 10. Meetings table (NEW)
+-- 10. Meetings table
 CREATE TABLE IF NOT EXISTS meetings (
   id SERIAL PRIMARY KEY,
   sponsor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -199,7 +187,7 @@ CREATE TABLE IF NOT EXISTS meetings (
   start_time TIME NOT NULL,
   end_time TIME NOT NULL,
   meet_link TEXT,
-  status TEXT DEFAULT 'pending', -- pending, confirmed, cancelled
+  status TEXT DEFAULT 'pending',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   UNIQUE (community_admin_id, meeting_date, start_time)
@@ -208,11 +196,11 @@ CREATE TABLE IF NOT EXISTS meetings (
 CREATE INDEX idx_meetings_sponsor ON meetings(sponsor_id);
 CREATE INDEX idx_meetings_admin ON meetings(community_admin_id);
 
--- 11. Notifications table (NEW)
+-- 11. Notifications table
 CREATE TABLE IF NOT EXISTS notifications (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type TEXT NOT NULL, -- proposal, meeting, system, join_request
+  type TEXT NOT NULL,
   message TEXT NOT NULL,
   related_id INTEGER,
   is_read BOOLEAN DEFAULT false,

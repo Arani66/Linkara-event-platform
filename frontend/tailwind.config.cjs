@@ -8,7 +8,7 @@ export default {
       },
     },
   },
-  plugins: [ require('daisyui')],
+  plugins: [ require('flowbite'),require('daisyui')],
 
   
 }

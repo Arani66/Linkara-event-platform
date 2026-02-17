@@ -10,6 +10,9 @@ import CommunityAdminProposalRepository from "./pages/community/CommunityAdminPr
 import SponsorDashboard from "./pages/SponsorDashboard";
 import SponsorProposalRepository from "./pages/sponsor/SponsorProposalRepository";
 import UserDashboardCommunities1 from "./pages/UserDashboardCommunities1";
+import SponsorshipDashboardSponsorship from "./pages/sponsor/SponsorDashboardSponsorship";
+import UserDashboardCommunities2 from "./pages/UserDashboardCommunities2";
+import CommunityAdminEventsPage from "./pages/community/CommunityAdminEventsPage";
 
 /* ---------- Types ---------- */
 type View =
@@ -66,11 +69,17 @@ export default function App() {
   /* ---------- Theme Effect ---------- */
   useEffect(() => {
     localStorage.setItem("theme", isDarkMode ? "dark" : "light");
-    const html = document.documentElement;
-    isDarkMode ? html.classList.add("dark") : html.classList.remove("dark");
+    const htmlElement = document.documentElement;
+    if (isDarkMode) {
+      htmlElement.classList.add("dark");
+    } else {
+      htmlElement.classList.remove("dark");
+    }
   }, [isDarkMode]);
 
-  const toggleTheme = () => setIsDarkMode((prev) => !prev);
+  const toggleTheme = () => {
+    setIsDarkMode((prev) => !prev);
+  };
 
   /* ---------- Auth Handlers ---------- */
   function handleLogout() {
@@ -101,7 +110,7 @@ export default function App() {
     }
 
     if (u.role === "sponsor" && u.is_approved) {
-      window.location.href = "/sponsor/home";
+      window.location.href = "/sponsor/proposals";
       return;
     }
 
@@ -142,10 +151,17 @@ export default function App() {
         <Route path="/communityadmin/home/create-event" element={<CommunityAdminHomePage />} />
         <Route path="/communityadmin/proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/proposal/create-proposal" element={<CommunityAdminProposalRepository />} />
+        <Route path="/communityadmin/home/events" element={<CommunityAdminEventsPage />} />
+        
 
         {/* SPONSOR PROTECTED ROUTES */}
         <Route path="/sponsor/home" element={<SponsorDashboard />} />
         <Route path="/sponsor/proposals" element={<SponsorProposalRepository />} />
+        <Route path="/sponsor/sponsorships" element={<SponsorshipDashboardSponsorship />} />
+
+        {/*USER ROUTES */}
+        <Route path="/user/communities" element={<UserDashboardCommunities1 />} />  
+        <Route path="/user/communities2" element={<UserDashboardCommunities2 />} />
 
         {/* PLATFORM ADMIN ROUTE */}
         <Route path="/admin" element={<AdminDashboard onLogout={handleLogout} />} />
