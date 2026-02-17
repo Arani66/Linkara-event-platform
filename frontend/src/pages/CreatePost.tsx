@@ -139,9 +139,9 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
 
   // For each image in the array, render a clickable box
   return (
-    <div className="flex flex-wrap gap-4">
+    <div className="flex flex-col gap-6 ">
       <p className='font-bold'>IMAGE</p>
-      <div className='flex flex-wrap gap-4'>
+      <div className='flex flex-col gap-6 '>
       {image.map((img, index) => (
         <label
           key={index}
@@ -173,13 +173,20 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
 }
 type CreatePostProps={
   isOpen:boolean;
-  onClose:()=>void;
+  onSubmit:(data:{
+    caption:string;
+    label:string;
+    link:string;
+    image:(File|null)[];
+    documents:(File|null)[];
+  })=>void;
+  onCancel:()=>void;
 }
 
  // Import Portal
 // ... (Keep your other imports)
 
-function CreatePost({ isOpen, onClose }: CreatePostProps) {
+function CreatePost({ isOpen, onSubmit,onCancel }: CreatePostProps) {
   const { isDarkMode } = useTheme();
   const [caption, setCaption] = useState<string>('');
   const [label, setLabel] = useState<string>('');
@@ -193,7 +200,15 @@ function CreatePost({ isOpen, onClose }: CreatePostProps) {
   const submitHandler = (e: React.FormEvent) => {
     e.preventDefault();
     console.log("Form Submitted");
-    onClose();
+    const formData = {
+    caption,
+    label,
+    link,
+    image,
+    documents,
+    };
+    onSubmit(formData);
+    
   };
 
   // createPortal ensures the modal renders at the top level of the HTML body
@@ -213,7 +228,7 @@ function CreatePost({ isOpen, onClose }: CreatePostProps) {
         
         {/* Close Button */}
         <button 
-          onClick={onClose}
+          onClick={onCancel}
           className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors"
         >
           <span className="text-xl">✕</span>
@@ -235,7 +250,7 @@ function CreatePost({ isOpen, onClose }: CreatePostProps) {
             <div className="flex flex-col md:flex-row md:justify-end gap-4 mt-8">
               <button 
                 type="button" 
-                onClick={onClose} 
+                onClick={onCancel} 
                 className={`font-medium py-2 px-10 rounded-full transition-all shadow-lg hover:scale-105 active:scale-95 ${isDarkMode ? "bg-[#5be23d] text-black" : "bg-[#003d52] text-white"}`}
               >
                 Cancel
