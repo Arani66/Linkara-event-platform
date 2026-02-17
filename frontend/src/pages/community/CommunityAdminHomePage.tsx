@@ -2,8 +2,8 @@ import React, { useState, useRef, useEffect } from "react";
 import CommunitySidebar from "../../components/community/CommunitySidebar";
 import CommunityTopBar from "../../components/community/CommunityTopbar";
 import RightPanel from "../../components/RightPanel";
-import CreatePostForm from "../../components/CreatePostForm";
-import CreateEventForm from "../../components/CreateEventForm";
+import CreatePost from "../CreatePost";
+import CreateEvent from "../CreateEvent";
 import EventPostCard from "../../components/EventPostCard";
 import NewEventCard from "../../components/NewEventCard";
 import communityLogo from "../../assets/IEEE-Logo.png";
@@ -59,6 +59,7 @@ const CommunityAdminDashboard: React.FC = () => {
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
   const [activeForm, setActiveForm] = useState<"post" | "event" | null>(null);
   const [createDropdownOpen, setCreateDropdownOpen] = useState(false);
+  const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
 
   /* ---------- Data State ---------- */
   const [searchText, setSearchText] = useState("");
@@ -414,7 +415,8 @@ const CommunityAdminDashboard: React.FC = () => {
                   exit={{ opacity: 0, y: -10 }}
                   className="z-10 relative"
                 >
-                  <CreatePostForm
+                  <CreatePost
+                    isOpen={activeForm === "post"}
                     onSubmit={handleCreatePost}
                     onCancel={() => handleSetActiveForm(null)} // ✅ Updated to handle routing
                   />
@@ -427,7 +429,8 @@ const CommunityAdminDashboard: React.FC = () => {
                   exit={{ opacity: 0, y: -10 }}
                   className="z-10 relative"
                 >
-                  <CreateEventForm
+                  <CreateEvent
+                    isOpen={activeForm === "event"}
                     onSubmit={handleCreateEvent}
                     onCancel={() => handleSetActiveForm(null)} // ✅ Updated to handle routing
                   />
