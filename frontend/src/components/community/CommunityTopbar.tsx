@@ -365,8 +365,6 @@ const CommunityTopBar = forwardRef(
     const [profileOpen, setProfileOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
-    const [showDropdown, setShowDropdown] = useState(false);
-    const [activeForm, setActiveForm] = useState<"Post" | "Event" | null>(null);
 
     const [joinRequests, setJoinRequests] = useState<JoinRequest[]>(notifications);
 
