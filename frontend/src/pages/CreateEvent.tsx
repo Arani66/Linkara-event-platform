@@ -158,7 +158,7 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
       {image.map((img, index) => (
         <label
           key={index}
-          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
+          className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
         >
           {/* Show preview if an image is selected */}
           {img ? (
@@ -211,7 +211,7 @@ export function DocumentUpload({
       {documents.map((doc, index) => (
         <label
           key={index}
-          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
+          className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
         >
           {doc ? (
             <>
@@ -348,9 +348,16 @@ function DescriptionField({Des,setDes}:DescriptionFieldprops){
 }
 type CreateEventProps={
   isOpen:boolean;
-  onClose:()=>void;
+  onSubmit:(data:{
+    caption:string;
+    label:string;
+    link:string;
+    image:(File|null)[];
+    documents:(File|null)[];
+  })=>void;
+  onCancel:()=>void;
 }
-function CreateEvent({isOpen,onClose}:CreateEventProps) {
+function CreateEvent({isOpen,onSubmit,onCancel}:CreateEventProps) {
     const { isDarkMode } = useTheme();
     const [name,setName]=useState<string>('');
     const[date,setDate]=useState<Date>(new Date());
@@ -368,17 +375,24 @@ function CreateEvent({isOpen,onClose}:CreateEventProps) {
     const submitHandler=(e:React.FormEvent)=>{
         e.preventDefault();
         console.log("Form Submitted");
-        onClose(); 
+        onCancel(); 
         
     };
     return(
       <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className={`relative w-[70%] max-w-5xl max-h-[85vh] overflow-y-auto rounded-xl shadow-2xl p-8 animate-in fade-in zoom-in duration-200 
-        ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
+      <div className={`relative 
+  w-[95%] md:w-[80%] lg:w-[70%] 
+  max-w-5xl 
+  max-h-[90vh] md:max-h-[85vh]
+  overflow-y-auto 
+  rounded-xl shadow-2xl 
+  p-4 md:p-8
+  animate-in fade-in zoom-in duration-200 
+  ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
         
         {/* Close Button */}
         <button 
-          onClick={onClose}
+          onClick={onCancel}
           className="absolute top-4 right-4 text-gray-500 hover:text-black"
         >
           ✕
@@ -401,12 +415,12 @@ function CreateEvent({isOpen,onClose}:CreateEventProps) {
             <EventField Event={Event} setEvent={setEvent} />
             <DescriptionField Des={Des} setDes={setDes} />
             <EventReachField reach={reach} setReach={setReach} />
-            <div className='flex justify-start gap-20 mt-4'>
+            
             <DocumentUpload documents={documents} setDocuments={setDocuments} />
             <ImageUpload image={image} setImage={setImage} />
-            </div>
-            <div className='flex justify-end gap-4 mt-4'>
-              <button type="button" onClick={onClose} className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Cancel</button>
+            
+            <div className='flex flex-col md:flex-row md:justify-end gap-4 mt-8'>
+              <button type="button" onClick={onCancel} className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Cancel</button>
               <button type="submit" className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Post</button>
             </div>
           </div>
