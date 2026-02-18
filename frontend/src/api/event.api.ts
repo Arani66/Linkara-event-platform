@@ -7,26 +7,16 @@ export interface Event {
   community_name?: string;
   title: string;
   description: string;
-  event_date: string; // YYYY-MM-DD
-  event_time: string; // HH:MM:SS
-  registration_deadline?: string;
-  sponsor_name?: string;
   image_url?: string;
   is_public: boolean;
-  requires_registration: boolean;
-  max_participants?: number;
-  pinned: boolean;
-  status: 'upcoming' | 'registration_closed' | 'today' | 'completed' | 'cancelled';
   created_at: string;
   updated_at: string;
-  posts_count?: number;
 }
 
 export const eventAPI = {
   // Get all events (filtered)
   getAll: async (filters?: {
     is_public?: boolean;
-    status?: string;
     search?: string;
   }): Promise<Event[]> => {
     const response = await apiClient.get('/events', { params: filters });
@@ -47,26 +37,48 @@ export const eventAPI = {
     return response.data;
   },
 
-  // Community Admin - Delete event
+  // CREATE EVENT
+  create: async (data: {
+    title: string;
+    description: string;
+    is_public: boolean;
+    image?: File;
+  }): Promise<Event> => {
+    const formData = new FormData();
+    formData.append('title', data.title);
+    formData.append('description', data.description);
+    formData.append('is_public', String(data.is_public));
+    if (data.image) formData.append('image', data.image);
+
+    const response = await apiClient.post('/events', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    
+    return response.data || response;
+  },
+
+  // UPDATE EVENT
+  update: async (id: number, data: {
+    title?: string;
+    description?: string;
+    is_public?: boolean;
+    image?: File;
+  }): Promise<Event> => {
+    const formData = new FormData();
+    if (data.title) formData.append('title', data.title);
+    if (data.description) formData.append('description', data.description);
+    if (data.is_public !== undefined) formData.append('is_public', String(data.is_public));
+    if (data.image) formData.append('image', data.image);
+
+    const response = await apiClient.put(`/events/${id}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    
+    return response.data || response;
+  },
+
+  // DELETE EVENT
   delete: async (id: number): Promise<void> => {
     await apiClient.delete(`/events/${id}`);
-  },
-
-  // Community Admin - Pin/Unpin event
-  togglePin: async (id: number): Promise<Event> => {
-    const response = await apiClient.put(`/events/${id}/pin`);
-    return response.data;
-  },
-
-  // Get posts linked to event
-  getPosts: async (id: number): Promise<any[]> => {
-    const response = await apiClient.get(`/events/${id}/posts`);
-    return response.data;
-  },
-
-  // Update event status (auto-called by cron, can also be manual)
-  updateStatus: async (id: number, status: Event['status']): Promise<Event> => {
-    const response = await apiClient.put(`/events/${id}/status`, { status });
-    return response.data;
   },
 };

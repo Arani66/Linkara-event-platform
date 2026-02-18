@@ -22,7 +22,7 @@ import { useTheme } from "../../App";
 import { motion, AnimatePresence } from "framer-motion";
 import type { JoinRequest } from "../../types/notification";
 import { joinRequestAPI } from "../../api/joinRequest.api"; 
-import { useNavigate, useLocation } from "react-router-dom"; // ✅ Added useLocation
+import { useNavigate, useLocation } from "react-router-dom";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -58,9 +58,10 @@ const IconButton: React.FC<IconButtonProps> = ({
 };
 
 const NotificationIcon = ({ type }: { type: string }) => {
+  const { isDarkMode } = useTheme();
   const icons = {
     JOIN_REQUEST: (
-      <CircleUser size={16} className="text-blue-500 flex-shrink-0" />
+      <CircleUser size={16} className={`${isDarkMode ? "text-blue-400" : "text-[#04445F]"} flex-shrink-0`} />
     ),
     PROPOSAL: (
       <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />
@@ -85,12 +86,13 @@ const SearchBar: React.FC<{
     />
     <input
       type="text"
-      placeholder="Search proposals..."
+      placeholder="Search..."
       value={searchText}
       onChange={(e) => setSearchText(e.target.value)}
       className={`ml-2 md:ml-3 w-full h-7 md:h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
         isDarkMode ? "text-gray-200 placeholder-gray-500" : "text-[#04445F]"
       }`}
+      style={{ color: isDarkMode ? "white" : "black" }}
     />
   </div>
 );
@@ -101,7 +103,7 @@ const NotificationPanel: React.FC<{
   onReject?: (id: number) => void;
   isDarkMode: boolean;
   unreadCount: number;
-}> = ({ notifications, onAccept, onReject, isDarkMode, unreadCount }) => (
+}> = ({ notifications, onAccept, onReject, isDarkMode }) => (
   <motion.div
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
@@ -113,8 +115,8 @@ const NotificationPanel: React.FC<{
     <div
       className={`px-4 py-3 border-b flex justify-between items-center ${
         isDarkMode
-          ? "border-gray-700/50 bg-gray-900/50"
-          : "border-gray-200 bg-gray-50/50"
+          ? "border-gray-700/50 bg-gray-900/50 text-white"
+          : "border-gray-200 bg-gray-50/50 text-[#04445F]"
       }`}
     >
       <span className="text-xs font-bold uppercase tracking-wider">
@@ -141,7 +143,7 @@ const NotificationPanel: React.FC<{
               <div className="flex-1 min-w-0">
                 <p
                   className={`text-xs font-bold leading-snug break-words ${
-                    isDarkMode ? "text-gray-200" : "text-gray-800"
+                    isDarkMode ? "text-gray-200" : "text-[#04445F]"
                   }`}
                 >
                   {n.name} wants to join
@@ -193,7 +195,7 @@ const ProfileDropdown: React.FC<{ isDarkMode: boolean; onLogout: () => void }> =
           className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
             isDarkMode
               ? "hover:bg-gray-700 text-gray-200"
-              : "hover:bg-gray-100 text-gray-800"
+              : "hover:bg-gray-100 text-[#04445F]"
           }`}
         >
           <Icon size={16} /> {label}
@@ -222,7 +224,7 @@ const MobileMenu: React.FC<{
   onCreateClick?: () => void;
   showCreateButton?: boolean;
   onLogout: () => void;
-  currentPage: string; // ✅ Added to determine navigation
+  currentPage: string;
 }> = ({
   isDarkMode,
   unreadCount,
@@ -248,22 +250,20 @@ const MobileMenu: React.FC<{
         {showCreateButton && (
           <button
             onClick={() => {
-              // ✅ Routing logic for mobile
               if (currentPage.includes('proposal')) {
                 navigate("/communityadmin/proposal/create-proposal");
               } else {
-                // If on home, this button opens the desktop dropdown logic
                 onCreateClick?.();
               }
             }}
             className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
               isDarkMode
                 ? "hover:bg-gray-700 text-gray-200"
-                : "hover:bg-gray-100 text-gray-800"
+                : "hover:bg-gray-100 text-[#04445F]"
             }`}
           >
             <Plus size={18} />
-            <span>{currentPage.includes('proposal') ? 'Create Proposal' : 'Create'}</span>
+            <span className="font-bold">{currentPage.includes('proposal') ? 'Create Proposal' : 'Create'}</span>
           </button>
         )}
         <button
@@ -271,12 +271,12 @@ const MobileMenu: React.FC<{
           className={`w-full px-4 py-2.5 flex items-center justify-between transition-colors ${
             isDarkMode
               ? "hover:bg-gray-700 text-gray-200"
-              : "hover:bg-gray-100 text-gray-800"
+              : "hover:bg-gray-100 text-[#04445F]"
           }`}
         >
           <div className="flex items-center gap-3">
-            <Bell size={18} />
-            <span className="text-sm">Join Requests</span>
+            <Bell size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
+            <span className="text-sm font-bold">Join Requests</span>
           </div>
           {unreadCount > 0 && (
             <span className="ml-2 px-2 py-0.5 text-xs font-bold bg-red-500 text-white rounded-full">
@@ -289,11 +289,11 @@ const MobileMenu: React.FC<{
           className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
             isDarkMode
               ? "hover:bg-gray-700 text-gray-200"
-              : "hover:bg-gray-100 text-gray-800"
+              : "hover:bg-gray-100 text-[#04445F]"
           }`}
         >
-          <Calendar size={18} />
-          <span>Calendar</span>
+          <Calendar size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
+          <span className="font-bold">Calendar</span>
         </button>
         {[
           { icon: CircleUser, label: "My Profile" },
@@ -305,11 +305,11 @@ const MobileMenu: React.FC<{
             className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
               isDarkMode
                 ? "hover:bg-gray-700 text-gray-200"
-                : "hover:bg-gray-100 text-gray-800"
+                : "hover:bg-gray-100 text-[#04445F]"
             }`}
           >
-            <Icon size={18} />
-            <span>{label}</span>
+            <Icon size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
+            <span className="font-bold">{label}</span>
           </button>
         ))}
         <div
@@ -322,7 +322,7 @@ const MobileMenu: React.FC<{
           }`}
         >
           <LogOut size={18} />
-          <span>Sign Out</span>
+          <span className="font-bold">Sign Out</span>
         </button>
       </div>
     </motion.div>
@@ -342,7 +342,7 @@ interface TopBarProps {
   onSidebarToggle?: () => void;
 }
 
-const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
+const CommunityTopBar = forwardRef(
   (
     {
       searchText = "",
@@ -355,18 +355,17 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
       setIsRightPanelOpen = () => {},
       isSidebarOpen = false,
       onSidebarToggle = () => {},
-    },
-    ref,
+    }: TopBarProps,
+    ref: React.ForwardedRef<HTMLDivElement>,
   ) => {
     const { isDarkMode, toggleTheme } = useTheme();
     const navigate = useNavigate();
-    const location = useLocation(); // ✅ Added to get current URL path
+    const location = useLocation();
     const [notifOpen, setNotifOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
 
-    // Local state for join requests
     const [joinRequests, setJoinRequests] = useState<JoinRequest[]>(notifications);
 
     const notifRef = useRef<HTMLDivElement>(null);
@@ -374,7 +373,6 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
 
-    // Fetch join requests on mount
     useEffect(() => {
       const fetchJoinRequests = async () => {
         try {
@@ -387,7 +385,6 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
       fetchJoinRequests();
     }, []);
 
-    // Update local state when props change
     useEffect(() => {
       setJoinRequests(notifications);
     }, [notifications]);
@@ -409,7 +406,6 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
         document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // Accept handler with API call
     const handleAcceptRequest = async (id: number) => {
       try {
         await joinRequestAPI.accept(id);
@@ -417,11 +413,9 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
         onAccept?.(id);
       } catch (err: any) {
         console.error('Failed to accept request:', err);
-        alert(err.error || 'Failed to accept request');
       }
     };
 
-    // Reject handler with API call
     const handleRejectRequest = async (id: number) => {
       try {
         await joinRequestAPI.reject(id);
@@ -429,18 +423,15 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
         onReject?.(id);
       } catch (err: any) {
         console.error('Failed to reject request:', err);
-        alert(err.error || 'Failed to reject request');
       }
     };
 
-    // Logout handler
     const handleLogout = () => {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       navigate('/login');
     };
 
-    // Get user info from localStorage
     const [userInfo, setUserInfo] = useState({ name: 'Community Admin', community: 'IEEE Branch' });
     
     useEffect(() => {
@@ -473,7 +464,6 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
             : "bg-white border-slate-200"
         }`}
       >
-        {/* LEFT: Hamburger + Search / Logo */}
         <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-xs lg:max-w-sm">
           <button
             onClick={onSidebarToggle}
@@ -482,7 +472,6 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                 ? "text-gray-200 hover:bg-gray-700"
                 : "text-[#04445F] hover:bg-[#E2E8F0]"
             }`}
-            aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
           >
             <AnimatePresence mode="wait">
               <motion.div
@@ -506,9 +495,7 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
           </div>
         </div>
 
-        {/* RIGHT: Actions */}
         <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
-          {/* Mobile Search */}
           <div className="sm:hidden relative" ref={searchRef}>
             <IconButton
               icon={Search}
@@ -523,7 +510,7 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                   className={`fixed top-14 left-0 right-0 p-3 shadow-lg z-30 ${isDarkMode ? "bg-gray-900" : "bg-white"}`}
                 >
                   <div
-                    className={`flex items-center rounded-full px-4 py-2 border transition-all duration-200 focus-within:!border-blue-500 focus-within:!ring-2 focus-within:!ring-blue-400 ${
+                    className={`flex items-center rounded-full px-4 py-2 border transition-all duration-200 focus-within:!border-blue-500 ${
                       isDarkMode
                         ? "bg-gray-800 border-gray-700"
                         : "bg-white border-slate-200"
@@ -534,7 +521,7 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                     />
                     <input
                       type="text"
-                      placeholder="Search proposals..."
+                      placeholder="Search..."
                       value={searchText}
                       onChange={(e) => setSearchText(e.target.value)}
                       autoFocus
@@ -542,16 +529,8 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                         isDarkMode ? "text-gray-200" : "text-[#04445F]"
                       }`}
                     />
-                    <button
-                      onClick={() => setSearchOpen(false)}
-                      className="ml-2"
-                    >
-                      <X
-                        size={20}
-                        className={
-                          isDarkMode ? "text-gray-400" : "text-gray-600"
-                        }
-                      />
+                    <button onClick={() => setSearchOpen(false)} className="ml-2">
+                      <X size={20} className={isDarkMode ? "text-gray-400" : "text-gray-600"} />
                     </button>
                   </div>
                 </motion.div>
@@ -559,15 +538,12 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
             </AnimatePresence>
           </div>
 
-          {/* Desktop Create Button */}
           {showCreateButton && (
             <button
               onClick={() => {
-                // ✅ Routing logic: If on proposal page, clicking create should navigate
                 if (location.pathname.includes('proposal')) {
                   navigate("/communityadmin/proposal/create-proposal");
                 } else {
-                  // Default behavior for home dropdown
                   onCreateClick();
                 }
               }}
@@ -578,13 +554,20 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
               }`}
             >
               <Plus size={20} />
-              <span className="text-sm font-medium">Create</span>
+              <span className="text-sm font-bold">Create</span>
             </button>
           )}
+          {/* Conditional forms */}
+          {activeForm === "Post" && (
+            <CreatePost isOpen={true} onClose={() => setActiveForm(null)} />
+          )}
+          {activeForm === "Event" && (
+            <CreateEvent isOpen={true} onClose={() => setActiveForm(null)} />
+          )}
+          
 
           <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
 
-          {/* Calendar Toggle */}
           <div className="hidden md:block xl:hidden">
             <IconButton
               icon={Calendar}
@@ -592,7 +575,6 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
             />
           </div>
 
-          {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-2">
             <div ref={notifRef} className="relative">
               <IconButton
@@ -623,9 +605,7 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
               }}
             >
               <div className="text-right cursor-default hidden lg:block">
-                <p
-                  className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-gray-800"}`}
-                >
+                <p className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
                   {userInfo.name}
                 </p>
                 <span className="text-[10px] text-gray-500 font-medium">
@@ -648,7 +628,6 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
             </div>
           </div>
 
-          {/* Mobile Menu */}
           <div className="md:hidden relative" ref={mobileMenuRef}>
             <IconButton
               icon={MoreVertical}
@@ -674,12 +653,11 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                     setMobileMenuOpen(false);
                   }}
                   onLogout={handleLogout}
-                  currentPage={location.pathname} // ✅ Passed current path to mobile menu
+                  currentPage={location.pathname}
                 />
               )}
             </AnimatePresence>
 
-            {/* Mobile Notification Overlay */}
             <AnimatePresence>
               {notifOpen && (
                 <motion.div
@@ -704,12 +682,12 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                           : "border-gray-200 bg-gray-50"
                       }`}
                     >
-                      <span className="text-sm font-bold">Join Requests</span>
+                      <span className={`text-sm font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>Join Requests</span>
                       <button onClick={() => setNotifOpen(false)}>
                         <X
                           size={20}
                           className={
-                            isDarkMode ? "text-gray-400" : "text-gray-600"
+                            isDarkMode ? "text-gray-400" : "text-[#04445F]"
                           }
                         />
                       </button>
@@ -736,7 +714,7 @@ const CommunityTopBar = forwardRef<HTMLDivElement, TopBarProps>(
                                   className={`text-sm font-bold leading-snug break-words ${
                                     isDarkMode
                                       ? "text-gray-200"
-                                      : "text-gray-800"
+                                      : "text-[#04445F]"
                                   }`}
                                 >
                                   {n.name} wants to join
