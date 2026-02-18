@@ -59,35 +59,13 @@ type ImageUploadProps={
   image:(File|null)[];
   setImage:React.Dispatch<React.SetStateAction<(File|null)[]>>;
 }
-type BudgetFieldProps={
-  budget:string;
-  setBudget:React.Dispatch<React.SetStateAction<string>>
-}
-type DeadlineFieldProps={
-  deadline:Date;
-  setDead:React.Dispatch<React.SetStateAction<Date>>
-}
+
 type EmailFieldProps={
   email:string;
   setEmail:React.Dispatch<React.SetStateAction<string>>
 }
-type EventReachFieldProps={
-  reach:string;
-  setReach:React.Dispatch<React.SetStateAction<string>>
-}
-function EventReachField({reach,setReach}:EventReachFieldProps){
-  return(
-    <div className='gap-2 flex flex-col'>
-    <p className='font-bold'>EVENT REACH</p>
-    <div className='flex items-center'>
-    <div className='iconholder'>
-    <PersonStanding color='white' size={18} className=''/>
-    </div>
-    <input type='text' className='BoxField' value={reach} onChange={(e)=>setReach(e.target.value)}/>
-    </div>
-    </div>
-  )
-}
+
+
 function EmailField({email,setEmail}:EmailFieldProps){
   
 
@@ -102,38 +80,7 @@ function EmailField({email,setEmail}:EmailFieldProps){
             </div>
             </div>)
 }
-function DeadLine({deadline,setDead}:DeadlineFieldProps){
-  return( <div className='gap-2 flex flex-col'>
-            
-            <p className='font-bold'>DEADLINE</p>
-            <div className='flex items-center'>
-            <div className='iconholder'>
-            <Calendar color='white' size={18} className=''/>
-            </div>
-            <input type='date' className="BoxField" value={deadline.toISOString().split("T")[0]} onChange={(e)=>setDead(new Date(e.target.value))} />
-            </div>
-            
 
-        </div>)
-}
-function BudgetField({budget,setBudget}:BudgetFieldProps){
-  return(
-    <div className='gap-2 flex flex-col'>
-            
-            <p className='font-bold'>BUDGET</p>
-            <div className='flex items-center'>
-            <div className='iconholder'>
-            <DollarSign color='white' size={18} className=''/>
-            </div>
-            <input type='Text' className="BoxField" value={budget} onChange={(e)=>setBudget(e.target.value)} />
-            </div>
-            
-
-        </div>
-
-  );
-
-}
 export function ImageUpload({ image, setImage }: ImageUploadProps) {
   const { isDarkMode } = useTheme();
   // This handles user selecting a file
@@ -408,13 +355,12 @@ function CreateEvent({isOpen,onSubmit,onCancel}:CreateEventProps) {
                <TimeField Time={Time} setTime={setTime} />
             </div>
             <LocationField Location={Location} setLocation={setLocation} />
-            <BudgetField budget={budget} setBudget={setBudget} />
-            <DeadLine deadline={deadline} setDead={setDead} />
+            
             <EmailField email={email} setEmail={setEmail} />
             <AccessField Access={Access} setAccess={setAccess} />
             <EventField Event={Event} setEvent={setEvent} />
             <DescriptionField Des={Des} setDes={setDes} />
-            <EventReachField reach={reach} setReach={setReach} />
+            
             
             <DocumentUpload documents={documents} setDocuments={setDocuments} />
             <ImageUpload image={image} setImage={setImage} />
