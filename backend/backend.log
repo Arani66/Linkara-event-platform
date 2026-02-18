@@ -1,0 +1,13 @@
+
+> sdgp-backend@0.1.0 dev
+> cross-env NODE_ENV=development ts-node-dev --respawn --transpile-only index.ts
+
+[INFO] 02:53:24 ts-node-dev ver. 2.0.0 (using ts-node ver. 10.9.2, typescript ver. 5.9.3)
+ Backend server running on port 5001
+ API available at http://localhost:5001/api
+Error: self-signed certificate in certificate chain
+    at /workspaces/SDGP/backend/node_modules/pg-pool/index.js:45:11
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at /workspaces/SDGP/backend/routes/auth.ts:146:20 {
+  code: 'SELF_SIGNED_CERT_IN_CHAIN'
+}
