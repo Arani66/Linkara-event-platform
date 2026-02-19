@@ -94,7 +94,8 @@ CREATE TABLE IF NOT EXISTS communities (
 CREATE INDEX idx_communities_admin ON communities(admin_id);
 
 -- Add foreign key for users.community_id
-ALTER TABLE users ADD CONSTRAINT IF NOT EXISTS fk_users_community 
+ALTER TABLE users DROP CONSTRAINT IF EXISTS fk_users_community;
+ALTER TABLE users ADD CONSTRAINT fk_users_community 
   FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE SET NULL;
 
 -- 5. Join requests table
@@ -102,7 +103,7 @@ CREATE TABLE IF NOT EXISTS join_requests (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
-  status TEXT DEFAULT 'pending',
+  status TEXT CHECK (status IN ('pending', 'approved', 'rejected')) DEFAULT 'pending',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   UNIQUE (user_id, community_id)
@@ -135,13 +136,14 @@ CREATE TABLE IF NOT EXISTS proposals (
   category TEXT,
   budget DECIMAL(15, 2) NOT NULL,
   deadline DATE,
-  sponsor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  sponsor_id INTEGER REFERENCES sponsors(id) ON DELETE SET NULL,
   sponsor_name TEXT,
-  status TEXT DEFAULT 'draft',
-  sponsor_decision TEXT DEFAULT 'pending',
+  status TEXT CHECK (status IN ('draft', 'sent', 'approved', 'rejected')) DEFAULT 'draft',
+  sponsor_decision TEXT CHECK (sponsor_decision IN ('pending', 'accepted', 'rejected')) DEFAULT 'pending',
   pdf_file_url TEXT,
   last_edited TIMESTAMP WITH TIME ZONE DEFAULT now(),
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT now()
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 CREATE INDEX idx_proposals_community ON proposals(community_id);
@@ -187,7 +189,7 @@ CREATE TABLE IF NOT EXISTS meetings (
   start_time TIME NOT NULL,
   end_time TIME NOT NULL,
   meet_link TEXT,
-  status TEXT DEFAULT 'pending',
+  status TEXT CHECK (status IN ('pending', 'confirmed', 'cancelled', 'completed')) DEFAULT 'pending',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   UNIQUE (community_admin_id, meeting_date, start_time)
@@ -248,4 +250,7 @@ CREATE TRIGGER update_event_cards_updated_at BEFORE UPDATE ON event_cards
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_approval_requests_updated_at BEFORE UPDATE ON approval_requests
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_proposals_updated_at BEFORE UPDATE ON proposals
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
