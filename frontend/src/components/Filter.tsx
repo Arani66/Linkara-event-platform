@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useState } from "react";
 
-// Unified Props to keep things clean
 type FilterProps = {
   value: string;
   onChange: React.Dispatch<React.SetStateAction<string>>;
@@ -8,10 +7,17 @@ type FilterProps = {
 
 function EducationalInstitute({ value, onChange }: FilterProps) {
   return (
-    /* Removed the <form> tag to prevent layout shifting */
-    <select 
-      className="select  select-sm w-full max-w-xs border-[#04445f] hover:border-[#04445f] hover:border-2 hover:shadow-[0_4px_6px_rgba(0,0,0,0.08)] text-[#2D5A4C]" 
-      value={value} 
+    <select
+      className="
+        select select-sm
+        w-full
+        border-[#04445f]
+        hover:border-[#04445f]
+        hover:border-2
+        hover:shadow-[0_4px_6px_rgba(0,0,0,0.08)]
+        text-[#2D5A4C]
+      "
+      value={value}
       onChange={(e) => onChange(e.target.value)}
     >
       <option value="" disabled>School/University</option>
@@ -23,11 +29,19 @@ function EducationalInstitute({ value, onChange }: FilterProps) {
   );
 }
 
-function ClubAndSociety({ value, onChange }: FilterProps){
+function ClubAndSociety({ value, onChange }: FilterProps) {
   return (
-    <select 
-      className="select select-sm w-full max-w-xs border-[#04445f] hover:border-[#04445f] hover:border-2 hover:shadow-[0_4px_6px_rgba(0,0,0,0.08)] text-[#2D5A4C]" 
-      value={value} 
+    <select
+      className="
+        select select-sm
+        w-full
+        border-[#04445f]
+        hover:border-[#04445f]
+        hover:border-2
+        hover:shadow-[0_4px_6px_rgba(0,0,0,0.08)]
+        text-[#2D5A4C]
+      "
+      value={value}
       onChange={(e) => onChange(e.target.value)}
     >
       <option value="" disabled>Club and Society</option>
@@ -39,11 +53,19 @@ function ClubAndSociety({ value, onChange }: FilterProps){
   );
 }
 
-function Category({ value, onChange }: FilterProps){
+function Category({ value, onChange }: FilterProps) {
   return (
-    <select 
-      className="select select-sm w-full max-w-xs border-[#04445f] hover:border-[#04445f] hover:border-2 hover:shadow-[0_4px_6px_rgba(0,0,0,0.08)] text-[#2D5A4C]" 
-      value={value} 
+    <select
+      className="
+        select select-sm
+        w-full
+        border-[#04445f]
+        hover:border-[#04445f]
+        hover:border-2
+        hover:shadow-[0_4px_6px_rgba(0,0,0,0.08)]
+        text-[#2D5A4C]
+      "
+      value={value}
       onChange={(e) => onChange(e.target.value)}
     >
       <option value="" disabled>Category</option>
@@ -56,20 +78,22 @@ function Category({ value, onChange }: FilterProps){
 }
 
 export default function Filter() {
-  const [filter1, setFilter1] = useState<string>('');
-  const [filter2, setFilter2] = useState<string>('');
-  const [filter3, setFilter3] = useState<string>('');
+  const [filter1, setFilter1] = useState("");
+  const [filter2, setFilter2] = useState("");
+  const [filter3, setFilter3] = useState("");
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-6 p-4 sm:p-6 md:p-10 bg-white">
-      <label className="text-[#04445f] font-semibold text-lg">Select an option</label>
-      
-      {/* Container to ensure they stay centered and aligned */}
-      <div className="flex flex-col gap-4 w-full items-center">
+    <div className="min-h-screen flex items-center justify-center bg-white p-6">
+      <div className="w-full max-w-xs flex flex-col gap-4">
+        <label className="text-[#04445f] font-semibold text-lg">
+          Select an option
+        </label>
+
         <EducationalInstitute value={filter1} onChange={setFilter1} />
         <ClubAndSociety value={filter2} onChange={setFilter2} />
-        <Category value={filter3} onChange={setFilter3} />  
+        <Category value={filter3} onChange={setFilter3} />
       </div>
     </div>
   );
 }
+

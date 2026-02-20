@@ -6,7 +6,8 @@
     "db:start": "docker-compose up -d && echo 'Waiting for database...' && sleep 5",
     "db:stop": "docker-compose down",
     "db:restart": "npm run db:stop && npm run db:start",
-    "dev": "npm run db:start && concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev": "npm run db:start && npx concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:supabase": "npx concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
     "dev:backend": "PORT=5001 npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev -- --host"
   },

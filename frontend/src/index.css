@@ -939,70 +939,100 @@ input.search-input {
   -ms-overflow-style: none; /* IE and Edge */
   scrollbar-width: none; /* Firefox */
 }
-input.CurvedField{
-  width: 200px;
+/* Base styles (mobile first) */
+input.CurvedField {
+  width: 100%;
+  max-width: 300px;        /* prevents becoming too large */
+  height: 36px;
+  padding: 0 12px;
   border-radius: 12px;
   background-color: #f4f4f4;
-  height:30px;
-  line-height: 10px;
-  
+  font-size: 14px;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
 }
-.dark input.CurvedField{
-  width: 200px;
-  border-radius: 12px;
+
+.dark input.CurvedField {
   background-color: white;
-  height:30px;
-  line-height: 10px;
   color: black;
-  
 }
-input.CurvedField:focus{
- 
+
+input.CurvedField:focus {
   outline: none;
-  border-color: #3a7f96;                 /* focus border */
-  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25); /* soft focus ring */
-  background:#f4f4f4;
+  border-color: #3a7f96;
+  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25);
 }
-input.BoxField{
-  width: 200px;
+
+/* Box Field */
+input.BoxField {
+  width: 100%;
+  max-width: 300px;
+  height: 36px;
+  padding: 0 12px;
   background-color: #f4f4f4;
-  height:30px;
-  line-height: 10px;
-  border-radius: 0px;
+  border-radius: 0;
+  font-size: 14px;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.dark input.BoxField {
+  background-color: white;
+  color: black;
+  border: 1px solid #374151;
+}
+
+input.BoxField:focus {
+  outline: none;
+  border: 1.5px solid #3a7f96;
+  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25);
+}
+
+
+
+/* Desktop */
+@media (min-width: 1024px) {
+  input.CurvedField,
+  input.BoxField {
+    max-width: 400px;
+    height: 40px;
+    font-size: 16px;
+  }
+}
+
+.iconholder {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;           /* prevents shrinking */
+  background-color: #04445f;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+     /* makes it softer */
+  transition: all 0.2s ease;
+}
+
+.dark .iconholder {
+  background-color: #5be23d;
   
 }
-.dark input.BoxField {
-  background-color: white;   /* real dark */
-  color: #e5e7eb;
-  border: 1px solid #374151;
-  color: black;
+
+/* Tablet */
+@media (min-width: 768px) {
+  .iconholder {
+    width: 38px;
+    height: 38px;
+  }
 }
-input.BoxField:focus{
- 
-  outline: none;
-  border:1.5px solid #3a7f96;                 /* focus border */
-  box-shadow: 0 0 0 3px rgba(58, 127, 150, 0.25); /* soft focus ring */
-  background:#f4f4f4;
-}
-.iconholder{
-  height:30px;
-  width: 30px;
-  border: "1px solid #ccc";
-  background-color: #04445f;
-  padding: "20px";
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.dark .iconholder{
-  height:30px;
-  width: 30px;
-  border: "1px solid #ccc";
-  background-color: #5be23d;
-  padding: "20px";
-  display: flex;
-  justify-content: center;
-  align-items: center;
+
+/* Desktop */
+@media (min-width: 1024px) {
+  .iconholder {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 textarea{
