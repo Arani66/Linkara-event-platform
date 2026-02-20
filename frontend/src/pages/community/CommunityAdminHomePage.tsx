@@ -45,6 +45,8 @@ type JoinRequest = {
   email: string;
 };
 
+type FeedTab = "posts" | "events" | "all";
+
 const CommunityAdminDashboard: React.FC = () => {
   const { isDarkMode } = useTheme();
   const navigate = useNavigate();
@@ -56,6 +58,7 @@ const CommunityAdminDashboard: React.FC = () => {
   const [activeForm, setActiveForm] = useState<"post" | "event" | null>(null);
   const [createDropdownOpen, setCreateDropdownOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<{ type: 'post' | 'event', id: number } | null>(null);
+  const [activeTab, setActiveTab] = useState<FeedTab>("all");
 
   /* ---------- Data State ---------- */
   const [searchText, setSearchText] = useState("");
@@ -68,9 +71,21 @@ const CommunityAdminDashboard: React.FC = () => {
 
   const createBtnRef = useRef<HTMLDivElement>(null);
 
-  /* ---------- Theme Sync ---------- */
+  /* ---------- Theme ---------- */
   const middlePanelBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
-  const cardBg = isDarkMode ? "bg-gray-900" : "bg-white";
+
+  // Tab nav background: teal in light mode, dark gray in dark mode
+  const tabNavBg = isDarkMode ? "bg-gray-900" : "bg-[#04445F]";
+
+  // Active tab: white bg with teal text in light, blue-tinted in dark
+  const activeTabStyle = isDarkMode
+    ? "bg-gray-700 text-blue-400"
+    : "bg-white text-[#04445F]";
+
+  // Inactive tab: transparent with white text in light, gray text in dark
+  const inactiveTabStyle = isDarkMode
+    ? "text-gray-400 hover:bg-gray-800"
+    : "text-white/70 hover:text-white hover:bg-white/10";
 
   /* ---------- Routing Logic ---------- */
   useEffect(() => {
@@ -106,9 +121,8 @@ const CommunityAdminDashboard: React.FC = () => {
         setMemberCount(stats.member_count);
 
         const feed = await communityAPI.getFeed();
-
         const API_BASE_URL = 'http://localhost:5001';
-        
+
         const transformedEvents = feed.events.map((e: any) => ({
           id: e.id,
           eventName: e.title,
@@ -117,7 +131,7 @@ const CommunityAdminDashboard: React.FC = () => {
           isPublic: e.is_public,
           createdAt: e.created_at,
         }));
-        
+
         const transformedPosts = feed.posts.map((p: any) => ({
           id: p.id,
           heading: p.caption,
@@ -131,7 +145,6 @@ const CommunityAdminDashboard: React.FC = () => {
 
         const requests = await joinRequestAPI.getAll();
         setJoinRequests(requests);
-
       } catch (err: any) {
         console.error('Failed to fetch dashboard data:', err);
         setError(err.error || 'Failed to load dashboard data');
@@ -150,7 +163,6 @@ const CommunityAdminDashboard: React.FC = () => {
       setJoinRequests((prev) => prev.filter((req) => req.id !== id));
       setMemberCount((prev) => prev + 1);
     } catch (err: any) {
-      console.error('Failed to accept request:', err);
       alert(err.error || 'Failed to accept request');
     }
   };
@@ -160,36 +172,25 @@ const CommunityAdminDashboard: React.FC = () => {
       await joinRequestAPI.reject(id);
       setJoinRequests((prev) => prev.filter((req) => req.id !== id));
     } catch (err: any) {
-      console.error('Failed to reject request:', err);
       alert(err.error || 'Failed to reject request');
     }
   };
 
   const handleCreatePost = async (data: any) => {
     try {
-      console.log('Creating/updating post with data:', data);
-      
       const API_BASE_URL = 'http://localhost:5001';
-      
       if (editingItem && editingItem.type === 'post') {
         const response = await postAPI.update(editingItem.id, {
           caption: data.heading,
           description: data.description,
           image: data.image,
         });
-
-        console.log('Post update response:', response);
-
-        if (!response) {
-          throw new Error('No response from server');
-        }
-
-        setPosts(posts.map(p => 
-          p.id === editingItem.id 
-            ? { 
-                id: response.id, 
-                heading: response.caption, 
-                description: response.description || response.caption, 
+        setPosts(posts.map(p =>
+          p.id === editingItem.id
+            ? {
+                id: response.id,
+                heading: response.caption,
+                description: response.description || response.caption,
                 image: response.image_url ? `${API_BASE_URL}${response.image_url}` : undefined,
                 createdAt: response.created_at,
               }
@@ -201,13 +202,6 @@ const CommunityAdminDashboard: React.FC = () => {
           description: data.description,
           image: data.image,
         });
-
-        console.log('Post create response:', response);
-
-        if (!response) {
-          throw new Error('No response from server');
-        }
-
         const newPost: Post = {
           id: response.id,
           heading: response.caption,
@@ -215,49 +209,32 @@ const CommunityAdminDashboard: React.FC = () => {
           image: response.image_url ? `${API_BASE_URL}${response.image_url}` : undefined,
           createdAt: response.created_at,
         };
-        
         setPosts([newPost, ...posts]);
       }
-      
       handleSetActiveForm(null);
     } catch (err: any) {
-      console.error('Post operation error:', err);
-      console.error('Error details:', err.response);
       alert(err.response?.data?.error || err.message || 'Failed to save post');
     }
   };
 
   const handleCreateEvent = async (data: any) => {
     try {
-      console.log('Creating/updating event with data:', data);
-      
       const API_BASE_URL = 'http://localhost:5001';
-      
       const eventData = {
         title: data.eventName,
         description: data.description,
         is_public: data.isPublic,
         image: data.image,
       };
-
-      console.log('Sending event data to API:', eventData);
-
       if (editingItem && editingItem.type === 'event') {
         const response = await eventAPI.update(editingItem.id, eventData);
-
-        console.log('Event update response:', response);
-
-        if (!response) {
-          throw new Error('No response from server');
-        }
-
-        setEvents(events.map(e => 
-          e.id === editingItem.id 
-            ? { 
-                id: response.id, 
-                eventName: response.title, 
-                description: response.description, 
-                isPublic: response.is_public, 
+        setEvents(events.map(e =>
+          e.id === editingItem.id
+            ? {
+                id: response.id,
+                eventName: response.title,
+                description: response.description,
+                isPublic: response.is_public,
                 image: response.image_url ? `${API_BASE_URL}${response.image_url}` : undefined,
                 createdAt: response.created_at,
               }
@@ -265,13 +242,6 @@ const CommunityAdminDashboard: React.FC = () => {
         ));
       } else {
         const response = await eventAPI.create(eventData);
-
-        console.log('Event create response:', response);
-
-        if (!response) {
-          throw new Error('No response from server');
-        }
-
         const newEvent: Event = {
           id: response.id,
           eventName: response.title,
@@ -280,14 +250,10 @@ const CommunityAdminDashboard: React.FC = () => {
           image: response.image_url ? `${API_BASE_URL}${response.image_url}` : undefined,
           createdAt: response.created_at,
         };
-        
         setEvents([newEvent, ...events]);
       }
-      
       handleSetActiveForm(null);
     } catch (err: any) {
-      console.error('Event operation error:', err);
-      console.error('Error response:', err.response);
       alert(err.response?.data?.error || err.message || 'Failed to save event');
     }
   };
@@ -304,24 +270,20 @@ const CommunityAdminDashboard: React.FC = () => {
 
   const handleDeletePost = async (id: number) => {
     if (!confirm('Are you sure you want to delete this post?')) return;
-    
     try {
       await postAPI.delete(id);
       setPosts(posts.filter((p) => p.id !== id));
     } catch (err: any) {
-      console.error('Delete post error:', err);
       alert(err.error || 'Failed to delete post');
     }
   };
 
   const handleDeleteEvent = async (id: number) => {
     if (!confirm('Are you sure you want to delete this event?')) return;
-    
     try {
       await eventAPI.delete(id);
       setEvents(events.filter((e) => e.id !== id));
     } catch (err: any) {
-      console.error('Delete event error:', err);
       alert(err.error || 'Failed to delete event');
     }
   };
@@ -330,19 +292,31 @@ const CommunityAdminDashboard: React.FC = () => {
   const filteredEvents = events.filter((e) =>
     e.eventName.toLowerCase().includes(searchText.toLowerCase()),
   );
-
   const filteredPosts = posts.filter((p) =>
     p.heading.toLowerCase().includes(searchText.toLowerCase()),
   );
 
-  // Get current editing data
-  const currentPost = editingItem && editingItem.type === 'post' 
-    ? posts.find(p => p.id === editingItem.id) 
+  const currentPost = editingItem && editingItem.type === 'post'
+    ? posts.find(p => p.id === editingItem.id)
     : null;
-    
-  const currentEvent = editingItem && editingItem.type === 'event' 
-    ? events.find(e => e.id === editingItem.id) 
+  const currentEvent = editingItem && editingItem.type === 'event'
+    ? events.find(e => e.id === editingItem.id)
     : null;
+
+  const getFilteredFeed = () => {
+    const allFeed = [
+      ...filteredPosts.map(post => ({ ...post, type: 'post' as const })),
+      ...filteredEvents.map(event => ({ ...event, type: 'event' as const })),
+    ].sort((a, b) => {
+      const timeA = new Date(a.createdAt || 0).getTime();
+      const timeB = new Date(b.createdAt || 0).getTime();
+      return timeB - timeA;
+    });
+
+    if (activeTab === "posts") return allFeed.filter(item => item.type === 'post');
+    if (activeTab === "events") return allFeed.filter(item => item.type === 'event');
+    return allFeed;
+  };
 
   if (loading) {
     return (
@@ -377,11 +351,9 @@ const CommunityAdminDashboard: React.FC = () => {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      {/* SIDEBAR */}
       <CommunitySidebar isMobileOpen={isSidebarOpen} onMobileClose={() => setIsSidebarOpen(false)} />
 
       <div className="flex-1 flex flex-col min-w-0">
-        {/* TOPBAR */}
         <CommunityTopBar
           ref={createBtnRef}
           searchText={searchText}
@@ -397,7 +369,7 @@ const CommunityAdminDashboard: React.FC = () => {
         />
 
         <div className="flex flex-1 overflow-hidden relative">
-          {/* CREATE ACTION DROPDOWN */}
+          {/* Create Dropdown */}
           <AnimatePresence>
             {createDropdownOpen && (
               <>
@@ -435,111 +407,165 @@ const CommunityAdminDashboard: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* MIDDLE CONTENT PANEL */}
-          <div className={`flex-1 p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 overflow-y-auto scrollbar-none ${middlePanelBg}`}>
-            {/* STATS SUMMARY */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-              {/* Members Card */}
-              <div className={`${cardBg} p-3 md:p-4 rounded-xl shadow-sm border flex items-center gap-3 md:gap-4 ${isDarkMode ? "border-gray-700" : "border-gray-200"}`}>
-                <div className="p-2 md:p-3 rounded-lg bg-purple-50 text-purple-600">
-                  <Users size={18} className="md:w-5 md:h-5" />
-                </div>
-                <div>
-                  <p className="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Members</p>
-                  <p className={`text-lg md:text-xl font-black leading-none ${isDarkMode ? "text-white" : "text-gray-800"}`}>{memberCount.toLocaleString()}</p>
-                </div>
-              </div>
+          {/* ✅ MIDDLE CONTENT PANEL — scrollable, centered */}
+          <div className={`flex-1 overflow-y-auto scrollbar-none ${middlePanelBg}`}>
+            {/* Centered narrow feed container */}
+            <div className="max-w-[680px] mx-auto px-4 py-5">
 
-              {/* Posts Card */}
-              <div className={`${cardBg} p-3 md:p-4 rounded-xl shadow-sm border flex items-center gap-3 md:gap-4 ${isDarkMode ? "border-gray-700" : "border-gray-200"}`}>
-                <div className="p-2 md:p-3 rounded-lg bg-blue-50 text-blue-600">
-                  <MessageSquare size={18} className="md:w-5 md:h-5" />
-                </div>
-                <div>
-                  <p className="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-widest">Channel Posts</p>
-                  <p className={`text-lg md:text-xl font-black leading-none ${isDarkMode ? "text-white" : "text-gray-800"}`}>{posts.length}</p>
-                </div>
-              </div>
+              {/* ✅ OUTER CARD — thin border wrapping tabs + feed */}
+              <div className={`rounded-2xl overflow-hidden border ${
+                isDarkMode
+                  ? "border-gray-700 bg-gray-900"
+                  : "border-gray-200 bg-white"
+              } shadow-sm`}>
 
-              {/* Events Card */}
-              <div className={`${cardBg} p-3 md:p-4 rounded-xl shadow-sm border flex items-center gap-3 md:gap-4 ${isDarkMode ? "border-gray-700" : "border-gray-200"}`}>
-                <div className="p-2 md:p-3 rounded-lg bg-green-50 text-green-600">
-                  <CalendarIcon size={18} className="md:w-5 md:h-5" />
-                </div>
-                <div>
-                  <p className="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-widest">Live Events</p>
-                  <p className={`text-lg md:text-xl font-black leading-none ${isDarkMode ? "text-white" : "text-gray-800"}`}>{events.length}</p>
-                </div>
-              </div>
-            </div>
+                {/* ✅ TAB NAVIGATION — LinkedIn-style pills on teal background */}
+                <div className={`${tabNavBg} px-3 py-2.5 rounded-t-2xl`}>
+                  <div className="flex items-center gap-1">
+                    {/* All Activity */}
+                    <button
+                      onClick={() => setActiveTab("all")}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
+                        activeTab === "all" ? activeTabStyle : inactiveTabStyle
+                      }`}
+                    >
+                      <LayoutGrid size={14} />
+                      <span>All Activity</span>
+                    </button>
 
-            {/* CHANNEL FEED - MIXED (POSTS + EVENTS, SORTED BY NEWEST FIRST) */}
-            <div className="space-y-4 pb-20">
-              <AnimatePresence>
-                {(() => {
-                  const combinedFeed = [
-                    ...filteredPosts.map(post => ({ ...post, type: 'post' as const })),
-                    ...filteredEvents.map(event => ({ ...event, type: 'event' as const }))
-                  ].sort((a, b) => {
-                    // ✅ Sort by timestamp (newest first)
-                    const timeA = new Date(a.createdAt || 0).getTime();
-                    const timeB = new Date(b.createdAt || 0).getTime();
-                    return timeB - timeA;
-                  });
+                    {/* Posts */}
+                    <button
+                      onClick={() => setActiveTab("posts")}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
+                        activeTab === "posts" ? activeTabStyle : inactiveTabStyle
+                      }`}
+                    >
+                      <MessageSquare size={14} />
+                      <span>Posts</span>
+                      <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                        activeTab === "posts"
+                          ? "bg-[#04445F] text-white"
+                          : isDarkMode
+                            ? "bg-gray-700 text-gray-300"
+                            : "bg-white/20 text-white"
+                      }`}>
+                        {posts.length}
+                      </span>
+                    </button>
 
-                  return combinedFeed.length > 0 ? (
-                    combinedFeed.map((item) => (
-                      <motion.div 
-                        key={`${item.type}-${item.id}`} 
-                        initial={{ opacity: 0, scale: 0.98 }} 
-                        animate={{ opacity: 1, scale: 1 }} 
-                        layout
-                      >
-                        {item.type === 'post' ? (
-                          <EventPostCard 
-                            {...item} 
-                            onEdit={() => handleEditPost(item.id)}
-                            onDelete={() => handleDeletePost(item.id)}
-                          />
-                        ) : (
-                          <NewEventCard
-                            {...item}
-                            onEdit={() => handleEditEvent(item.id)}
-                            onDelete={() => handleDeleteEvent(item.id)}
-                          />
-                        )}
-                      </motion.div>
-                    ))
-                  ) : (
-                    <div className={`flex flex-col items-center justify-center py-20 ${isDarkMode ? "text-gray-600" : "text-gray-300"}`}>
-                      <LayoutGrid size={48} className="mb-4 opacity-20" />
-                      <p className="text-sm font-medium italic">No posts or events found in this channel.</p>
+                    {/* Events */}
+                    <button
+                      onClick={() => setActiveTab("events")}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
+                        activeTab === "events" ? activeTabStyle : inactiveTabStyle
+                      }`}
+                    >
+                      <CalendarIcon size={14} />
+                      <span>Events</span>
+                      <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                        activeTab === "events"
+                          ? "bg-[#04445F] text-white"
+                          : isDarkMode
+                            ? "bg-gray-700 text-gray-300"
+                            : "bg-white/20 text-white"
+                      }`}>
+                        {events.length}
+                      </span>
+                    </button>
+
+                    {/* Members (non-clickable stat) */}
+                    <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold ml-auto ${
+                      isDarkMode ? "text-gray-400" : "text-white/70"
+                    }`}>
+                      <Users size={14} />
+                      <span>Members</span>
+                      <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                        isDarkMode ? "bg-gray-700 text-gray-300" : "bg-white/20 text-white"
+                      }`}>
+                        {memberCount}
+                      </span>
                     </div>
-                  );
-                })()}
-              </AnimatePresence>
+                  </div>
+                </div>
+
+                {/* ✅ FEED CONTENT — each card has a thin border */}
+                <div className={`p-4 space-y-3 ${isDarkMode ? "bg-gray-900" : "bg-white"}`}>
+                  <AnimatePresence mode="wait">
+                    {(() => {
+                      const feed = getFilteredFeed();
+                      return feed.length > 0 ? (
+                        feed.map((item) => (
+                          <motion.div
+                            key={`${item.type}-${item.id}`}
+                            initial={{ opacity: 0, y: 16 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -16 }}
+                            layout
+                          >
+                            {item.type === 'post' ? (
+                              <EventPostCard
+                                {...item}
+                                onEdit={() => handleEditPost(item.id)}
+                                onDelete={() => handleDeletePost(item.id)}
+                              />
+                            ) : (
+                              <NewEventCard
+                                {...item}
+                                onEdit={() => handleEditEvent(item.id)}
+                                onDelete={() => handleDeleteEvent(item.id)}
+                              />
+                            )}
+                          </motion.div>
+                        ))
+                      ) : (
+                        <motion.div
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          className={`flex flex-col items-center justify-center py-20 ${
+                            isDarkMode ? "text-gray-600" : "text-gray-300"
+                          }`}
+                        >
+                          <LayoutGrid size={48} className="mb-4 opacity-20" />
+                          <p className="text-sm font-medium italic">
+                            {activeTab === "posts" && "No posts found"}
+                            {activeTab === "events" && "No events found"}
+                            {activeTab === "all" && "No activity found"}
+                          </p>
+                        </motion.div>
+                      );
+                    })()}
+                  </AnimatePresence>
+                </div>
+
+              </div>
             </div>
+
+            <div className="h-10"></div>
           </div>
 
-          {/* RIGHT PANEL */}
-          <RightPanel logoSrc={communityLogo} onDateClick={(date) => console.log("Calendar date selected:", date)} isDarkMode={isDarkMode} isMobileOpen={isRightPanelOpen} onClose={() => setIsRightPanelOpen(false)} calendarType="admin" />
+          <RightPanel
+            logoSrc={communityLogo}
+            onDateClick={(date) => console.log("Calendar date selected:", date)}
+            isDarkMode={isDarkMode}
+            isMobileOpen={isRightPanelOpen}
+            onClose={() => setIsRightPanelOpen(false)}
+            calendarType="admin"
+          />
         </div>
       </div>
 
-      {/* CREATION FORMS - FULL SCREEN MODALS */}
+      {/* ✅ MODALS */}
       <AnimatePresence>
         {activeForm === "post" && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden">
-            <motion.div 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }} 
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => handleSetActiveForm(null)}
               className="absolute inset-0 bg-black/40 backdrop-blur-md"
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }} 
-              animate={{ opacity: 1, scale: 1, y: 0 }} 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               onClick={(e) => e.stopPropagation()}
               className="relative z-10"
@@ -552,19 +578,17 @@ const CommunityAdminDashboard: React.FC = () => {
             </motion.div>
           </div>
         )}
-        
+
         {activeForm === "event" && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden">
-            <motion.div 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }} 
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => handleSetActiveForm(null)}
               className="absolute inset-0 bg-black/40 backdrop-blur-md"
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }} 
-              animate={{ opacity: 1, scale: 1, y: 0 }} 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               onClick={(e) => e.stopPropagation()}
               className="relative z-10"
