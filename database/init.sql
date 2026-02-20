@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS join_requests (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
-  status TEXT DEFAULT 'pending',
+  status TEXT CHECK (status IN ('pending', 'approved', 'rejected')) DEFAULT 'pending',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   UNIQUE (user_id, community_id)
@@ -177,13 +177,14 @@ CREATE TABLE IF NOT EXISTS proposals (
   category TEXT,
   budget DECIMAL(15, 2) NOT NULL,
   deadline DATE,
-  sponsor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  sponsor_id INTEGER REFERENCES sponsors(id) ON DELETE SET NULL,
   sponsor_name TEXT,
-  status TEXT DEFAULT 'draft',
-  sponsor_decision TEXT DEFAULT 'pending',
+  status TEXT CHECK (status IN ('draft', 'sent', 'approved', 'rejected')) DEFAULT 'draft',
+  sponsor_decision TEXT CHECK (sponsor_decision IN ('pending', 'accepted', 'rejected')) DEFAULT 'pending',
   pdf_file_url TEXT,
   last_edited TIMESTAMP WITH TIME ZONE DEFAULT now(),
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT now()
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 CREATE INDEX idx_proposals_community ON proposals(community_id);
@@ -229,7 +230,7 @@ CREATE TABLE IF NOT EXISTS meetings (
   start_time TIME NOT NULL,
   end_time TIME NOT NULL,
   meet_link TEXT,
-  status TEXT DEFAULT 'pending',
+  status TEXT CHECK (status IN ('pending', 'confirmed', 'cancelled', 'completed')) DEFAULT 'pending',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   UNIQUE (community_admin_id, meeting_date, start_time)
@@ -294,3 +295,5 @@ CREATE TRIGGER update_approval_requests_updated_at BEFORE UPDATE ON approval_req
 
 CREATE TRIGGER update_sponsorship_listing_updated_at BEFORE UPDATE ON sponsorship_listing
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column(); -- ✅ ADD THIS LINE
+CREATE TRIGGER update_proposals_updated_at BEFORE UPDATE ON proposals
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
