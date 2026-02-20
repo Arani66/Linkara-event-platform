@@ -9,7 +9,7 @@ export interface EventPostCardProps {
   tags?: string[];
   image?: string;
   communityName?: string;
-  createdAt?: string; // NEW: Created date
+  createdAt?: string;
   onEdit?: (id: number) => void;
   onDelete?: (id: number) => void;
 }
@@ -27,16 +27,13 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
 }) => {
   const { isDarkMode } = useTheme();
 
-  // Format date helper
   const formatDate = (dateString?: string) => {
     if (!dateString) return null;
-    
     const date = new Date(dateString);
     const now = new Date();
     const diffInMs = now.getTime() - date.getTime();
     const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
     const diffInDays = Math.floor(diffInHours / 24);
-
     if (diffInHours < 1) {
       const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
       return diffInMinutes < 1 ? 'Just now' : `${diffInMinutes}m ago`;
@@ -49,44 +46,31 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
     }
   };
 
-  const cardBg = isDarkMode ? "bg-gray-900" : "bg-white";
+  // ✅ Match middle panel background color
+  const cardBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
   const textColor = isDarkMode ? "text-gray-200" : "text-gray-800";
   const descColor = isDarkMode ? "text-gray-300" : "text-gray-700";
-  const tagBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
+  const tagBg = isDarkMode ? "bg-gray-700" : "bg-gray-200";
   const tagText = isDarkMode ? "text-gray-300" : "text-gray-600";
   const metaColor = isDarkMode ? "text-gray-400" : "text-gray-500";
 
   return (
-    <div className={`${cardBg} rounded-xl shadow-lg overflow-hidden max-w-md mx-auto mb-6 relative`}>
+    <div className={`${cardBg} rounded-xl overflow-hidden relative`}>
       {/* Post Image */}
       {image && (
-        <img 
-          src={image} 
-          alt={heading} 
-          className="w-full h-72 object-cover"
-        />
+        <img src={image} alt={heading} className="w-full h-72 object-cover" />
       )}
 
       {/* Post Content */}
       <div className="p-5">
-        {/* Heading */}
-        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>
-          {heading}
-        </h3>
-
-        {/* Description */}
+        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>{heading}</h3>
         <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
           {description}
         </p>
-
-        {/* Tags */}
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-4">
             {tags.map((tag, idx) => (
-              <span 
-                key={idx} 
-                className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}
-              >
+              <span key={idx} className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}>
                 {tag}
               </span>
             ))}
@@ -95,12 +79,11 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
       </div>
 
       {/* Footer */}
-      <div className={`px-5 py-3 border-t ${isDarkMode ? "border-gray-800" : "border-gray-200"}`}>
+      <div className={`px-5 py-3 border-t ${isDarkMode ? "border-gray-700" : "border-gray-300"}`}>
         <div className="flex items-center justify-between">
           <span className={`text-xs font-medium ${metaColor}`}>
             {communityName}
           </span>
-          {/* Created Date - Right Side */}
           {createdAt && (
             <span className={`text-xs font-medium flex items-center gap-1 ${isDarkMode ? "text-gray-500" : "text-gray-400"}`}>
               <Clock size={12} />
