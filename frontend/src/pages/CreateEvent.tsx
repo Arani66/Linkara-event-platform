@@ -59,35 +59,13 @@ type ImageUploadProps={
   image:(File|null)[];
   setImage:React.Dispatch<React.SetStateAction<(File|null)[]>>;
 }
-type BudgetFieldProps={
-  budget:string;
-  setBudget:React.Dispatch<React.SetStateAction<string>>
-}
-type DeadlineFieldProps={
-  deadline:Date;
-  setDead:React.Dispatch<React.SetStateAction<Date>>
-}
+
 type EmailFieldProps={
   email:string;
   setEmail:React.Dispatch<React.SetStateAction<string>>
 }
-type EventReachFieldProps={
-  reach:string;
-  setReach:React.Dispatch<React.SetStateAction<string>>
-}
-function EventReachField({reach,setReach}:EventReachFieldProps){
-  return(
-    <div className='gap-2 flex flex-col'>
-    <p className='font-bold'>EVENT REACH</p>
-    <div className='flex items-center'>
-    <div className='iconholder'>
-    <PersonStanding color='white' size={18} className=''/>
-    </div>
-    <input type='text' className='BoxField' value={reach} onChange={(e)=>setReach(e.target.value)}/>
-    </div>
-    </div>
-  )
-}
+
+
 function EmailField({email,setEmail}:EmailFieldProps){
   
 
@@ -102,38 +80,7 @@ function EmailField({email,setEmail}:EmailFieldProps){
             </div>
             </div>)
 }
-function DeadLine({deadline,setDead}:DeadlineFieldProps){
-  return( <div className='gap-2 flex flex-col'>
-            
-            <p className='font-bold'>DEADLINE</p>
-            <div className='flex items-center'>
-            <div className='iconholder'>
-            <Calendar color='white' size={18} className=''/>
-            </div>
-            <input type='date' className="BoxField" value={deadline.toISOString().split("T")[0]} onChange={(e)=>setDead(new Date(e.target.value))} />
-            </div>
-            
 
-        </div>)
-}
-function BudgetField({budget,setBudget}:BudgetFieldProps){
-  return(
-    <div className='gap-2 flex flex-col'>
-            
-            <p className='font-bold'>BUDGET</p>
-            <div className='flex items-center'>
-            <div className='iconholder'>
-            <DollarSign color='white' size={18} className=''/>
-            </div>
-            <input type='Text' className="BoxField" value={budget} onChange={(e)=>setBudget(e.target.value)} />
-            </div>
-            
-
-        </div>
-
-  );
-
-}
 export function ImageUpload({ image, setImage }: ImageUploadProps) {
   const { isDarkMode } = useTheme();
   // This handles user selecting a file
@@ -158,7 +105,7 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
       {image.map((img, index) => (
         <label
           key={index}
-          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
+          className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
         >
           {/* Show preview if an image is selected */}
           {img ? (
@@ -211,7 +158,7 @@ export function DocumentUpload({
       {documents.map((doc, index) => (
         <label
           key={index}
-          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
+          className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
         >
           {doc ? (
             <>
@@ -348,9 +295,16 @@ function DescriptionField({Des,setDes}:DescriptionFieldprops){
 }
 type CreateEventProps={
   isOpen:boolean;
-  onClose:()=>void;
+  onSubmit:(data:{
+    caption:string;
+    label:string;
+    link:string;
+    image:(File|null)[];
+    documents:(File|null)[];
+  })=>void;
+  onCancel:()=>void;
 }
-function CreateEvent({isOpen,onClose}:CreateEventProps) {
+function CreateEvent({isOpen,onSubmit,onCancel}:CreateEventProps) {
     const { isDarkMode } = useTheme();
     const [name,setName]=useState<string>('');
     const[date,setDate]=useState<Date>(new Date());
@@ -368,17 +322,24 @@ function CreateEvent({isOpen,onClose}:CreateEventProps) {
     const submitHandler=(e:React.FormEvent)=>{
         e.preventDefault();
         console.log("Form Submitted");
-        onClose(); 
+        onCancel(); 
         
     };
     return(
       <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className={`relative w-[70%] max-w-5xl max-h-[85vh] overflow-y-auto rounded-xl shadow-2xl p-8 animate-in fade-in zoom-in duration-200 
-        ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
+      <div className={`relative 
+  w-[95%] md:w-[80%] lg:w-[70%] 
+  max-w-5xl 
+  max-h-[90vh] md:max-h-[85vh]
+  overflow-y-auto 
+  rounded-xl shadow-2xl 
+  p-4 md:p-8
+  animate-in fade-in zoom-in duration-200 
+  ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
         
         {/* Close Button */}
         <button 
-          onClick={onClose}
+          onClick={onCancel}
           className="absolute top-4 right-4 text-gray-500 hover:text-black"
         >
           ✕
@@ -394,19 +355,18 @@ function CreateEvent({isOpen,onClose}:CreateEventProps) {
                <TimeField Time={Time} setTime={setTime} />
             </div>
             <LocationField Location={Location} setLocation={setLocation} />
-            <BudgetField budget={budget} setBudget={setBudget} />
-            <DeadLine deadline={deadline} setDead={setDead} />
+            
             <EmailField email={email} setEmail={setEmail} />
             <AccessField Access={Access} setAccess={setAccess} />
             <EventField Event={Event} setEvent={setEvent} />
             <DescriptionField Des={Des} setDes={setDes} />
-            <EventReachField reach={reach} setReach={setReach} />
-            <div className='flex justify-start gap-20 mt-4'>
+            
+            
             <DocumentUpload documents={documents} setDocuments={setDocuments} />
             <ImageUpload image={image} setImage={setImage} />
-            </div>
-            <div className='flex justify-end gap-4 mt-4'>
-              <button type="button" onClick={onClose} className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Cancel</button>
+            
+            <div className='flex flex-col md:flex-row md:justify-end gap-4 mt-8'>
+              <button type="button" onClick={onCancel} className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Cancel</button>
               <button type="submit" className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Post</button>
             </div>
           </div>

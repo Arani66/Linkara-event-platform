@@ -1,90 +1,76 @@
 import React from "react";
+import { Clock } from "lucide-react";
 import { useTheme } from "../App";
 
 export interface EventPostCardProps {
   id: number;
-  caption: string;
-  link?: string;
-  hashtags?: string[];
+  heading: string;
+  description: string;
+  tags?: string[];
   image?: string;
-  eventName?: string; // NEW - Linked event name
-  eventDate?: string; // NEW - Linked event date
-  isEventPublic?: boolean; // NEW - Event visibility
-  createdAt?: string; // NEW - Post creation timestamp
-  communityName?: string; // NEW - Community name
+  communityName?: string;
+  createdAt?: string;
+  onEdit?: (id: number) => void;
+  onDelete?: (id: number) => void;
 }
 
 const EventPostCard: React.FC<EventPostCardProps> = ({
   id,
-  caption,
-  link,
-  hashtags,
+  heading,
+  description,
+  tags = [],
   image,
-  eventName,
-  eventDate,
-  isEventPublic,
-  createdAt,
   communityName = "IEEE Student Branch",
+  createdAt,
+  onEdit,
+  onDelete,
 }) => {
   const { isDarkMode } = useTheme();
 
-  const cardBg = isDarkMode ? "bg-gray-900" : "bg-white";
-  const textColor = isDarkMode ? "text-gray-200" : "text-gray-700";
-  const linkColor = isDarkMode ? "text-blue-400" : "text-blue-600";
-  const tagBg = isDarkMode ? "bg-blue-800" : "bg-blue-100";
-  const tagText = isDarkMode ? "text-blue-200" : "text-blue-600";
-  const metaColor = isDarkMode ? "text-gray-500" : "text-gray-500";
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return null;
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInHours < 1) {
+      const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
+      return diffInMinutes < 1 ? 'Just now' : `${diffInMinutes}m ago`;
+    } else if (diffInHours < 24) {
+      return `${diffInHours}h ago`;
+    } else if (diffInDays < 7) {
+      return `${diffInDays}d ago`;
+    } else {
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+  };
+
+  // ✅ Match middle panel background color
+  const cardBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
+  const textColor = isDarkMode ? "text-gray-200" : "text-gray-800";
+  const descColor = isDarkMode ? "text-gray-300" : "text-gray-700";
+  const tagBg = isDarkMode ? "bg-gray-700" : "bg-gray-200";
+  const tagText = isDarkMode ? "text-gray-300" : "text-gray-600";
+  const metaColor = isDarkMode ? "text-gray-400" : "text-gray-500";
 
   return (
-    <div className={`${cardBg} rounded-lg shadow overflow-hidden max-w-md mx-auto mb-6 relative`}>
-      {/* Event Link Badge (if linked to event) */}
-      {eventName && (
-        <div className={`px-4 py-2 border-b ${isDarkMode ? "border-gray-700 bg-gray-800" : "border-gray-200 bg-gray-50"}`}>
-          <div className="flex items-center gap-2 text-xs font-bold">
-            <span className={isEventPublic ? "text-green-500" : "text-orange-500"}>
-              {isEventPublic ? "🎯 " : "🔒 "}
-            </span>
-            <span className={isDarkMode ? "text-gray-300" : "text-gray-700"}>
-              {eventName}
-            </span>
-            {eventDate && (
-              <span className="text-gray-500">
-                • {new Date(eventDate).toLocaleDateString()}
-              </span>
-            )}
-            <span className={isEventPublic ? "text-green-500" : "text-orange-500"}>
-              • {isEventPublic ? "Public" : "Members Only"}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Post Creation Timestamp */}
-      {createdAt && (
-        <div className={`px-4 pt-3 text-[10px] ${metaColor}`}>
-          🗓️ Posted: {new Date(createdAt).toLocaleDateString()} at {new Date(createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </div>
-      )}
-
+    <div className={`${cardBg} rounded-xl overflow-hidden relative`}>
       {/* Post Image */}
-      {image && <img src={image} alt={caption} className="w-full h-48 object-cover" />}
+      {image && (
+        <img src={image} alt={heading} className="w-full h-72 object-cover" />
+      )}
 
       {/* Post Content */}
-      <div className="p-4">
-        <p className={`${textColor} whitespace-pre-line`}>{caption}</p>
-        
-        {/* External Link */}
-        {link && (
-          <a href={link} target="_blank" rel="noopener noreferrer" className={`${linkColor} underline block mt-2 hover:opacity-80 text-sm`}>
-            🔗 {link}
-          </a>
-        )}
-        
-        {/* Hashtags */}
-        {hashtags && hashtags.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1">
-            {hashtags.map((tag, idx) => (
-              <span key={idx} className={`${tagText} text-xs font-medium ${tagBg} px-2 py-1 rounded-full`}>
+      <div className="p-5">
+        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>{heading}</h3>
+        <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
+          {description}
+        </p>
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {tags.map((tag, idx) => (
+              <span key={idx} className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}>
                 {tag}
               </span>
             ))}
@@ -93,16 +79,18 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
       </div>
 
       {/* Footer */}
-      <div className={`px-4 py-3 border-t ${isDarkMode ? "border-gray-700" : "border-gray-200"} flex items-center justify-between text-xs ${metaColor}`}>
-        <span className="flex items-center gap-1">
-          👤 {communityName}
-        </span>
-        {/* Engagement metrics placeholder */}
-        <span className="flex items-center gap-3">
-          <span>❤️ 0</span>
-          <span>💬 0</span>
-          <button className="hover:underline">🔄 Share</button>
-        </span>
+      <div className={`px-5 py-3 border-t ${isDarkMode ? "border-gray-700" : "border-gray-300"}`}>
+        <div className="flex items-center justify-between">
+          <span className={`text-xs font-medium ${metaColor}`}>
+            {communityName}
+          </span>
+          {createdAt && (
+            <span className={`text-xs font-medium flex items-center gap-1 ${isDarkMode ? "text-gray-500" : "text-gray-400"}`}>
+              <Clock size={12} />
+              {formatDate(createdAt)}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

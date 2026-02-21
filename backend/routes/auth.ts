@@ -184,8 +184,11 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
       }
     });
   } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: 'Internal server error' });
+    console.error('Signin error:', err instanceof Error ? err.message : err);
+    if (err instanceof Error) {
+      console.error('Stack:', err.stack);
+    }
+    return res.status(500).json({ error: 'Internal server error', details: err instanceof Error ? err.message : String(err) });
   }
 });
 

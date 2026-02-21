@@ -1,54 +1,34 @@
 import React, { useState, useRef, useEffect } from "react";
-import { MoreVertical, Calendar, Clock, Users, FileText } from "lucide-react";
+import { MoreVertical, Clock } from "lucide-react";
 import VisibilityBadge from "./VisibilityBadge";
 import { useTheme } from "../App";
 
 export interface EventCardProps {
   id: number;
-  title: string;
+  eventName: string;
   description: string;
-  eventDate: string; // Changed from 'date'
-  eventTime: string; // Changed from 'time'
-  registrationDeadline?: string; // NEW
-  sponsor: string;
+  tags?: string[];
   image?: string;
-  pinned?: boolean;
-  isPublic?: boolean;
-  createdAt?: string; // NEW
-  postsCount?: number; // NEW
-  status?: "upcoming" | "registration_closed" | "today" | "completed" | "cancelled"; // NEW
+  isPublic: boolean;
+  createdAt?: string;
   onDelete?: (id: number) => void;
-  onPin?: (id: number) => void;
   onEdit?: (id: number) => void;
-  onViewPosts?: (id: number) => void;
-  userRole?: "volunteer" | "member" | "sponsor" | "admin"; // NEW
 }
 
 const NewEventCard: React.FC<EventCardProps> = ({
   id,
-  title,
+  eventName,
   description,
-  eventDate,
-  eventTime,
-  registrationDeadline,
-  sponsor,
+  tags = [],
   image,
-  pinned = false,
-  isPublic = true,
+  isPublic,
   createdAt,
-  postsCount = 0,
-  status = "upcoming",
   onDelete,
-  onPin,
   onEdit,
-  onViewPosts,
-  userRole = "volunteer",
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const { isDarkMode } = useTheme();
-
-  const borderColor = isDarkMode ? "border-gray-700" : "border-gray-200";
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -56,184 +36,125 @@ const NewEventCard: React.FC<EventCardProps> = ({
         setMenuOpen(false);
       }
     };
-
     if (menuOpen) {
       document.addEventListener("mousedown", handleClickOutside);
     }
-
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [menuOpen]);
 
-  // Calculate days until registration deadline
-  const getDaysUntilDeadline = () => {
-    if (!registrationDeadline) return null;
-    const today = new Date();
-    const deadline = new Date(registrationDeadline);
-    const diffTime = deadline.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays;
-  };
-
-  const daysLeft = getDaysUntilDeadline();
-
-  // Status badge
-  const getStatusBadge = () => {
-    switch (status) {
-      case "upcoming":
-        if (daysLeft !== null && daysLeft > 0) {
-          return <span className="text-green-600 text-xs font-bold">🟢 Registration Open ({daysLeft} days left)</span>;
-        }
-        return <span className="text-green-600 text-xs font-bold">🟢 Upcoming</span>;
-      case "registration_closed":
-        return <span className="text-yellow-600 text-xs font-bold">🟡 Registration Closed</span>;
-      case "today":
-        return <span className="text-blue-600 text-xs font-bold">🔵 Event Today</span>;
-      case "completed":
-        return <span className="text-gray-600 text-xs font-bold">⚫ Event Completed</span>;
-      case "cancelled":
-        return <span className="text-red-600 text-xs font-bold">🔴 Cancelled</span>;
-      default:
-        return null;
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return null;
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInHours < 1) {
+      const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
+      return diffInMinutes < 1 ? 'Just now' : `${diffInMinutes}m ago`;
+    } else if (diffInHours < 24) {
+      return `${diffInHours}h ago`;
+    } else if (diffInDays < 7) {
+      return `${diffInDays}d ago`;
+    } else {
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     }
   };
 
-  const cardBg = isDarkMode ? "bg-gray-900" : "bg-white";
-  const titleColor = isDarkMode ? "text-gray-200" : "text-gray-900";
+  // ✅ Match middle panel background color
+  const cardBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
+  const textColor = isDarkMode ? "text-gray-200" : "text-gray-800";
   const descColor = isDarkMode ? "text-gray-300" : "text-gray-700";
-  const metaColor = isDarkMode ? "text-gray-400" : "text-gray-500";
-  const footerStyle = isDarkMode ? "text-gray-400 border-gray-700" : "text-gray-500 border-gray-200";
   const menuBg = isDarkMode ? "bg-gray-800" : "bg-white";
   const menuHover = isDarkMode ? "hover:bg-gray-700" : "hover:bg-gray-100";
   const menuBorder = isDarkMode ? "border-gray-700" : "border-gray-200";
-
-  // Show menu only for members/admins
-  const canEdit = userRole === "member" || userRole === "admin";
+  const tagBg = isDarkMode ? "bg-gray-700" : "bg-gray-200";
+  const tagText = isDarkMode ? "text-gray-300" : "text-gray-600";
 
   return (
-    <div className={`${cardBg} rounded-lg shadow overflow-hidden relative max-w-md mx-auto mb-6`}>
+    <div className={`${cardBg} rounded-xl overflow-hidden relative`}>
+      {/* Visibility Badge - Top Left */}
       <VisibilityBadge isPublic={isPublic} />
 
-      {image && <img src={image} alt={title} className="w-full h-48 object-cover" />}
+      {/* Three Dot Menu - Top Right */}
+      <div className="absolute top-3 right-3 z-10">
+        <button
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className={`p-2 rounded-full backdrop-blur-sm transition-all ${
+            isDarkMode
+              ? "bg-gray-700/80 hover:bg-gray-600"
+              : "bg-white/80 hover:bg-gray-200"
+          } shadow-lg`}
+        >
+          <MoreVertical className={`h-5 w-5 ${isDarkMode ? "text-white" : "text-gray-800"}`} />
+        </button>
 
-      <div className="p-4">
-        <h3 className={`text-lg font-semibold ${titleColor}`}>{title}</h3>
-        <p className={`mt-2 whitespace-pre-line text-sm ${descColor}`}>{description}</p>
+        {menuOpen && (
+          <div
+            ref={menuRef}
+            className={`absolute right-0 mt-2 w-40 rounded-lg border ${menuBorder} ${menuBg} shadow-xl overflow-hidden`}
+          >
+            <button
+              onClick={() => { onEdit?.(id); setMenuOpen(false); }}
+              className={`w-full px-4 py-2.5 text-left text-sm font-medium ${menuHover} ${textColor} transition-colors`}
+            >
+              Edit
+            </button>
+            <button
+              onClick={() => {
+                if (confirm('Are you sure you want to delete this event?')) {
+                  onDelete?.(id);
+                }
+                setMenuOpen(false);
+              }}
+              className={`w-full px-4 py-2.5 text-left text-sm font-medium text-red-600 ${
+                isDarkMode ? "hover:bg-red-900/20" : "hover:bg-red-50"
+              } transition-colors`}
+            >
+              Delete
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Metadata */}
-      <div className={`px-4 py-3 space-y-2 text-xs ${metaColor}`}>
-        <div className="flex items-center gap-2">
-          <Calendar size={14} />
-          <span>Event: {new Date(eventDate).toLocaleDateString()} • {eventTime}</span>
-        </div>
-        {registrationDeadline && (
-          <div className="flex items-center gap-2">
-            <Clock size={14} />
-            <span>Registration Closes: {new Date(registrationDeadline).toLocaleDateString()}</span>
-          </div>
-        )}
-        <div className="flex items-center gap-2">
-          <Users size={14} />
-          <span>Sponsor: {sponsor}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          {getStatusBadge()}
-        </div>
-        {createdAt && (
-          <div className="flex items-center gap-2 text-[10px]">
-            <span>🗓️ Created: {new Date(createdAt).toLocaleDateString()}</span>
-          </div>
-        )}
-        {(userRole === "member" || userRole === "admin") && postsCount > 0 && (
-          <div className="flex items-center gap-2">
-            <FileText size={14} />
-            <button
-              onClick={() => onViewPosts?.(id)}
-              className="text-blue-500 hover:underline font-bold"
-            >
-              {postsCount} Post{postsCount !== 1 ? "s" : ""} • Click to view
-            </button>
+      {/* Event Image */}
+      {image && (
+        <img src={image} alt={eventName} className="w-full h-72 object-cover" />
+      )}
+
+      {/* Event Content */}
+      <div className="p-5">
+        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>{eventName}</h3>
+        <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
+          {description}
+        </p>
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {tags.map((tag, idx) => (
+              <span key={idx} className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}>
+                {tag}
+              </span>
+            ))}
           </div>
         )}
       </div>
 
       {/* Footer */}
-      <div className={`px-4 py-2 flex items-center justify-between border-t text-sm ${footerStyle}`}>
-        <span className="text-xs">Organized by: IEEE Student Branch</span>
-
-        {canEdit && (
-          <button
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className={`rounded-full p-1 ${isDarkMode ? "hover:bg-gray-700" : "hover:bg-gray-100"}`}
-          >
-            <MoreVertical className="h-5 w-5" />
-          </button>
-        )}
-      </div>
-
-      {/* MENU (Members/Admin only) */}
-      {menuOpen && canEdit && (
-        <div
-          ref={menuRef}
-          className={`absolute right-4 top-12 z-50 w-44 rounded-lg border ${menuBorder} ${menuBg} shadow-lg`}
-        >
-          <button
-            onClick={() => {
-              onEdit?.(id);
-              setMenuOpen(false);
-            }}
-            className={`w-full px-4 py-2 text-left text-sm ${menuHover} ${titleColor}`}
-          >
-            Edit Event
-          </button>
-
-          <button
-            onClick={() => {
-              onDelete?.(id);
-              setMenuOpen(false);
-            }}
-            className={`w-full px-4 py-2 text-left text-sm text-red-500 ${isDarkMode ? "hover:bg-red-900/20" : "hover:bg-red-50"}`}
-          >
-            Delete Event
-          </button>
-
-          <button
-            onClick={() => {
-              onPin?.(id);
-              setMenuOpen(false);
-            }}
-            className={`w-full px-4 py-2 text-left text-sm ${menuHover} ${titleColor}`}
-          >
-            {pinned ? "Unpin Event" : "Pin Event"}
-          </button>
-
-          {postsCount > 0 && (
-            <button
-              onClick={() => {
-                onViewPosts?.(id);
-                setMenuOpen(false);
-              }}
-              className={`w-full px-4 py-2 text-left text-sm ${menuHover} ${titleColor}`}
-            >
-              View Linked Posts
-            </button>
+      <div className={`px-5 py-3 border-t ${isDarkMode ? "border-gray-700" : "border-gray-300"}`}>
+        <div className="flex items-center justify-between">
+          <span className={`text-xs font-medium ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+            IEEE Student Branch
+          </span>
+          {createdAt && (
+            <span className={`text-xs font-medium flex items-center gap-1 ${isDarkMode ? "text-gray-500" : "text-gray-400"}`}>
+              <Clock size={12} />
+              {formatDate(createdAt)}
+            </span>
           )}
         </div>
-      )}
-
-      {/* Action Buttons for Volunteers */}
-      {userRole === "volunteer" && (
-        <div className="px-4 py-3 flex gap-2">
-          <button className="flex-1 px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700">
-            Interested ❤️
-          </button>
-          <button className={`flex-1 px-4 py-2 border ${borderColor} text-sm font-bold rounded-lg ${isDarkMode ? "hover:bg-gray-800" : "hover:bg-gray-50"}`}>
-            Share 🔄
-          </button>
-        </div>
-      )}
+      </div>
     </div>
   );
 };
