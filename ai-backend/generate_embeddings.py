@@ -6,21 +6,18 @@ Run this after seeding the database with sample listings
 
 import requests
 import psycopg2
+import os
+from dotenv import load_dotenv
 from time import sleep
 
-# Configuration
+load_dotenv()
+
 AI_BACKEND_URL = "http://localhost:8000"
-DB_CONFIG = {
-    "host": "localhost",
-    "port": 5002,
-    "database": "sdgp",
-    "user": "postgres",
-    "password": "postgres"
-}
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 def get_all_listings():
     """Fetch all sponsorship listings from database"""
-    conn = psycopg2.connect(**DB_CONFIG)
+    conn = psycopg2.connect(DATABASE_URL, sslmode='require')
     cursor = conn.cursor()
     
     query = """
