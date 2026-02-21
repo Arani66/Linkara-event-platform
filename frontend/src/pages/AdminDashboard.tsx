@@ -15,6 +15,7 @@ import Topbar from '../components/Topbar'
 import Calendar from '../components/Calendar'
 import EventCard from '../components/EventCard'
 import AdminSponsorsPage from './AdminSponsorsPage'
+import UserEventCard, { UserEventCardProps } from '../components/UserEventCard'
 import { ThemeContext } from '../App'
 
 type ApprovalRequest = {
@@ -53,6 +54,26 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [processing, setProcessing] = useState<number | null>(null)
+
+  const mockEvents: UserEventCardProps[] = [
+    {
+      id: 1,
+      title: 'Christmas Carols 2025',
+      description:
+        'The Christmas Carols Event at IIT brings the campus together for a joyful evening of festive music. This year, Vocal Impact will perform a selection of classic and modern carols, filling the space with holiday spirit and harmony.',
+      delegateBookLabel: 'Delegate book',
+      delegateBookUrl: 'https://vertex25.app/register',
+      date: '10 Dec',
+      time: '6.00pm',
+      location: 'Java building, 10, Trelawney Pl, Colombo 04',
+      clubName: 'IIT Rotaract',
+      clubLogo:
+        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQoa16AXvFiBcZTG9TJYCoEdOnESsDN2UV1-Q&s',
+      clubInstitution: 'Informatics Institute of Technology',
+      imageUrl:
+        'https://images.unsplash.com/photo-1482517967863-00e15c9b44be?w=600&h=400&fit=crop',
+    },
+  ]
   const [events, setEvents] = useState<any[]>([
     {
       id: 1,
@@ -177,7 +198,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         new Date(req.created_at).toLocaleDateString()
       ].join(','))
     ].join('\n')
-    
+
     const blob = new Blob([csv], { type: 'text/csv' })
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -256,7 +277,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const approvalsContent = (
     <>
-      <Topbar 
+      <Topbar
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -265,13 +286,13 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onNotifications={handleNotifications}
         onSettings={handleSettings}
       />
-      
+
       <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <div className="w-full space-y-4">
           <div className="flex justify-between items-center mb-6">
             <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pending Approvals</h2>
             {!loading && requests.length > 0 && (
-              <button 
+              <button
                 onClick={handleExportApprovals}
                 className={`px-4 py-2 text-sm font-medium rounded-lg transition ${isDarkMode ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}`}
               >
@@ -296,36 +317,35 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       <div className="flex-1">
                         <div className="mb-2 flex items-center gap-2 flex-wrap">
                           <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{request.first_name || 'New User'}</h3>
-                          <span className={`rounded-full px-3 py-1 text-sm font-medium ${
-                            request.requested_role === 'sponsor' ? 'bg-blue-50 text-blue-600' : 
-                            request.requested_role === 'community_admin' ? 'bg-purple-50 text-purple-700' : 
-                            'bg-gray-50 text-gray-600'
-                          }`}>
-                            {request.requested_role === 'community_admin' ? 'Club/Society' : 
-                             request.requested_role === 'sponsor' ? 'Sponsor' : request.requested_role}
+                          <span className={`rounded-full px-3 py-1 text-sm font-medium ${request.requested_role === 'sponsor' ? 'bg-blue-50 text-blue-600' :
+                            request.requested_role === 'community_admin' ? 'bg-purple-50 text-purple-700' :
+                              'bg-gray-50 text-gray-600'
+                            }`}>
+                            {request.requested_role === 'community_admin' ? 'Club/Society' :
+                              request.requested_role === 'sponsor' ? 'Sponsor' : request.requested_role}
                           </span>
                         </div>
                         <div className={`text-sm mb-1 ${isDarkMode ? 'text-slate-300' : 'text-gray-600'}`}>
                           <span className="font-medium">Email:</span> {request.email}
                         </div>
                         <div className={`text-xs ${isDarkMode ? 'text-slate-500' : 'text-gray-400'}`}>
-                          Requested: {new Date(request.created_at).toLocaleDateString('en-US', { 
-                            year: 'numeric', month: 'short', day: 'numeric', 
-                            hour: '2-digit', minute: '2-digit' 
+                          Requested: {new Date(request.created_at).toLocaleDateString('en-US', {
+                            year: 'numeric', month: 'short', day: 'numeric',
+                            hour: '2-digit', minute: '2-digit'
                           })}
                         </div>
                       </div>
                       <div className="flex gap-2">
-                        <button 
-                          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50" 
-                          onClick={() => handleApprove(request.id)} 
+                        <button
+                          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50"
+                          onClick={() => handleApprove(request.id)}
                           disabled={processing === request.id}
                         >
                           Approve
                         </button>
-                        <button 
-                          className="rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-600 disabled:opacity-50" 
-                          onClick={() => handleReject(request.id)} 
+                        <button
+                          className="rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-600 disabled:opacity-50"
+                          onClick={() => handleReject(request.id)}
                           disabled={processing === request.id}
                         >
                           Reject
@@ -401,7 +421,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const eventsContent = (
     <>
-      <Topbar 
+      <Topbar
         searchText={eventsSearchQuery}
         setSearchText={setEventsSearchQuery}
         showCreateButton={true}
@@ -411,50 +431,50 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onSettings={handleSettings}
         onCreate={handleCreateEvent}
       />
-      
+
       <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <div className="flex flex-col lg:flex-row gap-10">
-        
-        {/* Left Side: Events */}
-        <div className="flex-1">
-          <div className="mb-8">
-            <h3 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Events</h3>
-          </div>
-          
-          {/* Grid matching the 3-column layout of your design */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-8">
-            {filteredEvents.map((event) => (
-              <EventCard
-                key={event.id}
-                id={event.id}
-                title={event.title}
-                eventDate={event.date}
-                location={event.location}
-                imageUrl={event.imageUrl}
-                category={event.category}
-                onDelete={(id) => setEvents(events.filter(e => e.id !== id))}
-                onEdit={(id) => console.log('Edit', id)}
-                onHide={(id) => console.log('Hide', id)}
-              />
-            ))}
-          </div>
-        </div>
 
-        {/* Right Side: Calendar Sidebar */}
-        <div className="w-full lg:w-[340px] flex-shrink-0">
-          {/* Empty Space above calendar as requested */}
-          <div className={`mt-16 rounded-3xl border p-5 shadow-sm ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-gray-100'}`}>
-            <Calendar />
+          {/* Left Side: Events */}
+          <div className="flex-1">
+            <div className="mb-8">
+              <h3 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Events</h3>
+            </div>
+
+            {/* Grid matching the 3-column layout of your design */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-8">
+              {filteredEvents.map((event) => (
+                <EventCard
+                  key={event.id}
+                  id={event.id}
+                  title={event.title}
+                  eventDate={event.date}
+                  location={event.location}
+                  imageUrl={event.imageUrl}
+                  category={event.category}
+                  onDelete={(id) => setEvents(events.filter(e => e.id !== id))}
+                  onEdit={(id) => console.log('Edit', id)}
+                  onHide={(id) => console.log('Hide', id)}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Right Side: Calendar Sidebar */}
+          <div className="w-full lg:w-[340px] flex-shrink-0">
+            {/* Empty Space above calendar as requested */}
+            <div className={`mt-16 rounded-3xl border p-5 shadow-sm ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-gray-100'}`}>
+              <Calendar />
+            </div>
           </div>
         </div>
-      </div>
       </div>
     </>
   )
 
   const sponsorsContent = (
     <>
-      <Topbar 
+      <Topbar
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -463,7 +483,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onNotifications={handleNotifications}
         onSettings={handleSettings}
       />
-      
+
       <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <AdminSponsorsPage />
       </div>
@@ -472,7 +492,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const communitiesContent = (
     <>
-      <Topbar 
+      <Topbar
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -481,10 +501,15 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onNotifications={handleNotifications}
         onSettings={handleSettings}
       />
-      
       <div className={`px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
-        <h2 className={`text-2xl font-bold mb-6 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Communities</h2>
-        <p className={isDarkMode ? 'text-slate-400' : 'text-gray-600'}>Communities are displayed in the sidebar. Click on any community to manage it.</p>
+        <h2 className={`text-base font-bold mb-6 ${isDarkMode ? 'text-white' : 'text-[#04445F]'}`}>
+          Upcoming Events
+        </h2>
+        <div className="flex flex-col gap-6">
+          {mockEvents.map((event) => (
+            <UserEventCard key={event.id} {...event} />
+          ))}
+        </div>
       </div>
     </>
   )
