@@ -557,13 +557,6 @@ const CommunityTopBar = forwardRef(
               <span className="text-sm font-bold">Create</span>
             </button>
           )}
-          {/* Conditional forms */}
-          {activeForm === "Post" && (
-            <CreatePost isOpen={true} onClose={() => setActiveForm(null)} />
-          )}
-          {activeForm === "Event" && (
-            <CreateEvent isOpen={true} onClose={() => setActiveForm(null)} />
-          )}
           
 
           <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />

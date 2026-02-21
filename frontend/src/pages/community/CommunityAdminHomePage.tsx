@@ -490,7 +490,7 @@ const CommunityAdminDashboard: React.FC = () => {
 
                 {/* ✅ FEED CONTENT — each card has a thin border */}
                 <div className={`p-4 space-y-3 ${isDarkMode ? "bg-gray-900" : "bg-white"}`}>
-                  <AnimatePresence mode="wait">
+                  <AnimatePresence>
                     {(() => {
                       const feed = getFilteredFeed();
                       return feed.length > 0 ? (
