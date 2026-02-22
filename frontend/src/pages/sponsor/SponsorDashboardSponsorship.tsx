@@ -10,6 +10,7 @@ import Calendar from "../../components/Calendar";
 import Filter from "../../components/Filter";
 import { Filter as FilterIcon, X } from "lucide-react";
 import {sponsorshipAPI} from "../../api/sponsorships.api";
+import ViewProposalModal from "./SponsorViewProposalModal";
 
 // {
 //   /*Mock Data */
@@ -148,6 +149,9 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const cardsPerPage = 6; // How many cards do you want per page?
 
+  // This state tracks which event the user wants to see details for
+  const [selectedOpportunity, setSelectedOpportunity] = useState<SponsorshipProps | null>(null);
+
   // --- PAGINATION MATH ---
   // 1. Figure out which cards belong on the current page
   const indexOfLastCard = currentPage * cardsPerPage;
@@ -209,7 +213,9 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
                 {/* Changed to 2xl:grid-cols-3 to prevent desktop squashing */}
                 <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
                   {currentCards.map((card) => (
-                    <SponOppCard key={card.id} {...card} />
+                    <SponOppCard key={card.id} {...card} 
+                      onClick={() => setSelectedOpportunity(card)}
+                    />
                   ))}
                 </div>
 
@@ -300,6 +306,14 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
           <div className="w-full mt-auto">
             <Footer />
           </div>
+
+          {/* --- NEW: THE MODAL COMPONENT --- */}
+          {/* Only render if selectedOpportunity is not null */}
+          {selectedOpportunity && (
+            <ViewProposalModal 
+              opportunity={selectedOpportunity} 
+              onClose={() => setSelectedOpportunity(null)} 
+            />)}
 
           {/* Mobile Backdrop Overlay */}
           {isSidebarOpen && (

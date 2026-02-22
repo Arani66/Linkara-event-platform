@@ -8,9 +8,13 @@ export interface Sponsorship {
     description: string;
     category: string;
     location?: string;
-    budget_required?: number; 
-    event_date?: string; 
-    deadline?: string;
+    budget_required: number; 
+    event_date: string; 
+    event_time: string;    
+    deadline: string;
+    contact_email: string; 
+    event_reach: string;   
+    pdf_url?: string;     
     image_url?: string;
     is_active?: boolean;
     visibility: "Public" | "Private";

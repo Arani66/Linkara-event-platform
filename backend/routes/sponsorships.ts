@@ -7,7 +7,7 @@ const router = Router();
 // GET all active sponsorships (Open to any logged-in user to view)
 router.get(
   '/',
-  //authenticate, // Matches your team's security pattern
+  authenticate, // Matches your team's security pattern
   async (req: AuthRequest, res: Response) => {
     try {
       // Get all active sponsorships, newest first
@@ -37,38 +37,37 @@ router.get(
 // ==========================================
 router.post(
   '/',
-  //authenticate, // Keeping it bypassed so you can test without logging in
+  authenticate, // Keeping it bypassed so you can test without logging in
   async (req: AuthRequest, res: Response) => {
     try {
-      // 1. Unpack the box the frontend form just sent us
-      const { 
-        community_id,
-        title, 
-        description, 
-        category, 
-        location, 
-        budget_required, 
-        event_date, 
-        deadline, 
-        visibility, 
-        image_url 
-      } = req.body;
+      // 1. Get community_id from the securely logged-in user, NOT the frontend
+      const community_id = req.user?.community_id || 1;
+    
+      // 2. Destructure everything coming from your React form
+        const {
+            title, description, category, location, budget_required,
+            event_date, event_time, deadline, contact_email, 
+            event_reach, pdf_url, image_url, visibility
+        } = req.body;
 
-      if (!community_id) {
-         return res.status(400).json({ error: 'Missing community ID.' });
-      }
+      // if (!community_id) {
+      //    return res.status(400).json({ error: 'Missing community ID.' });
+      // }
 
       // 2. Write the SQL to insert it into your local sandbox
       const query = `
-        INSERT INTO sponsorship_opportunities 
-          (community_id, title, description, category, location, budget_required, event_date, deadline, visibility, image_url, is_active) 
-        VALUES 
-          ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true) 
-        RETURNING *;
+            INSERT INTO public.sponsorship_opportunities 
+            (community_id, title, description, category, location, budget_required, 
+             event_date, event_time, deadline, contact_email, event_reach, 
+             pdf_url, image_url, visibility, is_active) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, true) 
+            RETURNING *;
       `;
       
       // 3. Hand the variables to PostgreSQL securely
-      const values = [community_id, title, description, category, location, budget_required, event_date, deadline, visibility, image_url];
+      const values = [community_id, title, description, category, location, budget_required,
+            event_date, event_time, deadline, contact_email, event_reach,
+            pdf_url, image_url, visibility];
       const result = await db.query(query, values);
 
       // 4. Tell the frontend it was a success!
@@ -84,5 +83,6 @@ router.post(
     }
   }
 );
+
 
 export default router;
