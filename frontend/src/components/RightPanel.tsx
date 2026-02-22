@@ -51,7 +51,7 @@ const RightPanel: React.FC<RightPanelProps> = ({
         </h4>
 
         <div className="flex-grow overflow-y-auto">
-          <Calendar className="w-full" onDateClick={onDateClick} />
+          <Calendar  onDateClick={onDateClick} />
         </div>
       </div>
 
@@ -94,7 +94,7 @@ const RightPanel: React.FC<RightPanelProps> = ({
         </h4>
 
         <div className="flex-grow overflow-y-auto">
-          <Calendar className="w-full" onDateClick={onDateClick} />
+          <Calendar  onDateClick={onDateClick} />
         </div>
       </div>
 

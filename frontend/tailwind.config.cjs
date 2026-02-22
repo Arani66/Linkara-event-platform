@@ -4,8 +4,8 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: "#04445F", 
-      },
+        "primary": "#04445f",} 
+        
     },
   },
   plugins: [ require('flowbite'),require('daisyui')],
