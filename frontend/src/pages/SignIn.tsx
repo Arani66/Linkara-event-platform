@@ -57,8 +57,8 @@ export default function SignIn({ onSuccess, onNavigateToSignup }: SignInProps) {
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '1rem' }}>
-      <div className="signin-container">
+    <div className="flex items-start sm:items-center justify-center min-h-screen p-4 sm:p-6 md:p-8 overflow-y-auto">
+      <div className="signin-container my-auto">
         <div className="signin-left-panel">
           <img src={logo} alt="Linkara Logo" className="signin-logo-corner" />
           <div className="signin-left-content">
@@ -93,18 +93,18 @@ export default function SignIn({ onSuccess, onNavigateToSignup }: SignInProps) {
                 />
               </div>
 
-              <div style={{ textAlign: 'right', marginBottom: '24px' }}>
-                <a href="#" style={{ color: '#10b981', fontSize: '0.9rem', textDecoration: 'none', fontWeight: 500 }}>Forgot password?</a>
+              <div className="text-right mb-6">
+                <a href="#" className="text-green-500 text-sm sm:text-base no-underline font-medium hover:text-green-600">Forgot password?</a>
               </div>
 
               <button className="btn-continue" type="submit" disabled={loading}>
                 {loading ? 'Signing in…' : 'Continue'}
               </button>
 
-              {error && <div className="error" style={{ marginTop: '12px', color: '#ef4444' }}>{error}</div>}
+              {error && <div className="error mt-3 text-red-500 text-sm">{error}</div>}
             </form>
 
-            <div style={{ textAlign: 'center', margin: '24px 0', color: '#94a3b8', fontSize: '0.9rem' }}>
+            <div className="text-center my-6 text-gray-400 text-sm sm:text-base">
               Or
             </div>
 
@@ -118,8 +118,8 @@ export default function SignIn({ onSuccess, onNavigateToSignup }: SignInProps) {
               Sign in with Google
             </button>
 
-            <div style={{ textAlign: 'center', marginTop: '24px', fontSize: '0.95rem', color: '#64748b' }}>
-              Don't have an account? <a href="#" onClick={(e) => { e.preventDefault(); onNavigateToSignup?.(); }} style={{ color: '#10b981', textDecoration: 'none', fontWeight: 600 }}>Sign up</a>
+            <div className="text-center mt-6 text-sm sm:text-base text-gray-600">
+              Don't have an account? <a href="#" onClick={(e) => { e.preventDefault(); onNavigateToSignup?.(); }} className="text-green-500 no-underline font-semibold hover:text-green-600">Sign up</a>
             </div>
           </div>
         </div>
