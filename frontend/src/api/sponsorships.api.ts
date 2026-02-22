@@ -22,5 +22,10 @@ export const sponsorshipAPI = {
         // apiClient automatically adds the localhost:5000 and your login tokens!
         const response: any = await apiClient.get('/sponsorships');
         return response.data;
+    },
+    // Make sure this is here!
+    create: async (data: any) => {
+        const response: any = await apiClient.post('/sponsorships', data);
+        return response.data;
     }
 };
