@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS join_requests CASCADE;
 DROP TABLE IF EXISTS sponsors CASCADE;
 DROP TABLE IF EXISTS communities CASCADE;
 DROP TABLE IF EXISTS sponsorship_listing CASCADE; -- ✅ ADD THIS LINE
+DROP TABLE IF EXISTS sponsorship_opportunities CASCADE;
 
 -- ============================================================
 -- EXISTING TABLES (KEPT AS-IS)
@@ -253,6 +254,28 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX idx_notifications_user ON notifications(user_id);
 CREATE INDEX idx_notifications_read ON notifications(is_read);
 
+--12. Sponsorship Opportunities table 
+CREATE TABLE IF NOT EXISTS sponsorship_opportunities (
+  id SERIAL PRIMARY KEY,
+  community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT,
+  category TEXT,
+  location TEXT,
+  budget_required DECIMAL(15, 2),
+  event_date DATE,
+  deadline DATE,
+  image_url TEXT,
+  is_active BOOLEAN DEFAULT true,
+  visibility TEXT CHECK (visibility IN ('Public', 'Private')) DEFAULT 'Public',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
+);
+
+CREATE INDEX idx_sponsorship_opportunities_community ON sponsorship_opportunities(community_id);
+CREATE INDEX idx_sponsorship_opportunities_category ON sponsorship_opportunities(category);
+
+
 -- ============================================================
 -- TRIGGERS FOR UPDATED_AT
 -- ============================================================
@@ -296,4 +319,6 @@ CREATE TRIGGER update_approval_requests_updated_at BEFORE UPDATE ON approval_req
 CREATE TRIGGER update_sponsorship_listing_updated_at BEFORE UPDATE ON sponsorship_listing
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column(); -- ✅ ADD THIS LINE
 CREATE TRIGGER update_proposals_updated_at BEFORE UPDATE ON proposals
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_sponsorship_opportunities_updated_at BEFORE UPDATE ON sponsorship_opportunities
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

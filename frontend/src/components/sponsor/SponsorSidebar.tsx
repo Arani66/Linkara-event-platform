@@ -32,7 +32,7 @@ const menuItems: MenuItem[] = [
   { label: "Sponsor", path: "/sponsor/list", icon: Building2 },
   {
     label: "Sponsorship",
-    path: "/sponsor/sponsorships",
+    path: "/sponsor/sponsorship",
     icon: BadgeDollarSign,
   },
   { label: "Proposal", path: "/sponsor/proposals", icon: FileText },

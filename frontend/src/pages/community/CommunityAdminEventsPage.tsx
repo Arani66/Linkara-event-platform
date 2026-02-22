@@ -1,5 +1,5 @@
 import React from "react";
-import Sidebar from "../../components/Sidebar";
+import CommunitySidebar from "../../components/community/CommunitySidebar";
 import TopBar from "../../components/Topbar";
 import Calendar from "../../components/Calendar";
 import EventCard from "../../components/EventCard";
@@ -80,7 +80,7 @@ const CommunityAdminEventsPage: React.FC = () => {
   const {isDarkMode} = useTheme();
   return (
     <div className={`flex flex-col md:flex-row h-screen ${isDarkMode? 'bg-slate-950': 'bg-[#F8F9FA]'}` }>
-      <Sidebar />
+      <CommunitySidebar />
       <div className="flex-1 flex flex-col min-w-0 h-full">
         <TopBar />
         <main className="flex-1 overflow-y-auto">

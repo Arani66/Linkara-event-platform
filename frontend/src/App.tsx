@@ -13,6 +13,7 @@ import UserDashboardCommunities1 from "./pages/UserDashboardCommunities1";
 import SponsorshipDashboardSponsorship from "./pages/sponsor/SponsorDashboardSponsorship";
 import UserDashboardCommunities2 from "./pages/UserDashboardCommunities2";
 import CommunityAdminEventsPage from "./pages/community/CommunityAdminEventsPage";
+import CreateSponsorEvent from "./pages/CreateSponsorEvent";
 
 /* ---------- Types ---------- */
 type View =
@@ -152,7 +153,7 @@ export default function App() {
         <Route path="/communityadmin/proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/proposal/create-proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/home/events" element={<CommunityAdminEventsPage />} />
-        
+        <Route path="/communityadmin/createsponsorevent" element={<CreateSponsorEvent isOpen={true} onSubmit={() => {}} onCancel={() => {}}/>} />
 
         {/* SPONSOR PROTECTED ROUTES */}
         <Route path="/sponsor/home" element={<SponsorDashboard />} />
