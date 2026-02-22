@@ -144,6 +144,21 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
     }
   }, [isSidebarOpen, targetSection]);
 
+  // --- PAGINATION STATES ---
+  const [currentPage, setCurrentPage] = useState(1);
+  const cardsPerPage = 6; // How many cards do you want per page?
+
+  // --- PAGINATION MATH ---
+  // 1. Figure out which cards belong on the current page
+  const indexOfLastCard = currentPage * cardsPerPage;
+  const indexOfFirstCard = indexOfLastCard - cardsPerPage;
+  
+  // 2. "Slice" the giant array into a smaller array of just 6 cards!
+  const currentCards = sponsorships.slice(indexOfFirstCard, indexOfLastCard);
+  
+  // 3. Calculate total pages so we know when to disable the "Next" button
+  const totalPages = Math.ceil(sponsorships.length / cardsPerPage);
+
   return (
     // Root Wrapper: Stops whole page from scrolling horizontally or vertically
     <div
@@ -193,10 +208,43 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
               <div className="flex-1 w-full">
                 {/* Changed to 2xl:grid-cols-3 to prevent desktop squashing */}
                 <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
-                  {sponsorships.map((card) => (
+                  {currentCards.map((card) => (
                     <SponOppCard key={card.id} {...card} />
                   ))}
                 </div>
+
+                {/* --- PAGINATION CONTROLS --- */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-6 mt-12 mb-8">
+                    <button
+                      onClick={() => setCurrentPage(prev => prev - 1)}
+                      disabled={currentPage === 1}
+                      className={`px-6 py-2 rounded-full font-medium transition-colors ${
+                        currentPage === 1 
+                          ? "bg-gray-300 text-gray-500 cursor-not-allowed" 
+                          : "bg-[#04445F] text-white hover:bg-[#405964]"
+                      }`}
+                    >
+                      Previous
+                    </button>
+                    
+                    <span className="font-bold text-gray-600">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                    
+                    <button
+                      onClick={() => setCurrentPage(prev => prev + 1)}
+                      disabled={currentPage === totalPages}
+                      className={`px-6 py-2 rounded-full font-medium transition-colors ${
+                        currentPage === totalPages 
+                          ? "bg-gray-300 text-gray-500 cursor-not-allowed" 
+                          : "bg-[#04445F] text-white hover:bg-[#055577]"
+                      }`}
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Right Sidebar */}
