@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import Sidebar from "../../components/Sidebar";
+import React, { useState,useEffect } from "react";
+import SponsorSidebar from "../../components/sponsor/SponsorSidebar";
 import SponsorTopBar from "../../components/sponsor/SponsorTopbar";
 import SponOppCard, {
   SponsorshipProps,
@@ -9,67 +9,78 @@ import Footer from "../../components/Footer";
 import Calendar from "../../components/Calendar";
 import Filter from "../../components/Filter";
 import { Filter as FilterIcon, X } from "lucide-react";
+import {sponsorshipAPI} from "../../api/sponsorships.api";
 
-{
-  /*Mock Data */
-}
-const SponsorshipOpportunityCard: SponsorshipProps[] = [
-  {
-    category: "Sports",
-    visibility: "Private",
-    image:
-      "https://media.istockphoto.com/id/1355687112/photo/various-sport-equipment-gear.jpg?s=612x612&w=0&k=20&c=JOizKZg68gs_7lxjM3YLrngeS-7dGhBXL8b-wDBrYUE=",
-    title: "IIT SportsMeet 2025",
-    description: "Become the title sponsor of our Prestigious SportsMeet",
-    budget: "$20,000 - $100,000",
-    deadline: "June 15,2025",
-    reach: "5,000+ attendees , 50K+ online",
-  },
-  {
-    category: "Music",
-    visibility: "Public",
-    image:
-      "https://media.istockphoto.com/id/624697742/photo/christmas-decorations-on-the-sheets-with-notes.jpg?s=612x612&w=0&k=20&c=Yoyul9EKaXpixVRWgiZvWON_d1LZmolft4ohb92SQEI=",
-    title: "Christmas Carols ",
-    description: "Become the sponsor of our annual Christmas Carols",
-    budget: "$50,000 - $100,000",
-    deadline: "June 15,2025",
-    reach: "5,000+ attendees , 50K+ online",
-  },
-  {
-    category: "Entertainment",
-    visibility: "Public",
-    image:
-      "https://static.vecteezy.com/system/resources/thumbnails/038/468/784/small/ai-generated-valentines-day-is-approaching-and-we-are-sharing-valentine-ideas-free-photo.jpg",
-    title: "Sally’s Manor",
-    description: "Become the title sponsor of a night to remember",
-    budget: "$50,000 - $100,000",
-    deadline: "June 15,2025",
-    reach: "5,000+ attendees , 50K+ online",
-  },
-  {
-    category: "Sports",
-    visibility: "Private",
-    image:
-      "https://media.istockphoto.com/id/1355687112/photo/various-sport-equipment-gear.jpg?s=612x612&w=0&k=20&c=JOizKZg68gs_7lxjM3YLrngeS-7dGhBXL8b-wDBrYUE=",
-    title: "IIT SportsMeet 2025",
-    description: "Become the title sponsor of our Prestigious SportsMeet",
-    budget: "$20,000 - $100,000",
-    deadline: "June 15,2025",
-    reach: "5,000+ attendees , 50K+ online",
-  },
-  {
-    category: "Entertainment",
-    visibility: "Public",
-    image:
-      "https://static.vecteezy.com/system/resources/thumbnails/038/468/784/small/ai-generated-valentines-day-is-approaching-and-we-are-sharing-valentine-ideas-free-photo.jpg",
-    title: "Sally’s Manor",
-    description: "Become the title sponsor of a night to remember",
-    budget: "$50,000 - $100,000",
-    deadline: "June 15,2025",
-    reach: "5,000+ attendees , 50K+ online",
-  },
-];
+// {
+//   /*Mock Data */
+// }
+// const SponsorshipOpportunityCard: SponsorshipProps[] = [
+//   {
+//     id: 1,
+//     community_id: 1,
+//     category: "Sports",
+//     visibility: "Private",
+//     image_url:
+//       "https://media.istockphoto.com/id/1355687112/photo/various-sport-equipment-gear.jpg?s=612x612&w=0&k=20&c=JOizKZg68gs_7lxjM3YLrngeS-7dGhBXL8b-wDBrYUE=",
+//     title: "IIT SportsMeet 2025",
+//     description: "Become the title sponsor of our Prestigious SportsMeet",
+//     budget_required: 20000,
+//     deadline: "June 15,2025",
+//     location: "IIT Campus",
+//   },
+//   {
+//     id: 2,
+//     community_id: 1,
+//     category: "Music",
+//     visibility: "Public",
+//     image_url:
+//       "https://media.istockphoto.com/id/624697742/photo/christmas-decorations-on-the-sheets-with-notes.jpg?s=612x612&w=0&k=20&c=Yoyul9EKaXpixVRWgiZvWON_d1LZmolft4ohb92SQEI=",
+//     title: "Christmas Carols ",
+//     description: "Become the sponsor of our annual Christmas Carols",
+//     budget_required: 50000,
+//     deadline: "June 15,2025",
+//     location: "IIT Campus",
+//   },
+//   {
+//     id: 3,
+//     community_id: 1,
+//     category: "Entertainment",
+//     visibility: "Public",
+//     image_url:
+//       "https://static.vecteezy.com/system/resources/thumbnails/038/468/784/small/ai-generated-valentines-day-is-approaching-and-we-are-sharing-valentine-ideas-free-photo.jpg",
+//     title: "Sally’s Manor",
+//     description: "Become the title sponsor of a night to remember",
+//     budget_required: 50000,
+//     deadline: "June 15,2025",
+//     location: "IIT Campus",
+//   },
+//   {
+//     id: 4,
+//     community_id: 1,
+//     category: "Sports",
+//     visibility: "Private",
+//     image_url:
+//       "https://media.istockphoto.com/id/1355687112/photo/various-sport-equipment-gear.jpg?s=612x612&w=0&k=20&c=JOizKZg68gs_7lxjM3YLrngeS-7dGhBXL8b-wDBrYUE=",
+//     title: "IIT SportsMeet 2025",
+//     description: "Become the title sponsor of our Prestigious SportsMeet",
+//     budget_required: 20000,
+//     deadline: "June 15,2025",
+//     location: "IIT Campus",
+//   },
+//   {
+//     id: 5,
+//     community_id: 1,
+//     category: "Entertainment",
+//     visibility: "Public",
+//     image_url:
+//       "https://static.vecteezy.com/system/resources/thumbnails/038/468/784/small/ai-generated-valentines-day-is-approaching-and-we-are-sharing-valentine-ideas-free-photo.jpg",
+//     title: "Sally’s Manor",
+//     description: "Become the title sponsor of a night to remember",
+//     budget_required: 50000,
+//     deadline: "June 15,2025",
+//     location: "IIT Campus",
+//   },
+// ];
 
 const SponsorshipDashboardSponsorship: React.FC = () => {
   const { isDarkMode } = useTheme();
@@ -77,6 +88,29 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
   const [searchText, setSearchText] = useState("");
   // Options: 'top' (default) or 'calendar'
   const [targetSection, setTargetSection] = useState<"top" | "calendar">("top");
+
+// State to hold real sponsorships from backend
+  const [sponsorships, setSponsorships] = useState<SponsorshipProps[]>([]);
+
+  // 2. Now your fetch block can safely use setSponsorships
+  useEffect(() => {
+    const fetchSponsorships = async () => {
+      try {
+        const response = await sponsorshipAPI.getAll();
+        
+        if (Array.isArray(response)) {
+          setSponsorships(response); // Capital 'S'!
+        } else if (response && response.data) {
+          setSponsorships(response.data); // Capital 'S'!
+        }
+
+      } catch (error) {
+        console.error("Failed to fetch sponsorships:", error);
+      }
+    };
+
+    fetchSponsorships();
+  }, []);
 
   // Handler to open specifically for Calendar
   const openCalendar = () => {
@@ -110,12 +144,27 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
     }
   }, [isSidebarOpen, targetSection]);
 
+  // --- PAGINATION STATES ---
+  const [currentPage, setCurrentPage] = useState(1);
+  const cardsPerPage = 6; // How many cards do you want per page?
+
+  // --- PAGINATION MATH ---
+  // 1. Figure out which cards belong on the current page
+  const indexOfLastCard = currentPage * cardsPerPage;
+  const indexOfFirstCard = indexOfLastCard - cardsPerPage;
+  
+  // 2. "Slice" the giant array into a smaller array of just 6 cards!
+  const currentCards = sponsorships.slice(indexOfFirstCard, indexOfLastCard);
+  
+  // 3. Calculate total pages so we know when to disable the "Next" button
+  const totalPages = Math.ceil(sponsorships.length / cardsPerPage);
+
   return (
     // Root Wrapper: Stops whole page from scrolling horizontally or vertically
     <div
       className={`flex h-screen w-full overflow-hidden ${isDarkMode ? "bg-slate-950" : "bg-[#F4F4F4]"}`}
     >
-      <Sidebar />
+      <SponsorSidebar/>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
@@ -159,10 +208,43 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
               <div className="flex-1 w-full">
                 {/* Changed to 2xl:grid-cols-3 to prevent desktop squashing */}
                 <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
-                  {SponsorshipOpportunityCard.map((card, index) => (
-                    <SponOppCard key={index} {...card} />
+                  {currentCards.map((card) => (
+                    <SponOppCard key={card.id} {...card} />
                   ))}
                 </div>
+
+                {/* --- PAGINATION CONTROLS --- */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-6 mt-12 mb-8">
+                    <button
+                      onClick={() => setCurrentPage(prev => prev - 1)}
+                      disabled={currentPage === 1}
+                      className={`px-6 py-2 rounded-full font-medium transition-colors ${
+                        currentPage === 1 
+                          ? "bg-gray-300 text-gray-500 cursor-not-allowed" 
+                          : "bg-[#04445F] text-white hover:bg-[#405964]"
+                      }`}
+                    >
+                      Previous
+                    </button>
+                    
+                    <span className="font-bold text-gray-600">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                    
+                    <button
+                      onClick={() => setCurrentPage(prev => prev + 1)}
+                      disabled={currentPage === totalPages}
+                      className={`px-6 py-2 rounded-full font-medium transition-colors ${
+                        currentPage === totalPages 
+                          ? "bg-gray-300 text-gray-500 cursor-not-allowed" 
+                          : "bg-[#04445F] text-white hover:bg-[#055577]"
+                      }`}
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Right Sidebar */}

@@ -16,6 +16,7 @@ import vertexLogo from '../../assets/vertex for community2.jpg'
 import robotNexusLogo from '../../assets/robotnexusvolunteer.jpg'
 import AdminSidebar, { AdminNavKey } from '../../components/mainAdmin/AdminSidebar'
 import AdminTopbar from '../../components/mainAdmin/AdminTopbar'
+import AdminRightPanel from '../../components/mainAdmin/AdminRightPanel'
 import Calendar from '../../components/Calendar'
 import EventCard from '../../components/EventCard'
 import AdminSponsorsPage from './AdminSponsorsPage'
@@ -172,6 +173,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   ])
   const [filteredEvents, setFilteredEvents] = useState<any[]>(events)
   const [eventsSearchQuery, setEventsSearchQuery] = useState('')
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(false)
   const [communityStatuses, setCommunityStatuses] = useState<Record<string, 'monitored' | 'good' | null>>({})
   const [selectedCommunity, setSelectedCommunity] = useState<string | null>(null)
 
@@ -561,6 +563,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onNotifications={handleNotifications}
         onSettings={handleSettings}
         onCreate={handleCreateEvent}
+        setIsRightPanelOpen={setIsRightPanelOpen}
       />
       
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : 'bg-[#F8F9FA]'}`}>
@@ -607,18 +610,12 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
             </div>
           </div>
 
-          <div className="hidden lg:flex flex-col gap-8">
-            <div className={`p-6 rounded-xl shadow-sm border flex flex-col items-center justify-center text-center ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-emerald-600'}`}>
-              <img
-                src={logo}
-                alt="Linkara logo"
-                className="w-3/4 h-auto"
-              />
-            </div>
-            <div className={`rounded-xl shadow-sm border overflow-hidden ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-gray-100'}`}>
-              <Calendar />
-            </div>
-          </div>
+          <AdminRightPanel 
+            logoSrc={logo}
+            isDarkMode={isDarkMode}
+            isMobileOpen={isRightPanelOpen}
+            onClose={() => setIsRightPanelOpen(false)}
+          />
         </div>
       </div>
     </>

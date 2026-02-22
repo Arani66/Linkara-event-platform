@@ -12,6 +12,7 @@ import { use } from 'framer-motion/client';
 import {PersonStanding} from 'lucide-react';
 import { useTheme } from "../App"; 
 import { createPortal } from 'react-dom'; 
+import { sponsorshipAPI } from '../api/sponsorships.api';
 
 
 type NameFieldprops={
@@ -372,23 +373,79 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
     const[deadline,setDead]=useState<Date>(new Date());
     const[email,setEmail]=useState<string>('Enter the contact email here');
     const[reach,setReach]=useState<string>('Enter the expected reach here');
-    const submitHandler=(e:React.FormEvent)=>{
-        e.preventDefault();
-        console.log("Form Submitted");
-        onCancel(); 
-        
+    const [showSuccess, setShowSuccess] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const submitHandler = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Stop the user from clicking twice!
+    if (isSubmitting) return; 
+    
+    // Freeze the form immediately
+    setIsSubmitting(true);
+    console.log("Form Submitted! Packaging data...");
+
+    const formDataForDatabase = {
+      community_id: 1, // hardcoded for now, but you can make this dynamic based on the logged-in user's community
+      title: name,
+      description: Des,
+      category: Event, 
+      location: Location,
+      budget_required: parseFloat(budget) || 0, 
+      event_date: date.toISOString().split("T")[0], 
+      deadline: deadline.toISOString().split("T")[0],
+      visibility: Access, 
+      image_url: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678" // Placeholder image URL, replace with actual upload logic
     };
-    return(
-      <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className={`relative 
-  w-[95%] md:w-[80%] lg:w-[70%] 
-  max-w-5xl 
-  max-h-[90vh] md:max-h-[85vh]
-  overflow-y-auto 
-  rounded-xl shadow-2xl 
-  p-4 md:p-8
-  animate-in fade-in zoom-in duration-200 
-  ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
+
+    try {
+      // Throw the package at the backend. Wait for the real database success!
+      await sponsorshipAPI.create(formDataForDatabase);
+      
+      // Show the banner! 
+      setShowSuccess(true); 
+      
+      // Wait 2 seconds, wipe everything clean, and close!
+      setTimeout(() => {
+        // --- THE FORM WIPERS ---
+        setName('');
+        setDate(new Date());
+        setTime('');
+        setLocation('');
+        setAccess('Public');
+        setDes('');
+        setEvent('');
+        setBudget('');
+        setDead(new Date());
+        setEmail('');
+        setReach('');
+        setDocuments([null, null]);
+        setImage([null, null]);
+
+        setShowSuccess(false);  // Turn off banner for next time
+        setIsSubmitting(false); // Unfreeze button for next time
+        onCancel();             // Close the modal
+      }, 2000); 
+
+    } catch (error) {
+      console.error("Failed to create event:", error);
+      alert("Error creating event. Check the console!");
+      setIsSubmitting(false); // Unfreeze so they can try again
+    }
+  };
+            
+      return(
+        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div className={`relative 
+      w-[95%] md:w-[80%] lg:w-[70%] 
+      max-w-5xl 
+      max-h-[90vh] md:max-h-[85vh]
+      overflow-y-auto 
+      rounded-xl shadow-2xl 
+      p-4 md:p-8
+      animate-in fade-in zoom-in duration-200 
+      ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
         
         {/* Close Button */}
         <button 
@@ -419,9 +476,34 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
             <DocumentUpload documents={documents} setDocuments={setDocuments} />
             <ImageUpload image={image} setImage={setImage} />
             
+            {showSuccess && (
+              <div className="bg-[#4EBE81] text-white p-3 rounded-xl mt-4 text-center font-bold shadow-lg animate-in slide-in-from-bottom-2 fade-in duration-300 w-full">
+                Sponsorship Proposal Created Successfully!
+              </div>
+            )}
+            
             <div className='flex flex-col md:flex-row md:justify-end gap-4 mt-8'>
-              <button type="button" onClick={onCancel} className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Cancel</button>
-              <button type="submit" className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Post</button>
+              <button 
+                type="button" 
+                onClick={onCancel} 
+                disabled={isSubmitting}
+                className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"} ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
+              >
+                Cancel
+              </button>
+              
+              {/* THE MAGIC POST BUTTON */}
+              <button 
+                type="submit" 
+                disabled={isSubmitting}
+                className={`font-medium py-2 px-10 rounded-full transition-colors ${
+                  isSubmitting 
+                    ? "bg-gray-400 text-white cursor-not-allowed" // Turns gray when clicked!
+                    : isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"
+                }`}
+              >
+                {isSubmitting ? "Posting..." : "Post"}
+              </button>
             </div>
           </div>
         </form>

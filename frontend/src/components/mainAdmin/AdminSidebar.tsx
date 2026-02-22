@@ -52,7 +52,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
           ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-gray-100'}
         `}
       >
-        <div className={`flex items-center border-b px-4 py-4 ${isDarkMode ? 'border-slate-700' : 'border-gray-100'}`}>
+        <div className={`flex items-center border-b px-4 h-14 sm:h-16 ${isDarkMode ? 'border-gray-700' : 'border-slate-200'}`}>
           <img
             src={logo}
             alt="Linkara"
@@ -85,7 +85,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
           })}
         </nav>
 
-        <div className={`border-t px-2 py-4 ${isDarkMode ? 'border-slate-700' : 'border-gray-100'}`}>
+        <div className={`border-t px-2 py-4 ${isDarkMode ? 'border-gray-700' : 'border-slate-200'}`}>
           <button
             onClick={onLogout}
             className={`

@@ -14,6 +14,7 @@ import SponsorshipDashboardSponsorship from "./pages/sponsor/SponsorDashboardSpo
 import UserDashboardCommunities2 from "./pages/UserDashboardCommunities2";
 import CommunityAdminEventsPage from "./pages/community/CommunityAdminEventsPage";
 import UserHomePage from "./pages/User/UserHomePage"
+import CreateSponsorEvent from "./pages/CreateSponsorEvent";
 
 /* ---------- Types ---------- */
 type View =
@@ -174,7 +175,7 @@ const [user, setUser] = useState<User | null>(() => {
         <Route path="/communityadmin/proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/proposal/create-proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/home/events" element={<CommunityAdminEventsPage />} />
-        
+        <Route path="/communityadmin/createsponsorevent" element={<CreateSponsorEvent isOpen={true} onSubmit={() => {}} onCancel={() => {}}/>} />
 
         {/* SPONSOR PROTECTED ROUTES */}
         <Route path="/sponsor/home" element={<SponsorDashboard />} />

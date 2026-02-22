@@ -28,3 +28,59 @@ pnpm-debug.log*
 
 # Coverage
 coverage/
+
+# =============================
+# python ai-backend start
+# =============================
+# Python
+.venv/
+venv/                     
+env/                      
+ai-backend/venv/              
+ai-backend/.venv/          
+__pycache__/               
+*.py[cod]          
+*.so             
+.Python              
+*.egg-info/       
+.pytest_cache/            
+.mypy_cache/       
+
+# log
+*.log 
+
+# Uploads                          
+backend/uploads/                   
+ai-backend/uploads/               
+uploads/  
+
+# Google Credentials              
+*credentials.json                  
+*google_credentials.json           
+config/google_credentials.json     
+ai-backend/config/google_credentials.json 
+
+# Virtual Environments
+.venv311/                
+.venv/
+venv/
+env/
+
+# ADK Specifics
+.adk/                    
+.env                     
+.env.local
+
+# Python Caches & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Logs
+*.log
+agents_log/              # Default ADK log directory
+
+# ================================
+# python backend end
+# ================================
+

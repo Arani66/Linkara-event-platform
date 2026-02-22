@@ -1,0 +1,19 @@
+# AI & Agent Framework
+google-genai>=0.3.0
+google-adk>=1.25.0
+pgvector==0.2.4
+
+# Web Server & API
+fastapi>=0.124.1
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.3
+websockets>=12.0
+
+# Database
+psycopg2-binary==2.9.9
+sqlalchemy>=2.0.25
+
+# Utilities
+python-dotenv>=1.0.0
+numpy>=1.26.3
+requests>=2.31.0

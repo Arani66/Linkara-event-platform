@@ -12,6 +12,8 @@ DROP TABLE IF EXISTS proposals CASCADE;
 DROP TABLE IF EXISTS join_requests CASCADE;
 DROP TABLE IF EXISTS sponsors CASCADE;
 DROP TABLE IF EXISTS communities CASCADE;
+DROP TABLE IF EXISTS sponsorship_listing CASCADE; -- ✅ ADD THIS LINE
+DROP TABLE IF EXISTS sponsorship_opportunities CASCADE;
 
 -- ============================================================
 -- EXISTING TABLES (KEPT AS-IS)
@@ -94,7 +96,7 @@ CREATE TABLE IF NOT EXISTS communities (
 CREATE INDEX idx_communities_admin ON communities(admin_id);
 
 -- Add foreign key for users.community_id
-ALTER TABLE users ADD CONSTRAINT IF NOT EXISTS fk_users_community 
+ALTER TABLE users ADD CONSTRAINT fk_users_community 
   FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE SET NULL;
 
 -- 5. Join requests table
@@ -102,7 +104,7 @@ CREATE TABLE IF NOT EXISTS join_requests (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
-  status TEXT DEFAULT 'pending',
+  status TEXT CHECK (status IN ('pending', 'approved', 'rejected')) DEFAULT 'pending',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   UNIQUE (user_id, community_id)
@@ -120,12 +122,53 @@ CREATE TABLE IF NOT EXISTS sponsors (
   min_budget DECIMAL(15, 2),
   max_budget DECIMAL(15, 2),
   past_categories JSONB,
+  location TEXT, -- ✅ ADD THIS LINE
   tier TEXT DEFAULT 'basic',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 CREATE INDEX idx_sponsors_user ON sponsors(user_id);
+
+-- ============================================================
+-- ✅ ADD ENTIRE SECTION BELOW (6.5. Sponsorship Listing)
+-- ============================================================
+
+-- Enable pgvector extension
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- 6.5. Sponsorship Listing table (PUBLIC EVENT MARKETPLACE)
+CREATE TABLE IF NOT EXISTS sponsorship_listing (
+  id SERIAL PRIMARY KEY,
+  community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT,
+  category TEXT,
+  location TEXT,
+  budget_required DECIMAL(15, 2),
+  event_date DATE,
+  deadline DATE,
+  image_url TEXT,
+  is_active BOOLEAN DEFAULT true,
+  embedding vector(768),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
+);
+
+-- Indexes for sponsorship_listing
+CREATE INDEX idx_sponsorship_listing_community ON sponsorship_listing(community_id);
+CREATE INDEX idx_sponsorship_listing_category ON sponsorship_listing(category);
+CREATE INDEX idx_sponsorship_listing_location ON sponsorship_listing(location);
+CREATE INDEX idx_sponsorship_listing_active ON sponsorship_listing(is_active);
+
+-- pgvector index for semantic similarity search
+CREATE INDEX idx_sponsorship_listing_embedding 
+ON sponsorship_listing USING ivfflat (embedding vector_cosine_ops)
+WITH (lists = 100);
+
+-- ============================================================
+-- ✅ END OF NEW SECTION
+-- ============================================================
 
 -- 7. Proposals table
 CREATE TABLE IF NOT EXISTS proposals (
@@ -135,13 +178,14 @@ CREATE TABLE IF NOT EXISTS proposals (
   category TEXT,
   budget DECIMAL(15, 2) NOT NULL,
   deadline DATE,
-  sponsor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  sponsor_id INTEGER REFERENCES sponsors(id) ON DELETE SET NULL,
   sponsor_name TEXT,
-  status TEXT DEFAULT 'draft',
-  sponsor_decision TEXT DEFAULT 'pending',
+  status TEXT CHECK (status IN ('draft', 'sent', 'approved', 'rejected')) DEFAULT 'draft',
+  sponsor_decision TEXT CHECK (sponsor_decision IN ('pending', 'accepted', 'rejected')) DEFAULT 'pending',
   pdf_file_url TEXT,
   last_edited TIMESTAMP WITH TIME ZONE DEFAULT now(),
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT now()
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 CREATE INDEX idx_proposals_community ON proposals(community_id);
@@ -187,7 +231,7 @@ CREATE TABLE IF NOT EXISTS meetings (
   start_time TIME NOT NULL,
   end_time TIME NOT NULL,
   meet_link TEXT,
-  status TEXT DEFAULT 'pending',
+  status TEXT CHECK (status IN ('pending', 'confirmed', 'cancelled', 'completed')) DEFAULT 'pending',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   UNIQUE (community_admin_id, meeting_date, start_time)
@@ -209,6 +253,28 @@ CREATE TABLE IF NOT EXISTS notifications (
 
 CREATE INDEX idx_notifications_user ON notifications(user_id);
 CREATE INDEX idx_notifications_read ON notifications(is_read);
+
+--12. Sponsorship Opportunities table 
+CREATE TABLE IF NOT EXISTS sponsorship_opportunities (
+  id SERIAL PRIMARY KEY,
+  community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT,
+  category TEXT,
+  location TEXT,
+  budget_required DECIMAL(15, 2),
+  event_date DATE,
+  deadline DATE,
+  image_url TEXT,
+  is_active BOOLEAN DEFAULT true,
+  visibility TEXT CHECK (visibility IN ('Public', 'Private')) DEFAULT 'Public',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
+);
+
+CREATE INDEX idx_sponsorship_opportunities_community ON sponsorship_opportunities(community_id);
+CREATE INDEX idx_sponsorship_opportunities_category ON sponsorship_opportunities(category);
+
 
 -- ============================================================
 -- TRIGGERS FOR UPDATED_AT
@@ -248,4 +314,11 @@ CREATE TRIGGER update_event_cards_updated_at BEFORE UPDATE ON event_cards
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_approval_requests_updated_at BEFORE UPDATE ON approval_requests
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_sponsorship_listing_updated_at BEFORE UPDATE ON sponsorship_listing
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column(); -- ✅ ADD THIS LINE
+CREATE TRIGGER update_proposals_updated_at BEFORE UPDATE ON proposals
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_sponsorship_opportunities_updated_at BEFORE UPDATE ON sponsorship_opportunities
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
