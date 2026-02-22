@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTheme } from "../App";
 
 type FilterProps = {
   value: string;
@@ -6,17 +7,19 @@ type FilterProps = {
 };
 
 function EducationalInstitute({ value, onChange }: FilterProps) {
+  const { isDarkMode } = useTheme();
   return (
     <select
-      className="
-        select select-sm
+      className={`
+        select select-sm 
         w-full
-        border-[#04445f]
-        hover:border-[#04445f]
         hover:border-2
         hover:shadow-[0_4px_6px_rgba(0,0,0,0.08)]
-        text-[#2D5A4C]
-      "
+        p-1
+        ${isDarkMode ? "text-white  bg-[#1e293b] border-white " : "text-[#2D5A4C]  bg-slate-50 border-[#04445f]"}
+        
+
+      `}
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >
@@ -30,17 +33,19 @@ function EducationalInstitute({ value, onChange }: FilterProps) {
 }
 
 function ClubAndSociety({ value, onChange }: FilterProps) {
+   const { isDarkMode } = useTheme();
   return (
     <select
-      className="
-        select select-sm
+      className={`
+        select select-sm 
         w-full
-        border-[#04445f]
-        hover:border-[#04445f]
         hover:border-2
         hover:shadow-[0_4px_6px_rgba(0,0,0,0.08)]
-        text-[#2D5A4C]
-      "
+        p-1
+        ${isDarkMode ? "text-white  bg-[#1e293b] border-white " : "text-[#2D5A4C]  bg-slate-50 border-[#04445f]"}
+        
+
+      `}
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >
@@ -54,17 +59,19 @@ function ClubAndSociety({ value, onChange }: FilterProps) {
 }
 
 function Category({ value, onChange }: FilterProps) {
+  const { isDarkMode } = useTheme();
   return (
     <select
-      className="
-        select select-sm
+      className={`
+        select select-sm 
         w-full
-        border-[#04445f]
-        hover:border-[#04445f]
         hover:border-2
         hover:shadow-[0_4px_6px_rgba(0,0,0,0.08)]
-        text-[#2D5A4C]
-      "
+        p-1
+        ${isDarkMode ? "text-white  bg-[#1e293b] border-white " : "text-[#2D5A4C]  bg-slate-50 border-[#04445f]"}
+        
+
+      `}
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >
@@ -78,14 +85,15 @@ function Category({ value, onChange }: FilterProps) {
 }
 
 export default function Filter() {
+  const { isDarkMode } = useTheme();
   const [filter1, setFilter1] = useState("");
   const [filter2, setFilter2] = useState("");
   const [filter3, setFilter3] = useState("");
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white p-6">
-      <div className="w-full max-w-xs flex flex-col gap-4">
-        <label className="text-[#04445f] font-semibold text-lg">
+      
+      <div className="w-full max-w-xs lg:max-w-[270px] flex flex-col gap-4">
+        <label className={`font-semibold text-base ${isDarkMode ? "text-white " : "text-[#04445f]"}`}>
           Select an option
         </label>
 
@@ -93,7 +101,8 @@ export default function Filter() {
         <ClubAndSociety value={filter2} onChange={setFilter2} />
         <Category value={filter3} onChange={setFilter3} />
       </div>
-    </div>
+      
+    
   );
 }
 
