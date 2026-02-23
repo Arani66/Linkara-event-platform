@@ -373,6 +373,7 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
     const[deadline,setDead]=useState<Date>(new Date());
     const[email,setEmail]=useState<string>('Enter the contact email here');
     const[reach,setReach]=useState<string>('Enter the expected reach here');
+    //UI States
     const [showSuccess, setShowSuccess] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -386,22 +387,28 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
     setIsSubmitting(true);
     console.log("Form Submitted! Packaging data...");
 
-    const formDataForDatabase = {
-      community_id: 1, // hardcoded for now, but you can make this dynamic based on the logged-in user's community
-      title: name,
-      description: Des,
-      category: Event, 
-      location: Location,
-      budget_required: parseFloat(budget) || 0, 
-      event_date: date.toISOString().split("T")[0], 
-      deadline: deadline.toISOString().split("T")[0],
-      visibility: Access, 
-      image_url: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678" // Placeholder image URL, replace with actual upload logic
-    };
+    const eventData = {
+        title: name,
+        description: Des,
+        category: Event,
+        location: Location,
+        budget_required: budget,
+        event_date: date.toISOString().split("T")[0],
+        deadline: deadline.toISOString().split("T")[0],
+        contact_email: email,
+        event_reach: reach,
+        visibility: Access,
+        event_time: Time !== '' ? Time : undefined,
+        
+        // Explicitly send null for now. 
+        // When we do Supabase, you'll just swap these nulls for the Supabase URLs!
+        image_url: null, 
+        pdf_url: null
+    };  
 
     try {
       // Throw the package at the backend. Wait for the real database success!
-      await sponsorshipAPI.create(formDataForDatabase);
+      await sponsorshipAPI.create(eventData);
       
       // Show the banner! 
       setShowSuccess(true); 
@@ -434,75 +441,57 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
       setIsSubmitting(false); // Unfreeze so they can try again
     }
   };
+    if (!isOpen) return null;
             
-      return(
-        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-        <div className={`relative 
-      w-[95%] md:w-[80%] lg:w-[70%] 
-      max-w-5xl 
-      max-h-[90vh] md:max-h-[85vh]
-      overflow-y-auto 
-      rounded-xl shadow-2xl 
-      p-4 md:p-8
-      animate-in fade-in zoom-in duration-200 
-      ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
-        
-        {/* Close Button */}
-        <button 
-          onClick={onCancel}
-          className="absolute top-4 right-4 text-gray-500 hover:text-black"
-        >
-          ✕
-        </button>
+  return (
+  <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className={`relative w-[95%] md:w-[80%] lg:w-[70%] max-w-5xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl p-4 md:p-8 
+          ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
+          
+          <button onClick={onCancel} className="absolute top-4 right-4 text-gray-400 hover:text-red-500">✕</button>
+          <h2 className="text-2xl font-bold mb-6">Create Event</h2>
 
-        <h2 className="text-2xl font-bold mb-6">Create Event</h2>
+          <form onSubmit={submitHandler}>
+              <div className='flex flex-col gap-8'>
+                  <NameField name={name} setName={setName} />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <DateField date={date} setDate={setDate} />
+                      <TimeField Time={Time} setTime={setTime} />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <LocationField Location={Location} setLocation={setLocation} />
+                      <BudgetField budget={budget} setBudget={setBudget} />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <DeadLine deadline={deadline} setDead={setDead} />
+                      <EmailField email={email} setEmail={setEmail} />
+                  </div>
+                  
+                  <div className="flex flex-col md:flex-row gap-8">
+                        <EventField Event={Event} setEvent={setEvent} />
+                        <div className='flex flex-col gap-2'>
+                          <p className='font-bold'>VISIBILITY</p>
+                          <AccessField Access={Access} setAccess={setAccess} />
+                        </div>
+                  </div>
 
-        <form onSubmit={submitHandler}>
-          <div className='flex flex-col gap-8'>
-            <NameField name={name} setName={setName} />
-            <div className="grid grid-cols-2 gap-4">
-               <DateField date={date} setDate={setDate} />
-               <TimeField Time={Time} setTime={setTime} />
-            </div>
-            <LocationField Location={Location} setLocation={setLocation} />
-            <BudgetField budget={budget} setBudget={setBudget} />
-            <DeadLine deadline={deadline} setDead={setDead} />
-            <EmailField email={email} setEmail={setEmail} />
-            <AccessField Access={Access} setAccess={setAccess} />
-            <EventField Event={Event} setEvent={setEvent} />
-            <DescriptionField Des={Des} setDes={setDes} />
-            <EventReachField reach={reach} setReach={setReach} />
-            
-            <DocumentUpload documents={documents} setDocuments={setDocuments} />
-            <ImageUpload image={image} setImage={setImage} />
-            
-            {showSuccess && (
-              <div className="bg-[#4EBE81] text-white p-3 rounded-xl mt-4 text-center font-bold shadow-lg animate-in slide-in-from-bottom-2 fade-in duration-300 w-full">
-                Sponsorship Proposal Created Successfully!
-              </div>
-            )}
-            
-            <div className='flex flex-col md:flex-row md:justify-end gap-4 mt-8'>
-              <button 
-                type="button" 
-                onClick={onCancel} 
-                disabled={isSubmitting}
-                className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"} ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
-              >
-                Cancel
-              </button>
-              
-              {/* THE MAGIC POST BUTTON */}
-              <button 
-                type="submit" 
-                disabled={isSubmitting}
-                className={`font-medium py-2 px-10 rounded-full transition-colors ${
-                  isSubmitting 
-                    ? "bg-gray-400 text-white cursor-not-allowed" // Turns gray when clicked!
-                    : isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"
-                }`}
-              >
-                {isSubmitting ? "Posting..." : "Post"}
+                  <DescriptionField Des={Des} setDes={setDes} />
+                  <EventReachField reach={reach} setReach={setReach} />
+                  <ImageUpload image={image} setImage={setImage} />
+                  <DocumentUpload documents={documents} setDocuments={setDocuments} />
+
+                  {showSuccess && (
+                      <div className="bg-[#4EBE81] text-white p-4 rounded-xl text-center font-bold shadow-lg animate-bounce">
+                          Proposal Created Successfully!
+                      </div>
+                  )}
+
+                  <div className='flex justify-end gap-4 mt-8'>
+                      <button type="button" onClick={onCancel} className="px-8 py-2 rounded-full border border-gray-300">Cancel</button>
+                      <button type="submit" disabled={isSubmitting} 
+                          className={`px-10 py-2 rounded-full font-bold text-white transition-all 
+                          ${isSubmitting ? "bg-gray-400" : "bg-[#04445F] hover:bg-[#4EBE81]"}`}>
+                          {isSubmitting ? "Posting..." : "Post"}
               </button>
             </div>
           </div>
