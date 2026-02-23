@@ -1,7 +1,7 @@
 import Filter from "../../components/Filter";
 import { useTheme } from "../../App";
 import SponsorTopBar from "../../components/sponsor/SponsorTopbar";
-import SponsorSidebar from "../../components/sponsor/SponsorSidebar";
+import Sidebar from "../../components/Sidebar";
 import RightPanel from "../../components/RightPanelwithFilter";
 import bankBanner from '../../assets/bankBanner.jpg';
 import bussinesBanner from '../../assets/BussinessBanner.jpg';
@@ -28,7 +28,7 @@ function UserHomePage() {
   return (
     <div className="flex h-screen overflow-hidden">
         
-            <SponsorSidebar/>
+            <Sidebar/>
             <div className='flex-1 flex flex-col'>
                 <SponsorTopBar/>
                 <div className="flex flex-1 overflow-hidden">

@@ -7,14 +7,17 @@ import SignUpFlow from "./pages/SignUpFlow";
 import AdminDashboard from "./pages/mainAdmin/AdminDashboard";
 import CommunityAdminHomePage from "./pages/community/CommunityAdminHomePage";
 import CommunityAdminProposalRepository from "./pages/community/CommunityAdminProposalRepository";
-import SponsorDashboard from "./pages/SponsorDashboard";
+import SponsorDashboard from "./pages/sponsor/SponsorDashboard";
 import SponsorProposalRepository from "./pages/sponsor/SponsorProposalRepository";
-import UserDashboardCommunities1 from "./pages/UserDashboardCommunities1";
+import UserDashboardCommunities1 from "./pages/User/UserDashboardCommunities1";
 import SponsorshipDashboardSponsorship from "./pages/sponsor/SponsorDashboardSponsorship";
-import UserDashboardCommunities2 from "./pages/UserDashboardCommunities2";
+import UserDashboardCommunities2 from "./pages/User/UserDashboardCommunities2";
 import CommunityAdminEventsPage from "./pages/community/CommunityAdminEventsPage";
 import UserHomePage from "./pages/User/UserHomePage"
 import CreateSponsorEvent from "./pages/CreateSponsorEvent";
+import CommunityAdminSponsorship from "./pages/community/CommunityAdminSponsorship";
+import CommunityAdminsSponsors from "./pages/community/CommunityAdminSponsors";
+import UserSponsorPage from "./pages/User/UserSponsorPage";
 
 /* ---------- Types ---------- */
 type View =
@@ -131,7 +134,7 @@ const [user, setUser] = useState<User | null>(() => {
 
   // 🔹 VOLUNTEER (Approved)
   if (u.role === "volunteer" && u.is_approved) {
-    window.location.href = "/user/communities";  // ← change if needed
+    window.location.href = "/user/home";  
     return;
   }
 
@@ -175,16 +178,20 @@ const [user, setUser] = useState<User | null>(() => {
         <Route path="/communityadmin/proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/proposal/create-proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/home/events" element={<CommunityAdminEventsPage />} />
+        <Route path="/communityadmin/sponsorship" element={<CommunityAdminSponsorship />} />
+        <Route path="/communityadmin/sponsors" element={<CommunityAdminsSponsors/>} />
         <Route path="/communityadmin/createsponsorevent" element={<CreateSponsorEvent isOpen={true} onSubmit={() => {}} onCancel={() => {}}/>} />
 
         {/* SPONSOR PROTECTED ROUTES */}
-        <Route path="/sponsor/home" element={<SponsorDashboard />} />
         <Route path="/sponsor/proposals" element={<SponsorProposalRepository />} />
         <Route path="/sponsor/sponsorships" element={<SponsorshipDashboardSponsorship />} />
+        <Route path="/sponsor/sponsors" element={<SponsorDashboard />} />
 
         {/*USER ROUTES */}
-        <Route path="/user/communities" element={<UserHomePage/>} />  
+        <Route path="/user/home" element={<UserHomePage/>} />  
+        <Route path="/user/communities" element={<UserDashboardCommunities1/>} />  
         <Route path="/user/communities2" element={<UserDashboardCommunities2 />} />
+        <Route path="/user/sponsors" element={<UserSponsorPage/>} /> 
 
         {/* PLATFORM ADMIN ROUTE */}
         <Route path="/admin" element={<AdminDashboard onLogout={handleLogout} />} />

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
-import Sidebar from "../components/Sidebar";
-import TopBar from "../components/Topbar";
-import CommunityCard, { CommunityProps } from "../components/community/CommunityCard";
-import { useTheme } from "../App";
+import Sidebar from "../../components/Sidebar";
+import TopBar from "../../components/Topbar";
+import CommunityCard, { CommunityProps } from "../../components/community/CommunityCard";
+import { useTheme } from "../../App";
 import { useNavigate } from "react-router-dom";
-import { communityAPI } from "../api";
+import { communityAPI } from "../../api";
 
 const UserDashboardCommunities1: React.FC = () => {
   const { isDarkMode } = useTheme();

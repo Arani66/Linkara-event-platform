@@ -11,7 +11,6 @@ export interface Sponsorship {
     budget_required: number; 
     event_date: string; 
     event_time: string;    
-    deadline: string;
     contact_email: string; 
     event_reach: string;   
     pdf_url?: string;     

@@ -64,10 +64,6 @@ type BudgetFieldProps={
   budget:string;
   setBudget:React.Dispatch<React.SetStateAction<string>>
 }
-type DeadlineFieldProps={
-  deadline:Date;
-  setDead:React.Dispatch<React.SetStateAction<Date>>
-}
 type EmailFieldProps={
   email:string;
   setEmail:React.Dispatch<React.SetStateAction<string>>
@@ -102,20 +98,6 @@ function EmailField({email,setEmail}:EmailFieldProps){
             <input type='email' className="BoxField" value={email} onChange={(e)=>setEmail(e.target.value)} />
             </div>
             </div>)
-}
-function DeadLine({deadline,setDead}:DeadlineFieldProps){
-  return( <div className='gap-2 flex flex-col'>
-            
-            <p className='font-bold'>DEADLINE</p>
-            <div className='flex items-center'>
-            <div className='iconholder'>
-            <Calendar color='white' size={18} className=''/>
-            </div>
-            <input type='date' className="BoxField" value={deadline.toISOString().split("T")[0]} onChange={(e)=>setDead(new Date(e.target.value))} />
-            </div>
-            
-
-        </div>)
 }
 function BudgetField({budget,setBudget}:BudgetFieldProps){
   return(
@@ -370,7 +352,6 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
     const[documents,setDocuments]=useState<(File | null)[]>([null, null]);
     const[image,setImage]=useState<(File|null)[]>([null, null]);
     const[budget,setBudget]=useState<string>('');
-    const[deadline,setDead]=useState<Date>(new Date());
     const[email,setEmail]=useState<string>('Enter the contact email here');
     const[reach,setReach]=useState<string>('Enter the expected reach here');
     //UI States
@@ -394,7 +375,6 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
         location: Location,
         budget_required: budget,
         event_date: date.toISOString().split("T")[0],
-        deadline: deadline.toISOString().split("T")[0],
         contact_email: email,
         event_reach: reach,
         visibility: Access,
@@ -424,7 +404,6 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
         setDes('');
         setEvent('');
         setBudget('');
-        setDead(new Date());
         setEmail('');
         setReach('');
         setDocuments([null, null]);
@@ -463,7 +442,6 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
                       <BudgetField budget={budget} setBudget={setBudget} />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <DeadLine deadline={deadline} setDead={setDead} />
                       <EmailField email={email} setEmail={setEmail} />
                   </div>
                   

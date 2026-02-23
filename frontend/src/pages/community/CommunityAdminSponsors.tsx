@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import { ChevronDown, Send } from 'lucide-react';
-import Sidebar from '../components/Sidebar';
-import Topbar from '../components/Topbar';
+import CommunityTopBar from '../../components/community/CommunityTopbar';
+import CommunitySidebar from '../../components/community/CommunitySidebar';
 
 // --- Types ---
 interface Sponsor {
@@ -370,6 +370,8 @@ const SendProposalButton = styled.button`
 // --- Component ---
 const SponsorDashboard = () => {
     const [expandedCard, setExpandedCard] = useState<string | null>(null);
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [searchText, setSearchText] = useState("");
 
     const leaderboardSponsors: Sponsor[] = [
         {
@@ -432,10 +434,17 @@ const SponsorDashboard = () => {
 
     return (
         <div className="flex h-screen bg-gray-100">
-            <Sidebar />
+            <CommunitySidebar isMobileOpen={isSidebarOpen} onMobileClose={() => setIsSidebarOpen(false)}/>
             <div className="flex-1 flex flex-col h-full relative">
-                <Topbar 
-                    showCreateButton={false}
+                <CommunityTopBar
+                searchText={searchText} 
+                setSearchText={setSearchText} 
+                showCreateButton={true} 
+                isSidebarOpen={isSidebarOpen} 
+                onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)} 
+                notifications={[]} 
+                onAccept={() => {}} 
+                onReject={() => {}}
                 />
                 <div className="flex-1 overflow-y-auto">
                     <DashboardContainer>
