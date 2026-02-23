@@ -135,7 +135,7 @@ export default function App() {
 
     // 🔹 VOLUNTEER (Approved)
     if (u.role === "volunteer" && u.is_approved) {
-      window.location.href = "/user/communities";  // ← change if needed
+      window.location.href = "/user/home";  
       return;
     }
 
