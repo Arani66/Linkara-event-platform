@@ -33,12 +33,23 @@ const SponOppCard : React.FC <SponOppCardProps>= ({category,visibility,image_url
             year: 'numeric'
           })
         : "No deadline";
+    
+    //checks if it's an Unsplash link or a local file upload!
+    const getFullImageUrl = (url?: string) => {
+        // 1. Catch empty, undefined, or the literal string "null"
+        if (!url || url === "null" || url === "undefined") {
+            // Using a much more reliable fallback service!
+            return "https://placehold.co/600x400/e2e8f0/475569?text=No+Image"; 
+        }
+        if (url.startsWith("http")) return url; // It's an Unsplash mock link
+        return `http://localhost:5001${url}`;   // It's a local file upload
+    };    
     return (
         <div className={`rounded-3xl shadow-sm border-2 border-gray-300 hover:border-[#4CAF50] flex flex-col 
             overflow-hidden hover:shadow-lg transition-all duration-75 hover:scale-[1.02]
         ${isDarkMode ? 'bg-slate-900 border-slate-700':'bg-white border-gray-200'} h-full`}> 
-            <div className="relative w-full">
-                <img src={image_url} alt={title} className="w-full h-full object-cover"/>
+            <div className="relative w-full h-48 shrink-0">
+                <img src={getFullImageUrl(image_url)} alt={title} className="w-full h-full object-cover"/>
                 {/* Left Tag */}
                 <div className={`absolute top-0 left-0 py-1 px-3 text-sm font-semibold rounded-br-lg
                     ${visibility === "Private" ? 'bg-gray-600': 'bg-green-600'}`}>

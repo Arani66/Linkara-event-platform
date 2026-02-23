@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { upload } from '../middleware/upload';
 
 const router = Router();
 
@@ -38,21 +39,26 @@ router.get(
 router.post(
   '/',
   authenticate, // Keeping it bypassed so you can test without logging in
+
   async (req: AuthRequest, res: Response) => {
     try {
       // 1. Get community_id from the securely logged-in user, NOT the frontend
-      const community_id = req.user?.community_id || 1;
+      // const community_id = req.user?.community_id || 1;
+      const community_id = req.user?.community_id 
     
       // 2. Destructure everything coming from your React form
         const {
             title, description, category, location, budget_required,
             event_date, event_time, deadline, contact_email, 
-            event_reach, pdf_url, image_url, visibility
+            event_reach, visibility, pdf_url, image_url
         } = req.body;
 
-      // if (!community_id) {
-      //    return res.status(400).json({ error: 'Missing community ID.' });
-      // }
+      if (!community_id) {
+         return res.status(400).json({ error: 'Missing community ID.' });
+      }
+
+      // Safely extract the file paths! We tell TypeScript what the files object looks like to avoid red squiggles
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
 
       // 2. Write the SQL to insert it into your local sandbox
       const query = `

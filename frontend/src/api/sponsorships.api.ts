@@ -27,9 +27,8 @@ export const sponsorshipAPI = {
         const response: any = await apiClient.get('/sponsorships');
         return response.data;
     },
-    // Make sure this is here!
-    create: async (data: any) => {
-        const response: any = await apiClient.post('/sponsorships', data);
+    create: async (eventData: any) => {
+        const response = await apiClient.post('/sponsorships', eventData);
         return response.data;
     }
 };

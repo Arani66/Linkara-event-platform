@@ -387,25 +387,28 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
     setIsSubmitting(true);
     console.log("Form Submitted! Packaging data...");
 
-    const formDataForDatabase = {
-      title: name,
-      description: Des,
-      category: Event, 
-      location: Location,
-      budget_required: parseFloat(budget) || 0, 
-      event_date: date.toISOString().split("T")[0], 
-      event_time: Time === '' ? null : Time,
-      deadline: deadline.toISOString().split("T")[0],
-      contact_email: email,
-      event_reach: reach,
-      visibility: Access as "Public" | "Private", 
-      image_url: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678", // Placeholder image URL, replace with actual upload logic
-      pdf_url: null,
-    };
+    const eventData = {
+        title: name,
+        description: Des,
+        category: Event,
+        location: Location,
+        budget_required: budget,
+        event_date: date.toISOString().split("T")[0],
+        deadline: deadline.toISOString().split("T")[0],
+        contact_email: email,
+        event_reach: reach,
+        visibility: Access,
+        event_time: Time !== '' ? Time : undefined,
+        
+        // Explicitly send null for now. 
+        // When we do Supabase, you'll just swap these nulls for the Supabase URLs!
+        image_url: null, 
+        pdf_url: null
+    };  
 
     try {
       // Throw the package at the backend. Wait for the real database success!
-      await sponsorshipAPI.create(formDataForDatabase);
+      await sponsorshipAPI.create(eventData);
       
       // Show the banner! 
       setShowSuccess(true); 

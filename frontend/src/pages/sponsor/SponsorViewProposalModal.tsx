@@ -17,6 +17,15 @@ const ViewProposalModal: React.FC<ViewProposalModalProps> = ({ opportunity, onCl
             day: 'numeric', month: 'long', year: 'numeric'
         });
     };
+    //  Helper to fix the local Express URLs
+    const getFullUrl = (url?: string) => {
+        // Catch empty, undefined, or the literal string "null"
+        if (!url || url === "null" || url === "undefined") {
+            return undefined; // This lets your '||' fallback image take over!
+        }
+        if (url.startsWith("http")) return url;
+        return `http://localhost:5001${url}`;
+    };
 
     return (
         // Backdrop overlay
@@ -37,7 +46,7 @@ const ViewProposalModal: React.FC<ViewProposalModalProps> = ({ opportunity, onCl
                 {/* Header Image */}
                 <div className="w-full h-64 bg-gray-200 relative">
                     <img 
-                        src={opportunity.image_url || 'https://via.placeholder.com/800x400'} 
+                        src={getFullUrl(opportunity.image_url) || 'https://via.placeholder.com/800x400'} 
                         alt={opportunity.title} 
                         className="w-full h-full object-cover"
                     />
@@ -101,8 +110,8 @@ const ViewProposalModal: React.FC<ViewProposalModalProps> = ({ opportunity, onCl
                             {/* Only show PDF button if a URL exists */}
                             {opportunity.pdf_url && (
                                 <a 
-                                    href={opportunity.pdf_url} 
-                                    target="_blank" 
+                                    href={getFullUrl(opportunity.pdf_url)} 
+                                    target="_blank"
                                     rel="noreferrer"
                                     className={`px-6 py-3 rounded-xl font-semibold text-center border-2 transition-colors
                                         ${isDarkMode ? 'border-slate-600 hover:bg-slate-700' : 'border-[#04445F] text-[#04445F] hover:bg-slate-100'}`}
