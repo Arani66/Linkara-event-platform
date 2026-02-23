@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from "react";
-import Sidebar from "../components/Sidebar";
-import TopBar from "../components/Topbar";
-import CommunityCard from "../components/community/CommunityCard";
-import { useTheme } from "../App";
-import Footer from "../components/Footer";
+import Sidebar from "../../components/Sidebar";
+import TopBar from "../../components/Topbar";
+import CommunityCard from "../../components/community/CommunityCard";
+import { useTheme } from "../../App";
+import Footer from "../../components/Footer";
 import { LayoutGrid, MessageSquare, Calendar as CalendarIcon } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom"; 
  
-import EventPostCard from "../components/EventPostCard";
-import NewEventCard from "../components/NewEventCard";
-import { communityAPI } from "../api";
+import EventPostCard from "../../components/EventPostCard";
+import NewEventCard from "../../components/NewEventCard";
+import { communityAPI } from "../../api";
 
 type FeedTab = "posts" | "events" | "all";
 
@@ -28,6 +28,7 @@ const UserDashboardCommunities2: React.FC = () => {
     const [posts, setPosts] = useState<any[]>([]);
     const [myCommunities, setMyCommunities] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    
 
     // --- FETCH THE REAL DATA ---
     useEffect(() => {
@@ -38,6 +39,20 @@ const UserDashboardCommunities2: React.FC = () => {
 
                 // 1. Fetch the Feed (Now it asks for the SPECIFIC community!)
                 const feed = await communityAPI.getFeed(activeCommunityId);
+
+                const userStr = localStorage.getItem('user');
+                const currentUser = userStr ? JSON.parse(userStr) : null;
+                const userCommunityId = currentUser?.community_id || 1; 
+
+                const targetCommunityId = activeCommunityId || userCommunityId;
+
+                if (!targetCommunityId) {
+                    console.error("No community ID found!");
+                    setLoading(false);
+                    return;
+                }
+
+                // 3. Fetch the Feed
                 
                 const transformedEvents = feed.events?.map((e: any) => ({
                     id: e.id,
@@ -61,17 +76,13 @@ const UserDashboardCommunities2: React.FC = () => {
                 setEvents(transformedEvents);
                 setPosts(transformedPosts);
 
-                // 2. Fetch My Communities (Right Sidebar) using his API!
+                // Fetch My Communities (Right Sidebar) using his API!
                 const allCommunities = await communityAPI.getAll();
-                
-                // Get current user ID (Fallback to 1)
-                const userStr = localStorage.getItem('user');
-                const currentUser = userStr ? JSON.parse(userStr) : null;
-                const myCommunityId = currentUser?.community_id || 1;
+            
 
                 // Filter to only show communities I am a member of
                 const myComms = allCommunities
-                    .filter((c: any) => c.id === myCommunityId)
+                    .filter((c: any) => c.id === userCommunityId)
                     .map((c: any) => ({
                         id: c.id,
                         name: c.name,

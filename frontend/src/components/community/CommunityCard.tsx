@@ -27,7 +27,7 @@ const CommunityCard: React.FC<CommunityProps> = ({
 
   const handleCardClick = () => {
     if (isMember) {
-      // ✅ We pass the specific community ID and Name behind the scenes!
+      //  We pass the specific community ID and Name behind the scenes!
       navigate("/user/communities2", { 
         state: { activeCommunityId: id, activeCommunityName: name } 
       });
