@@ -15,6 +15,7 @@ import UserDashboardCommunities2 from "./pages/UserDashboardCommunities2";
 import CommunityAdminEventsPage from "./pages/community/CommunityAdminEventsPage";
 import UserHomePage from "./pages/User/UserHomePage"
 import CreateSponsorEvent from "./pages/CreateSponsorEvent";
+import UserEventDashboard from "./pages/UserEventDashboard";
 
 /* ---------- Types ---------- */
 type View =
@@ -56,22 +57,22 @@ export function useTheme() {
 
 /* ---------- Main App Component ---------- */
 export default function App() {
-const [view, setView] = useState<View>("landing");
+  const [view, setView] = useState<View>("landing");
   // Replace lines 59-62 with this:
-const [user, setUser] = useState<User | null>(() => {
-  const savedUser = localStorage.getItem("user");
-  
-  // Safety check: Ensure it's not null AND not the literal string "undefined"
-  if (savedUser && savedUser !== "undefined") {
-    try {
-      return JSON.parse(savedUser);
-    } catch (e) {
-      console.error("Invalid JSON in localStorage:", e);
-      return null;
+  const [user, setUser] = useState<User | null>(() => {
+    const savedUser = localStorage.getItem("user");
+
+    // Safety check: Ensure it's not null AND not the literal string "undefined"
+    if (savedUser && savedUser !== "undefined") {
+      try {
+        return JSON.parse(savedUser);
+      } catch (e) {
+        console.error("Invalid JSON in localStorage:", e);
+        return null;
+      }
     }
-  }
-  return null;
-});
+    return null;
+  });
   const [selectedRole, setSelectedRole] = useState<Role>("user");
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = localStorage.getItem("theme");
@@ -107,43 +108,43 @@ const [user, setUser] = useState<User | null>(() => {
   }
 
   function onSuccess(u: User) {
-  sessionStorage.setItem("loginSessionId", Date.now().toString());
-  setUser(u);
-  localStorage.setItem("user", JSON.stringify(u));
+    sessionStorage.setItem("loginSessionId", Date.now().toString());
+    setUser(u);
+    localStorage.setItem("user", JSON.stringify(u));
 
-  // 🔹 PLATFORM ADMIN
-  if (u.isAdmin) {
-    window.location.href = "/admin";
-    return;
+    // 🔹 PLATFORM ADMIN
+    if (u.isAdmin) {
+      window.location.href = "/admin";
+      return;
+    }
+
+    // 🔹 COMMUNITY ADMIN (Approved)
+    if (u.role === "community_admin" && u.is_approved && u.community_id) {
+      window.location.href = "/communityadmin/home";
+      return;
+    }
+
+    // 🔹 SPONSOR (Approved)
+    if (u.role === "sponsor" && u.is_approved) {
+      window.location.href = "/sponsor/proposals";
+      return;
+    }
+
+    // 🔹 VOLUNTEER (Approved)
+    if (u.role === "volunteer" && u.is_approved) {
+      window.location.href = "/user/communities";  // ← change if needed
+      return;
+    }
+
+    // 🔹 PENDING ACCOUNTS
+    if (!u.is_approved && (u.role === "sponsor" || u.role === "community_admin")) {
+      setView("pending");
+      return;
+    }
+
+    // 🔹 DEFAULT FALLBACK
+    window.location.href = "/home";
   }
-
-  // 🔹 COMMUNITY ADMIN (Approved)
-  if (u.role === "community_admin" && u.is_approved && u.community_id) {
-    window.location.href = "/communityadmin/home";
-    return;
-  }
-
-  // 🔹 SPONSOR (Approved)
-  if (u.role === "sponsor" && u.is_approved) {
-    window.location.href = "/sponsor/proposals";
-    return;
-  }
-
-  // 🔹 VOLUNTEER (Approved)
-  if (u.role === "volunteer" && u.is_approved) {
-    window.location.href = "/user/communities";  // ← change if needed
-    return;
-  }
-
-  // 🔹 PENDING ACCOUNTS
-  if (!u.is_approved && (u.role === "sponsor" || u.role === "community_admin")) {
-    setView("pending");
-    return;
-  }
-
-  // 🔹 DEFAULT FALLBACK
-  window.location.href = "/home";
-}
 
   return (
     <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
@@ -175,7 +176,7 @@ const [user, setUser] = useState<User | null>(() => {
         <Route path="/communityadmin/proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/proposal/create-proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/home/events" element={<CommunityAdminEventsPage />} />
-        <Route path="/communityadmin/createsponsorevent" element={<CreateSponsorEvent isOpen={true} onSubmit={() => {}} onCancel={() => {}}/>} />
+        <Route path="/communityadmin/createsponsorevent" element={<CreateSponsorEvent isOpen={true} onSubmit={() => { }} onCancel={() => { }} />} />
 
         {/* SPONSOR PROTECTED ROUTES */}
         <Route path="/sponsor/home" element={<SponsorDashboard />} />
@@ -183,8 +184,9 @@ const [user, setUser] = useState<User | null>(() => {
         <Route path="/sponsor/sponsorships" element={<SponsorshipDashboardSponsorship />} />
 
         {/*USER ROUTES */}
-        <Route path="/user/communities" element={<UserHomePage/>} />  
+        <Route path="/user/communities" element={<UserHomePage />} />
         <Route path="/user/communities2" element={<UserDashboardCommunities2 />} />
+        <Route path="/user/userevents" element={<UserEventDashboard />} />
 
         {/* PLATFORM ADMIN ROUTE */}
         <Route path="/admin" element={<AdminDashboard onLogout={handleLogout} />} />
