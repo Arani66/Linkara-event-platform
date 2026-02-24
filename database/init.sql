@@ -265,7 +265,6 @@ CREATE TABLE IF NOT EXISTS sponsorship_opportunities (
   budget_required DECIMAL(15, 2),
   event_date DATE,
   event_time TIME,             
-  deadline DATE,
   contact_email TEXT,          
   event_reach TEXT,            
   pdf_url TEXT,                

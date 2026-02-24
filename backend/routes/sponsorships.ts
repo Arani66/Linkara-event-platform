@@ -4,6 +4,9 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { upload } from '../middleware/upload';
 
 const router = Router();
+// Import the auth middlewares
+//const { verifyToken } = require('../middleware/auth'); // Checks if logged in
+//const { requireRole } = require('../middleware/authMiddleware'); // Checks the role
 
 // GET all active sponsorships (Open to any logged-in user to view)
 router.get(
@@ -49,7 +52,7 @@ router.post(
       // 2. Destructure everything coming from your React form
         const {
             title, description, category, location, budget_required,
-            event_date, event_time, deadline, contact_email, 
+            event_date, event_time, contact_email, 
             event_reach, visibility, pdf_url, image_url
         } = req.body;
 
@@ -64,15 +67,15 @@ router.post(
       const query = `
             INSERT INTO public.sponsorship_opportunities 
             (community_id, title, description, category, location, budget_required, 
-             event_date, event_time, deadline, contact_email, event_reach, 
+             event_date, event_time, contact_email, event_reach, 
              pdf_url, image_url, visibility, is_active) 
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, true) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, true) 
             RETURNING *;
       `;
       
       // 3. Hand the variables to PostgreSQL securely
       const values = [community_id, title, description, category, location, budget_required,
-            event_date, event_time, deadline, contact_email, event_reach,
+            event_date, event_time, contact_email, event_reach,
             pdf_url, image_url, visibility];
       const result = await db.query(query, values);
 
