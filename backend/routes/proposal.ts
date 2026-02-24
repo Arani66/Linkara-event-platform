@@ -18,7 +18,6 @@ router.post(
   upload.single('pdf'),
   async (req: AuthRequest, res: Response) => {
     try {
-      // ✅ DEBUG LOGS maintained
       console.log('🔍 User:', req.user);
       console.log('📦 Request Body:', req.body);
       console.log('📎 File:', req.file);
@@ -32,12 +31,11 @@ router.post(
         return res.status(400).json({ error: 'Community admin must be assigned to a community' });
       }
 
-      // ✅ FIXED: Parse budget to float to handle stringified FormData validation
       if (!event_name || !category || !budget || parseFloat(budget) <= 0) {
-        console.log('❌ Validation failed - Missing fields:', { 
-          has_event_name: !!event_name, 
-          has_category: !!category, 
-          has_budget: !!budget 
+        console.log('❌ Validation failed - Missing fields:', {
+          has_event_name: !!event_name,
+          has_category: !!category,
+          has_budget: !!budget,
         });
         return res.status(400).json({ error: 'Event name, category, and a valid budget are required' });
       }
@@ -72,6 +70,41 @@ router.post(
       );
 
       console.log('✅ Proposal created:', result.rows[0]);
+
+      // ✅ Send notification to sponsor if proposal is submitted (not draft)
+      if (status === 'sent' && actualSponsorId) {
+        try {
+          // Get sponsor's user_id
+          const sponsorUserResult = await db.query(
+            'SELECT user_id FROM sponsors WHERE id = $1',
+            [actualSponsorId]
+          );
+          const sponsorUserId = sponsorUserResult.rows[0]?.user_id;
+
+          // Get community name
+          const communityResult = await db.query(
+            'SELECT name FROM communities WHERE id = $1',
+            [community_id]
+          );
+          const communityName = communityResult.rows[0]?.name || 'A community';
+
+          if (sponsorUserId) {
+            await db.query(
+              `INSERT INTO notifications (user_id, type, message, related_id, is_read, created_at)
+               VALUES ($1, 'PROPOSAL', $2, $3, false, NOW())`,
+              [
+                sponsorUserId,
+                `${communityName} sent you a new sponsorship proposal for "${event_name}"`,
+                result.rows[0].id,
+              ]
+            );
+            console.log('🔔 Notification sent to sponsor user_id:', sponsorUserId);
+          }
+        } catch (notifError) {
+          // Don't fail the whole request if notification fails
+          console.error('Failed to send notification:', notifError);
+        }
+      }
 
       return res.status(201).json({
         success: true,
@@ -183,13 +216,15 @@ router.put(
       const { event_name, category, budget, deadline, sponsor_id, sponsor_name, status } = req.body;
       const community_id = req.user?.community_id;
 
-      const checkResult = await db.query('SELECT community_id FROM proposals WHERE id = $1', [id]);
+      const checkResult = await db.query('SELECT community_id, status FROM proposals WHERE id = $1', [id]);
       if (checkResult.rows.length === 0) {
         return res.status(404).json({ error: 'Proposal not found' });
       }
       if (checkResult.rows[0].community_id !== community_id) {
         return res.status(403).json({ error: 'Access denied' });
       }
+
+      const previousStatus = checkResult.rows[0].status;
 
       const pdf_file_url = req.file ? `/uploads/proposals/${req.file.filename}` : undefined;
 
@@ -247,6 +282,43 @@ router.put(
         params
       );
 
+      console.log('✅ Proposal updated:', result.rows[0]);
+
+      // ✅ Send notification to sponsor if proposal status just changed from draft → sent
+      if (status === 'sent' && previousStatus !== 'sent' && result.rows[0].sponsor_id) {
+        try {
+          // Get sponsor's user_id
+          const sponsorUserResult = await db.query(
+            'SELECT user_id FROM sponsors WHERE id = $1',
+            [result.rows[0].sponsor_id]
+          );
+          const sponsorUserId = sponsorUserResult.rows[0]?.user_id;
+
+          // Get community name
+          const communityResult = await db.query(
+            'SELECT name FROM communities WHERE id = $1',
+            [community_id]
+          );
+          const communityName = communityResult.rows[0]?.name || 'A community';
+
+          if (sponsorUserId) {
+            await db.query(
+              `INSERT INTO notifications (user_id, type, message, related_id, is_read, created_at)
+               VALUES ($1, 'PROPOSAL', $2, $3, false, NOW())`,
+              [
+                sponsorUserId,
+                `${communityName} sent you a sponsorship proposal for "${result.rows[0].event_name}"`,
+                result.rows[0].id,
+              ]
+            );
+            console.log('🔔 Notification sent to sponsor user_id:', sponsorUserId);
+          }
+        } catch (notifError) {
+          // Don't fail the whole request if notification fails
+          console.error('Failed to send notification:', notifError);
+        }
+      }
+
       return res.json({
         success: true,
         data: result.rows[0],
@@ -270,10 +342,10 @@ router.delete(
       const { id } = req.params;
       const community_id = req.user?.community_id;
 
-      const result = await db.query('DELETE FROM proposals WHERE id = $1 AND community_id = $2 RETURNING id', [
-        id,
-        community_id,
-      ]);
+      const result = await db.query(
+        'DELETE FROM proposals WHERE id = $1 AND community_id = $2 RETURNING id',
+        [id, community_id]
+      );
 
       if (result.rows.length === 0) {
         return res.status(404).json({ error: 'Proposal not found or access denied' });
@@ -335,7 +407,7 @@ router.post('/ai-match', authenticate, requireRole('community_admin'), async (re
       };
     });
 
-    const topMatches = matches.sort((a, b) => b.score - a.score).slice(0, 5);
+    const topMatches = matches.sort((a: any, b: any) => b.score - a.score).slice(0, 5);
 
     return res.json({
       success: true,
@@ -350,184 +422,219 @@ router.post('/ai-match', authenticate, requireRole('community_admin'), async (re
 // ===== SPONSOR ROUTES =====
 
 // Get received proposals (sponsor view)
-router.get('/received', authenticate, requireRole('sponsor'), requireApproval, async (req: AuthRequest, res: Response) => {
-  try {
-    const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
-    const sponsor_id = userResult.rows[0]?.id;
-    if (!sponsor_id) return res.json({ success: true, data: [] });
-    const { decision, search } = req.query;
+router.get(
+  '/received',
+  authenticate,
+  requireRole('sponsor'),
+  requireApproval,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
+      const sponsor_id = userResult.rows[0]?.id;
+      if (!sponsor_id) return res.json({ success: true, data: [] });
 
-    let query = `
-      SELECT p.*, c.name as community_name 
-      FROM proposals p
-      LEFT JOIN communities c ON p.community_id = c.id
-      WHERE p.sponsor_id = $1 AND p.status = 'sent'
-    `;
-    const params: any[] = [sponsor_id];
-    let paramIndex = 2;
+      const { decision, search } = req.query;
 
-    if (decision && decision !== 'ALL') {
-      query += ` AND p.sponsor_decision = $${paramIndex}`;
-      params.push(decision);
-      paramIndex++;
+      let query = `
+        SELECT p.*, c.name as community_name 
+        FROM proposals p
+        LEFT JOIN communities c ON p.community_id = c.id
+        WHERE p.sponsor_id = $1 AND p.status = 'sent'
+      `;
+      const params: any[] = [sponsor_id];
+      let paramIndex = 2;
+
+      if (decision && decision !== 'ALL') {
+        query += ` AND p.sponsor_decision = $${paramIndex}`;
+        params.push(decision);
+        paramIndex++;
+      }
+
+      if (search) {
+        query += ` AND (p.event_name ILIKE $${paramIndex} OR c.name ILIKE $${paramIndex})`;
+        params.push(`%${search}%`);
+        paramIndex++;
+      }
+
+      query += ' ORDER BY p.created_at DESC';
+
+      const result = await db.query(query, params);
+
+      return res.json({
+        success: true,
+        data: result.rows,
+      });
+    } catch (error) {
+      console.error('Get received proposals error:', error);
+      return res.status(500).json({ error: 'Failed to fetch proposals' });
     }
-
-    if (search) {
-      query += ` AND (p.event_name ILIKE $${paramIndex} OR c.name ILIKE $${paramIndex})`;
-      params.push(`%${search}%`);
-      paramIndex++;
-    }
-
-    query += ' ORDER BY p.created_at DESC';
-
-    const result = await db.query(query, params);
-
-    return res.json({
-      success: true,
-      data: result.rows,
-    });
-  } catch (error) {
-    console.error('Get received proposals error:', error);
-    return res.status(500).json({ error: 'Failed to fetch proposals' });
   }
-});
+);
 
 // Accept proposal
-router.put('/:id(\\d+)/accept', authenticate, requireRole('sponsor'), requireApproval, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-    const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
-    const sponsor_id = userResult.rows[0]?.id;
-    if (!sponsor_id) return res.json({ success: true, data: [] });
+router.put(
+  '/:id(\\d+)/accept',
+  authenticate,
+  requireRole('sponsor'),
+  requireApproval,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const { id } = req.params;
+      const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
+      const sponsor_id = userResult.rows[0]?.id;
+      if (!sponsor_id) return res.json({ success: true, data: [] });
 
-    const result = await db.query(
-      `UPDATE proposals 
-       SET sponsor_decision = 'accepted' 
-       WHERE id = $1 AND sponsor_id = $2 
-       RETURNING *`,
-      [id, sponsor_id]
-    );
+      const result = await db.query(
+        `UPDATE proposals 
+         SET sponsor_decision = 'accepted' 
+         WHERE id = $1 AND sponsor_id = $2 
+         RETURNING *`,
+        [id, sponsor_id]
+      );
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Proposal not found or access denied' });
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: 'Proposal not found or access denied' });
+      }
+
+      return res.json({
+        success: true,
+        data: result.rows[0],
+        message: 'Proposal accepted',
+      });
+    } catch (error) {
+      console.error('Accept proposal error:', error);
+      return res.status(500).json({ error: 'Failed to accept proposal' });
     }
-
-    return res.json({
-      success: true,
-      data: result.rows[0],
-      message: 'Proposal accepted',
-    });
-  } catch (error) {
-    console.error('Accept proposal error:', error);
-    return res.status(500).json({ error: 'Failed to accept proposal' });
   }
-});
+);
 
 // Reject proposal
-router.put('/:id(\\d+)/reject', authenticate, requireRole('sponsor'), requireApproval, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-    const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
-    const sponsor_id = userResult.rows[0]?.id;
-    if (!sponsor_id) return res.json({ success: true, data: [] });
+router.put(
+  '/:id(\\d+)/reject',
+  authenticate,
+  requireRole('sponsor'),
+  requireApproval,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const { id } = req.params;
+      const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
+      const sponsor_id = userResult.rows[0]?.id;
+      if (!sponsor_id) return res.json({ success: true, data: [] });
 
-    const result = await db.query(
-      `UPDATE proposals 
-       SET sponsor_decision = 'rejected' 
-       WHERE id = $1 AND sponsor_id = $2 
-       RETURNING *`,
-      [id, sponsor_id]
-    );
+      const result = await db.query(
+        `UPDATE proposals 
+         SET sponsor_decision = 'rejected' 
+         WHERE id = $1 AND sponsor_id = $2 
+         RETURNING *`,
+        [id, sponsor_id]
+      );
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Proposal not found or access denied' });
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: 'Proposal not found or access denied' });
+      }
+
+      return res.json({
+        success: true,
+        data: result.rows[0],
+        message: 'Proposal rejected',
+      });
+    } catch (error) {
+      console.error('Reject proposal error:', error);
+      return res.status(500).json({ error: 'Failed to reject proposal' });
     }
-
-    return res.json({
-      success: true,
-      data: result.rows[0],
-      message: 'Proposal rejected',
-    });
-  } catch (error) {
-    console.error('Reject proposal error:', error);
-    return res.status(500).json({ error: 'Failed to reject proposal' });
   }
-});
+);
 
-// ✅ FIXED: Method changed to PUT and body key changed to 'ids' to match Frontend API
-router.put('/bulk-accept', authenticate, requireRole('sponsor'), requireApproval, async (req: AuthRequest, res: Response) => {
-  try {
-    const { ids } = req.body; // Key matched to frontend
-    const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
-    const sponsor_id = userResult.rows[0]?.id;
-    if (!sponsor_id) return res.status(404).json({ error: 'Sponsor profile not found' });
+// Bulk accept
+router.put(
+  '/bulk-accept',
+  authenticate,
+  requireRole('sponsor'),
+  requireApproval,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const { ids } = req.body;
+      const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
+      const sponsor_id = userResult.rows[0]?.id;
+      if (!sponsor_id) return res.status(404).json({ error: 'Sponsor profile not found' });
 
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({ error: 'ids array is required' });
+      if (!Array.isArray(ids) || ids.length === 0) {
+        return res.status(400).json({ error: 'ids array is required' });
+      }
+
+      const result = await db.query(
+        `UPDATE proposals 
+         SET sponsor_decision = 'accepted' 
+         WHERE id = ANY($1::int[]) AND sponsor_id = $2
+         RETURNING id`,
+        [ids, sponsor_id]
+      );
+
+      return res.json({
+        success: true,
+        message: `${result.rows.length} proposals accepted`,
+        count: result.rows.length,
+      });
+    } catch (error) {
+      console.error('Bulk accept error:', error);
+      return res.status(500).json({ error: 'Failed to accept proposals' });
     }
-
-    const result = await db.query(
-      `UPDATE proposals 
-       SET sponsor_decision = 'accepted' 
-       WHERE id = ANY($1::int[]) AND sponsor_id = $2
-       RETURNING id`,
-      [ids, sponsor_id]
-    );
-
-    return res.json({
-      success: true,
-      message: `${result.rows.length} proposals accepted`,
-      count: result.rows.length, // Key matched to frontend expectation
-    });
-  } catch (error) {
-    console.error('Bulk accept error:', error);
-    return res.status(500).json({ error: 'Failed to accept proposals' });
   }
-});
+);
 
-// ✅ FIXED: Method changed to PUT and body key changed to 'ids' to match Frontend API
-router.put('/bulk-reject', authenticate, requireRole('sponsor'), requireApproval, async (req: AuthRequest, res: Response) => {
-  try {
-    const { ids } = req.body; // Key matched to frontend
-    const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
-    const sponsor_id = userResult.rows[0]?.id;
-    if (!sponsor_id) return res.status(404).json({ error: 'Sponsor profile not found' });
+// Bulk reject
+router.put(
+  '/bulk-reject',
+  authenticate,
+  requireRole('sponsor'),
+  requireApproval,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const { ids } = req.body;
+      const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
+      const sponsor_id = userResult.rows[0]?.id;
+      if (!sponsor_id) return res.status(404).json({ error: 'Sponsor profile not found' });
 
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({ error: 'ids array is required' });
+      if (!Array.isArray(ids) || ids.length === 0) {
+        return res.status(400).json({ error: 'ids array is required' });
+      }
+
+      const result = await db.query(
+        `UPDATE proposals 
+         SET sponsor_decision = 'rejected' 
+         WHERE id = ANY($1::int[]) AND sponsor_id = $2
+         RETURNING id`,
+        [ids, sponsor_id]
+      );
+
+      return res.json({
+        success: true,
+        message: `${result.rows.length} proposals rejected`,
+        count: result.rows.length,
+      });
+    } catch (error) {
+      console.error('Bulk reject error:', error);
+      return res.status(500).json({ error: 'Failed to reject proposals' });
     }
-
-    const result = await db.query(
-      `UPDATE proposals 
-       SET sponsor_decision = 'rejected' 
-       WHERE id = ANY($1::int[]) AND sponsor_id = $2
-       RETURNING id`,
-      [ids, sponsor_id]
-    );
-
-    return res.json({
-      success: true,
-      message: `${result.rows.length} proposals rejected`,
-      count: result.rows.length, // Key matched to frontend expectation
-    });
-  } catch (error) {
-    console.error('Bulk reject error:', error);
-    return res.status(500).json({ error: 'Failed to reject proposals' });
   }
-});
+);
 
 // View/Download PDF
 router.get('/:id(\\d+)/pdf', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const result = await db.query('SELECT pdf_file_url, community_id, sponsor_id FROM proposals WHERE id = $1', [id]);
+    const result = await db.query(
+      'SELECT pdf_file_url, community_id, sponsor_id FROM proposals WHERE id = $1',
+      [id]
+    );
 
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Proposal not found' });
     }
 
     const proposal = result.rows[0];
-    const isCommunityAdmin = req.user?.role === 'community_admin' && req.user.community_id === proposal.community_id;
+    const isCommunityAdmin =
+      req.user?.role === 'community_admin' && req.user.community_id === proposal.community_id;
     const isSponsor = req.user?.role === 'sponsor' && proposal.sponsor_id === req.user.id;
     const isAdmin = req.user?.isAdmin;
 

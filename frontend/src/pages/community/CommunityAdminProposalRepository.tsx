@@ -11,7 +11,6 @@ import {
   Clock,
   FileUp,
   SearchX,
-  FileBarChart,
   X,
 } from "lucide-react";
 import communityLogo from "../../assets/IEEE-Logo.png";
@@ -69,7 +68,6 @@ const CommunityAdminProposalRepository: React.FC = () => {
   const [editingProposalId, setEditingProposalId] = useState<number | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [decisionFilter, setDecisionFilter] = useState<SponsorDecision | "ALL">("ALL");
-  const [statusFilter, setStatusFilter] = useState<ProposalStatus | "ALL">("ALL");
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
   const [sponsorList, setSponsorList] = useState<Sponsor[]>([]);
@@ -125,7 +123,7 @@ const CommunityAdminProposalRepository: React.FC = () => {
         setLoading(true);
         setError("");
         const proposalsData = await proposalAPI.getAll({ status: 'ALL' });
-        
+
         const transformedProposals = proposalsData.map((p: any) => ({
           id: p.id,
           event: p.event_name,
@@ -149,7 +147,6 @@ const CommunityAdminProposalRepository: React.FC = () => {
           name: s.company_name || s.name,
         }));
         setSponsorList(transformedSponsors);
-
       } catch (err: any) {
         console.error('Failed to fetch data:', err);
         setError(err.error || 'Failed to load proposals');
@@ -192,7 +189,7 @@ const CommunityAdminProposalRepository: React.FC = () => {
     const handler = (e: MouseEvent) => {
       if (createRef.current && !createRef.current.contains(e.target as Node)) {
         if (!sponsorDropdownRef.current?.contains(e.target as Node)) {
-            closeForm();
+          closeForm();
         }
       }
     };
@@ -209,15 +206,16 @@ const CommunityAdminProposalRepository: React.FC = () => {
 
   const handleViewPDF = (p: Proposal) => {
     if (!p.pdfFile) return;
-    const fileURL = p.pdfFile instanceof File ? URL.createObjectURL(p.pdfFile) : `http://localhost:5001${p.pdfFile}`;
+    const fileURL = p.pdfFile instanceof File
+      ? URL.createObjectURL(p.pdfFile)
+      : `http://localhost:5001${p.pdfFile}`;
     window.open(fileURL, "_blank");
   };
 
   const filteredProposals = proposals.filter((p) => {
     const matchesSearch = p.event.toLowerCase().includes(searchText.toLowerCase());
     const matchesDecision = decisionFilter === "ALL" || p.sponsorDecision === decisionFilter;
-    const matchesStatus = statusFilter === "ALL" || p.status === statusFilter;
-    return matchesSearch && matchesDecision && matchesStatus;
+    return matchesSearch && matchesDecision;
   });
 
   const saveProposal = async (status: "DRAFT" | "SENT") => {
@@ -228,17 +226,17 @@ const CommunityAdminProposalRepository: React.FC = () => {
       formData.append('category', (newProposal.category || "").trim());
       formData.append('budget', String(newProposal.budget));
       formData.append('status', status.toLowerCase());
-      
+
       if (newProposal.deadline) formData.append('deadline', newProposal.deadline);
-      
+
       if (newProposal.sponsor && status === 'SENT') {
         const selectedSponsor = sponsorList.find(s => s.name === newProposal.sponsor);
         if (selectedSponsor) {
           formData.append('sponsor_id', String(selectedSponsor.id));
-          formData.append('sponsor_name', selectedSponsor.name); 
+          formData.append('sponsor_name', selectedSponsor.name);
         }
       }
-      
+
       if (newProposal.pdfFile instanceof File) {
         formData.append('pdf', newProposal.pdfFile);
       }
@@ -272,7 +270,7 @@ const CommunityAdminProposalRepository: React.FC = () => {
           pdfFile: created.pdf_file_url
         }, ...prev]);
       }
-      
+
       closeForm();
     } catch (err: any) {
       console.error('Save proposal error:', err);
@@ -328,7 +326,11 @@ const CommunityAdminProposalRepository: React.FC = () => {
       PENDING: { color: "text-amber-500", icon: Clock, text: "Pending" },
     };
     const { color, icon: Icon, text } = labels[decision];
-    return <span className={`flex items-center gap-1 ${color} text-xs font-bold uppercase`}><Icon size={14} /> {text}</span>;
+    return (
+      <span className={`flex items-center gap-1 ${color} text-xs font-bold uppercase`}>
+        <Icon size={14} /> {text}
+      </span>
+    );
   };
 
   if (loading) return (
@@ -344,35 +346,35 @@ const CommunityAdminProposalRepository: React.FC = () => {
     <div className="flex h-screen overflow-hidden">
       <CommunitySidebar isMobileOpen={isSidebarOpen} onMobileClose={() => setIsSidebarOpen(false)} />
       <div className="flex-1 flex flex-col min-w-0 relative">
-        <CommunityTopBar 
-          searchText={searchText} 
-          setSearchText={setSearchText} 
-          showCreateButton 
-          onCreateClick={() => handleSetShowForm(true)} 
-          notifications={joinRequests} 
-          onAccept={handleAcceptRequest} 
-          onReject={handleRejectRequest} 
-          setIsRightPanelOpen={setIsRightPanelOpen} 
-          isSidebarOpen={isSidebarOpen} 
-          onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)} 
+        <CommunityTopBar
+          searchText={searchText}
+          setSearchText={setSearchText}
+          showCreateButton
+          onCreateClick={() => handleSetShowForm(true)}
+          notifications={joinRequests}
+          onAccept={handleAcceptRequest}
+          onReject={handleRejectRequest}
+          setIsRightPanelOpen={setIsRightPanelOpen}
+          isSidebarOpen={isSidebarOpen}
+          onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}
         />
-        
+
+        {/* ── Create/Edit Modal ── */}
         <AnimatePresence>
           {showCreateProposalForm && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden">
-              <motion.div 
-                initial={{ opacity: 0 }} 
-                animate={{ opacity: 1 }} 
-                exit={{ opacity: 0 }} 
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
                 onClick={closeForm}
                 className="absolute inset-0 bg-black/40 backdrop-blur-md"
               />
-              
-              <motion.div 
-                initial={{ opacity: 0, scale: 0.9, y: 20 }} 
-                animate={{ opacity: 1, scale: 1, y: 0 }} 
-                exit={{ opacity: 0, scale: 0.9, y: 20 }} 
-                ref={createRef} 
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                ref={createRef}
                 className={`relative w-full max-w-3xl rounded-2xl shadow-2xl border overflow-hidden flex flex-col max-h-[90vh] ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
               >
                 <div className={`px-6 py-4 border-b flex justify-between items-center ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-50 border-gray-200"}`}>
@@ -391,24 +393,45 @@ const CommunityAdminProposalRepository: React.FC = () => {
                         <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 flex items-center gap-1">
                           Event Name <span className="text-red-500 text-sm">*</span>
                         </label>
-                        <input placeholder="Enter event name" value={newProposal.event || ""} onChange={(e) => setNewProposal(prev => ({ ...prev, event: e.target.value }))} className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white focus:bg-gray-800" : "bg-white border-gray-300 text-gray-800 focus:bg-white"}`} />
+                        <input
+                          placeholder="Enter event name"
+                          value={newProposal.event || ""}
+                          onChange={(e) => setNewProposal(prev => ({ ...prev, event: e.target.value }))}
+                          className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white" : "bg-white border-gray-300 text-gray-800"}`}
+                        />
                       </div>
                       <div>
                         <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 flex items-center gap-1">
                           Category <span className="text-red-500 text-sm">*</span>
                         </label>
-                        <input placeholder="e.g. Workshop, Conference" value={newProposal.category || ""} onChange={(e) => setNewProposal(prev => ({ ...prev, category: e.target.value }))} className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white focus:bg-gray-800" : "bg-white border-gray-300 text-gray-800 focus:bg-white"}`} />
+                        <input
+                          placeholder="e.g. Workshop, Conference"
+                          value={newProposal.category || ""}
+                          onChange={(e) => setNewProposal(prev => ({ ...prev, category: e.target.value }))}
+                          className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white" : "bg-white border-gray-300 text-gray-800"}`}
+                        />
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 flex items-center gap-1">
                             Budget (LKR) <span className="text-red-500 text-sm">*</span>
                           </label>
-                          <input type="number" placeholder="0" value={newProposal.budget || ""} onChange={(e) => setNewProposal(prev => ({ ...prev, budget: Number(e.target.value) }))} className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white focus:bg-gray-800" : "bg-white border-gray-300 text-gray-800 focus:bg-white"}`} />
+                          <input
+                            type="number"
+                            placeholder="0"
+                            value={newProposal.budget || ""}
+                            onChange={(e) => setNewProposal(prev => ({ ...prev, budget: Number(e.target.value) }))}
+                            className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white" : "bg-white border-gray-300 text-gray-800"}`}
+                          />
                         </div>
                         <div>
                           <label className="text-[10px] font-bold uppercase text-gray-500 mb-1 block">Submission Deadline</label>
-                          <input type="date" value={newProposal.deadline || ""} onChange={(e) => setNewProposal(prev => ({ ...prev, deadline: e.target.value }))} className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white focus:bg-gray-800" : "bg-white border-gray-300 text-gray-800 focus:bg-white"}`} />
+                          <input
+                            type="date"
+                            value={newProposal.deadline || ""}
+                            onChange={(e) => setNewProposal(prev => ({ ...prev, deadline: e.target.value }))}
+                            className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white" : "bg-white border-gray-300 text-gray-800"}`}
+                          />
                         </div>
                       </div>
                       <div className={`p-6 border-2 border-dashed rounded-xl text-center transition-all ${isDarkMode ? "border-gray-700 hover:border-blue-500 bg-gray-800/50" : "border-gray-300 hover:border-blue-500 bg-gray-50"}`}>
@@ -418,16 +441,25 @@ const CommunityAdminProposalRepository: React.FC = () => {
                             {newProposal.pdfFile ? (newProposal.pdfFile as File).name || 'PDF attached' : "Upload PDF Proposal"}
                             {!newProposal.pdfFile && <span className="text-red-500 text-sm">*</span>}
                           </span>
-                          <input type="file" accept="application/pdf" className="hidden" onChange={(e) => setNewProposal(prev => ({ ...prev, pdfFile: e.target.files?.[0] }))} />
+                          <input
+                            type="file"
+                            accept="application/pdf"
+                            className="hidden"
+                            onChange={(e) => setNewProposal(prev => ({ ...prev, pdfFile: e.target.files?.[0] }))}
+                          />
                         </label>
                       </div>
                     </div>
 
                     <div className="space-y-4">
-                      <button onClick={handleAIMatch} disabled={submitting} className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white mt-6 py-3 rounded-xl font-bold text-sm shadow-lg hover:opacity-90 transition-opacity">
+                      <button
+                        onClick={handleAIMatch}
+                        disabled={submitting}
+                        className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white mt-6 py-3 rounded-xl font-bold text-sm shadow-lg hover:opacity-90 transition-opacity"
+                      >
                         ✨ Generate AI Sponsor Matches
                       </button>
-                      
+
                       {showAISuggestions && (
                         <div className={`border rounded-xl p-3 max-h-48 overflow-y-auto space-y-2 ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}>
                           {aiSuggestions.map((s) => (
@@ -436,10 +468,15 @@ const CommunityAdminProposalRepository: React.FC = () => {
                                 <p className="text-xs font-bold">{s.name}</p>
                                 <p className="text-[10px] text-green-500 font-bold">{s.score}% Match Score</p>
                               </div>
-                              <button onClick={() => {
-                                setNewProposal(prev => ({ ...prev, sponsor: s.name }));
-                                setSponsorSearchTerm(s.name);
-                              }} className="text-[10px] bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold">Select</button>
+                              <button
+                                onClick={() => {
+                                  setNewProposal(prev => ({ ...prev, sponsor: s.name }));
+                                  setSponsorSearchTerm(s.name);
+                                }}
+                                className="text-[10px] bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold"
+                              >
+                                Select
+                              </button>
                             </div>
                           ))}
                         </div>
@@ -450,7 +487,7 @@ const CommunityAdminProposalRepository: React.FC = () => {
                           Target Sponsor Agency <span className="text-red-500 text-sm">*</span>
                         </label>
                         <div className="relative">
-                          <input 
+                          <input
                             type="text"
                             placeholder="Type to search registered sponsors..."
                             value={sponsorSearchTerm || newProposal.sponsor || ""}
@@ -460,11 +497,8 @@ const CommunityAdminProposalRepository: React.FC = () => {
                               setNewProposal(prev => ({ ...prev, sponsor: "" }));
                               setShowSponsorDropdown(true);
                             }}
-                            className={`w-full border rounded-xl pl-4 pr-10 py-2.5 text-sm outline-none transition-all ${
-                              isDarkMode ? "bg-gray-800 border-gray-700 text-white" : "bg-white border-gray-300 text-gray-800"
-                            }`}
+                            className={`w-full border rounded-xl pl-4 pr-10 py-2.5 text-sm outline-none transition-all ${isDarkMode ? "bg-gray-800 border-gray-700 text-white" : "bg-white border-gray-300 text-gray-800"}`}
                           />
-                          
                           {newProposal.sponsor && (
                             <div className="absolute right-3 top-1/2 -translate-y-1/2">
                               <CheckCircle size={16} className="text-green-500" />
@@ -474,13 +508,11 @@ const CommunityAdminProposalRepository: React.FC = () => {
 
                         <AnimatePresence>
                           {showSponsorDropdown && filteredSponsors.length > 0 && (
-                            <motion.div 
+                            <motion.div
                               initial={{ opacity: 0, y: -10 }}
                               animate={{ opacity: 1, y: 0 }}
                               exit={{ opacity: 0, y: -10 }}
-                              className={`absolute z-[110] w-full mt-1 border rounded-xl shadow-xl overflow-hidden ${
-                                isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
-                              }`}
+                              className={`absolute z-[110] w-full mt-1 border rounded-xl shadow-xl overflow-hidden ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"}`}
                             >
                               {filteredSponsors.map((s) => (
                                 <button
@@ -490,22 +522,20 @@ const CommunityAdminProposalRepository: React.FC = () => {
                                     setSponsorSearchTerm(s.name);
                                     setShowSponsorDropdown(false);
                                   }}
-                                  className={`w-full text-left px-4 py-3 text-sm transition-colors flex items-center gap-2 ${
-                                    isDarkMode ? "hover:bg-gray-700 text-gray-200" : "hover:bg-blue-50 text-gray-700"
-                                  }`}
+                                  className={`w-full text-left px-4 py-3 text-sm transition-colors flex items-center gap-2 ${isDarkMode ? "hover:bg-gray-700 text-gray-200" : "hover:bg-blue-50 text-gray-700"}`}
                                 >
-                                  <div className={`w-2 h-2 rounded-full bg-blue-500`} />
+                                  <div className="w-2 h-2 rounded-full bg-blue-500" />
                                   {s.name}
                                 </button>
                               ))}
                             </motion.div>
                           )}
                         </AnimatePresence>
-                        
+
                         {sponsorSearchTerm && filteredSponsors.length === 0 && !newProposal.sponsor && (
-                            <p className="text-[10px] text-amber-500 font-medium mt-1 ml-1 italic">
-                                No registered sponsor found with this name.
-                            </p>
+                          <p className="text-[10px] text-amber-500 font-medium mt-1 ml-1 italic">
+                            No registered sponsor found with this name.
+                          </p>
                         )}
                       </div>
                     </div>
@@ -513,15 +543,19 @@ const CommunityAdminProposalRepository: React.FC = () => {
                 </div>
 
                 <div className={`px-6 py-4 border-t flex justify-end gap-3 ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-gray-50"}`}>
-                  <button onClick={() => saveProposal("DRAFT")} disabled={submitting} className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${isDarkMode ? "bg-gray-700 text-gray-300 hover:bg-gray-600" : "bg-gray-200 text-gray-700 hover:bg-gray-300"}`}>
+                  <button
+                    onClick={() => saveProposal("DRAFT")}
+                    disabled={submitting}
+                    className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${isDarkMode ? "bg-gray-700 text-gray-300 hover:bg-gray-600" : "bg-gray-200 text-gray-700 hover:bg-gray-300"}`}
+                  >
                     {submitting ? 'Saving...' : 'Keep as Draft'}
                   </button>
-                  <button 
-                    onClick={() => saveProposal("SENT")} 
-                    disabled={!isFormValid || submitting} 
+                  <button
+                    onClick={() => saveProposal("SENT")}
+                    disabled={!isFormValid || submitting}
                     className={`px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-all ${
                       isFormValid && !submitting
-                        ? "bg-[#04445F] text-white hover:bg-[#065a7e] opacity-100" 
+                        ? "bg-[#04445F] text-white hover:bg-[#065a7e] opacity-100"
                         : "bg-gray-400 text-gray-200 cursor-not-allowed opacity-50"
                     }`}
                   >
@@ -535,81 +569,124 @@ const CommunityAdminProposalRepository: React.FC = () => {
 
         <div className="flex flex-1 overflow-hidden">
           <div className={`flex-1 p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 overflow-y-auto scrollbar-none ${middlePanelBg}`}>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-              {[
-                { label: "Total Proposals", value: stats.total, icon: FileBarChart, color: "text-blue-600", bg: "bg-blue-50" },
-                { label: "Pending", value: stats.pending, icon: Clock, color: "text-amber-600", bg: "bg-amber-50" },
-                { label: "Accepted", value: stats.accepted, icon: CheckCircle, color: "text-green-600", bg: "bg-green-50" },
-                { label: "Rejected", value: stats.rejected, icon: XCircle, color: "text-red-600", bg: "bg-red-50" },
-              ].map((item) => (
-                <div key={`stat-${item.label}`} className={`${cardBg} p-3 md:p-4 rounded-xl shadow-sm border flex items-center gap-3 md:gap-4 ${isDarkMode ? "border-gray-700" : "border-gray-200"}`}>
-                  <div className={`p-2 md:p-3 rounded-lg ${item.bg} ${item.color}`}><item.icon size={18} /></div>
-                  <div>
-                    <p className="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-widest">{item.label}</p>
-                    <p className={`text-lg md:text-xl font-black ${isDarkMode ? "text-white" : "text-gray-800"}`}>{item.value}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
 
-            <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-3 md:gap-4 overflow-x-auto">
-              <div className={`flex items-center gap-2 p-1.5 rounded-xl shadow-sm border ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}>
-                {(["ALL", "DRAFT", "SENT"] as const).map((status) => (
-                  <button key={`filter-stat-${status}`} onClick={() => setStatusFilter(status)} className={`px-3 md:px-5 py-2 rounded-lg text-xs font-bold transition-all ${statusFilter === status ? "bg-[#04445F] text-white" : "text-gray-500"}`}>{status === "SENT" ? "SUBMITTED" : status}</button>
+            {/* ✅ FILTER TABS — with dot + count only */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
+              <div className={`${cardBg} p-1 sm:p-1.5 rounded-lg sm:rounded-xl shadow-sm border ${
+                isDarkMode ? "border-gray-700" : "border-slate-200"
+              } w-full sm:w-fit flex gap-1 sm:gap-2 overflow-x-auto scrollbar-none`}>
+                {([
+                  { label: "ALL", count: stats.total, dot: "bg-blue-400" },
+                  { label: "PENDING", count: stats.pending, dot: "bg-amber-400" },
+                  { label: "ACCEPTED", count: stats.accepted, dot: "bg-green-400" },
+                  { label: "REJECTED", count: stats.rejected, dot: "bg-red-400" },
+                ] as const).map((item) => (
+                  <button
+                    key={item.label}
+                    onClick={() => setDecisionFilter(item.label as SponsorDecision | "ALL")}
+                    className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap ${
+                      decisionFilter === item.label
+                        ? "bg-[#04445F] text-white shadow-md"
+                        : `${isDarkMode ? "text-gray-400 hover:bg-gray-700" : "text-gray-500 hover:bg-gray-100"}`
+                    }`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${item.dot} ${
+                      decisionFilter === item.label ? "opacity-100" : "opacity-50"
+                    }`} />
+                    {item.label}
+                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${
+                      decisionFilter === item.label
+                        ? "bg-white/20 text-white"
+                        : isDarkMode
+                          ? "bg-gray-700 text-gray-300"
+                          : "bg-gray-100 text-gray-500"
+                    }`}>
+                      {item.count}
+                    </span>
+                  </button>
                 ))}
               </div>
-              <div className={`flex items-center gap-2 p-1.5 rounded-xl shadow-sm border ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}>
-                {(["ALL", "PENDING", "ACCEPTED", "REJECTED"] as const).map((status) => (
-                  <button key={`filter-dec-${status}`} onClick={() => setDecisionFilter(status)} className={`px-2 md:px-4 py-2 rounded-lg text-xs font-bold transition-all ${decisionFilter === status ? "bg-[#04445F] text-white" : "text-gray-500"}`}>{status}</button>
-                ))}
-              </div>
             </div>
 
+            {/* PROPOSAL CARDS */}
             <div className="space-y-3 md:space-y-4 pb-10">
               <AnimatePresence>
                 {filteredProposals.length > 0 ? (
                   filteredProposals.map((p, i) => (
-                    <motion.div key={`prop-${p.id}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ delay: i * 0.05 }} layout className={`relative rounded-xl border p-4 md:p-5 shadow-sm ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}>
+                    <motion.div
+                      key={`prop-${p.id}`}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      transition={{ delay: i * 0.05 }}
+                      layout
+                      className={`relative rounded-xl border p-4 md:p-5 shadow-sm ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
+                    >
                       <div className="flex items-start justify-between">
                         <div className="flex gap-3 md:gap-4">
-                          <div className={`p-2 md:p-3 rounded-lg ${isDarkMode ? "bg-blue-900/30 text-white" : "bg-blue-50 text-[#04445F]"}`}><FileText className="w-6 h-6" /></div>
+                          <div className={`p-2 md:p-3 rounded-lg ${isDarkMode ? "bg-blue-900/30 text-white" : "bg-blue-50 text-[#04445F]"}`}>
+                            <FileText className="w-6 h-6" />
+                          </div>
                           <div>
                             <h3 className={`font-bold text-sm md:text-base ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>{p.event}</h3>
                             <p className={`text-[10px] md:text-xs mt-1 uppercase font-bold ${isDarkMode ? "text-gray-400" : "text-[#04445F]"}`}>
-                                {p.category} • LKR {p.budget.toLocaleString()}
+                              {p.category} • LKR {p.budget.toLocaleString()}
                             </p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 md:gap-3">
-                          <span className={`px-2 md:px-3 py-1 rounded-full text-[9px] font-black uppercase ${p.status === "DRAFT" ? "bg-gray-100 text-gray-500" : "bg-blue-100 text-blue-700"}`}>{p.status === "SENT" ? "SUBMITTED" : "DRAFT"}</span>
-                          <button 
-                            onClick={() => setActiveEventMenu(activeEventMenu === p.id ? null : p.id)} 
+                          <span className={`px-2 md:px-3 py-1 rounded-full text-[9px] font-black uppercase ${
+                            p.status === "DRAFT" ? "bg-gray-100 text-gray-500" : "bg-blue-100 text-blue-700"
+                          }`}>
+                            {p.status === "SENT" ? "SUBMITTED" : "DRAFT"}
+                          </span>
+                          <button
+                            onClick={() => setActiveEventMenu(activeEventMenu === p.id ? null : p.id)}
                             className={`p-1 ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
                           >
                             <MoreVertical size={16} />
                           </button>
                           {activeEventMenu === p.id && (
                             <div className={`absolute right-5 mt-24 w-36 rounded-lg shadow-xl z-50 py-1 ${isDarkMode ? "bg-gray-800 border border-gray-700" : "bg-white border border-gray-200"}`}>
-                              <button 
-                                onClick={() => { setNewProposal({ event: p.event, category: p.category, budget: p.budget, sponsor: p.sponsor, deadline: p.deadline, pdfFile: p.pdfFile }); setSponsorSearchTerm(p.sponsor || ""); setEditingProposalId(p.id); handleSetShowForm(true); setActiveEventMenu(null); }} 
+                              <button
+                                onClick={() => {
+                                  setNewProposal({ event: p.event, category: p.category, budget: p.budget, sponsor: p.sponsor, deadline: p.deadline, pdfFile: p.pdfFile });
+                                  setSponsorSearchTerm(p.sponsor || "");
+                                  setEditingProposalId(p.id);
+                                  handleSetShowForm(true);
+                                  setActiveEventMenu(null);
+                                }}
                                 className={`w-full px-4 py-2 text-left text-xs font-bold ${isDarkMode ? "text-white" : "text-[#04445F] hover:bg-gray-100"}`}
                               >
                                 Edit
                               </button>
-                              <button onClick={() => handleDelete(p.id)} className="w-full px-4 py-2 text-left text-xs text-red-600">Delete</button>
+                              <button
+                                onClick={() => handleDelete(p.id)}
+                                className="w-full px-4 py-2 text-left text-xs text-red-600"
+                              >
+                                Delete
+                              </button>
                             </div>
                           )}
                         </div>
                       </div>
+
                       <div className={`mt-3 md:mt-4 grid grid-cols-2 gap-3 text-[10px] p-2 rounded-lg border ${isDarkMode ? "bg-gray-800 text-gray-400" : "bg-gray-50 text-gray-600"}`}>
                         <div><span className="font-bold uppercase">Sponsor:</span> {p.sponsor || "TBD"}</div>
-                        <div className="text-right uppercase">{p.status === "DRAFT" ? "Last Edited:" : "Deadline:"} {p.status === "DRAFT" ? p.lastEdited : p.deadline || "N/A"}</div>
+                        <div className="text-right uppercase">
+                          {p.status === "DRAFT" ? "Last Edited:" : "Deadline:"} {p.status === "DRAFT" ? p.lastEdited : p.deadline || "N/A"}
+                        </div>
                       </div>
+
                       <div className="mt-3 md:mt-4 pt-3 border-t flex items-center justify-between">
-                        <button 
-                          onClick={() => handleViewPDF(p)} 
-                          disabled={!p.pdfFile} 
-                          className={`flex items-center gap-1 text-[10px] font-bold ${p.pdfFile ? (isDarkMode ? "text-white" : "text-[#04445F] hover:opacity-80") : "text-gray-400"}`}
+                        <button
+                          onClick={() => handleViewPDF(p)}
+                          disabled={!p.pdfFile}
+                          className={`flex items-center gap-1 text-[10px] font-bold ${
+                            p.pdfFile
+                              ? (isDarkMode ? "text-white" : "text-[#04445F] hover:opacity-80")
+                              : "text-gray-400"
+                          }`}
                         >
                           <Eye size={14} /> {p.pdfFile ? "VIEW PDF" : "NO PDF"}
                         </button>
@@ -618,12 +695,22 @@ const CommunityAdminProposalRepository: React.FC = () => {
                     </motion.div>
                   ))
                 ) : (
-                  <div className="flex flex-col items-center justify-center py-16"><SearchX size={40} className="opacity-20 mb-2" /><p className="text-xs font-medium italic">No proposals found.</p></div>
+                  <div className="flex flex-col items-center justify-center py-16">
+                    <SearchX size={40} className="opacity-20 mb-2" />
+                    <p className="text-xs font-medium italic">No proposals found.</p>
+                  </div>
                 )}
               </AnimatePresence>
             </div>
           </div>
-          <RightPanel logoSrc={communityLogo} isDarkMode={isDarkMode} isMobileOpen={isRightPanelOpen} onClose={() => setIsRightPanelOpen(false)} calendarType="admin" />
+
+          <RightPanel
+            logoSrc={communityLogo}
+            isDarkMode={isDarkMode}
+            isMobileOpen={isRightPanelOpen}
+            onClose={() => setIsRightPanelOpen(false)}
+            calendarType="admin"
+          />
         </div>
       </div>
     </div>
