@@ -1,8 +1,9 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import styled from 'styled-components';
 import { ChevronDown, Send, Plus, Trash2, TrendingUp, TrendingDown, Edit2, X, Eye } from 'lucide-react';
 import { ThemeContext } from '../../App';
 import SponsorsDisplayView from '../../components/SponsorsDisplayView';
+import { adminAPI, AdminSponsor } from '../../api/admin.api';
 
 // --- Types ---
 interface Sponsor {
@@ -707,9 +708,11 @@ const MoneyModalInput = styled(Input)`
 const AdminSponsorsPage = () => {
     const themeContext = useContext(ThemeContext);
     const isDarkMode = themeContext?.isDarkMode ?? false;
-    const [sponsors, setSponsors] = useState<Sponsor[]>([
+
+    // Default 5 sponsors (IDs match database)
+    const defaultSponsors: Sponsor[] = [
         {
-            id: '1',
+            id: '3',
             name: 'WS02',
             category: 'Technology',
             tier: 'Gold',
@@ -721,7 +724,7 @@ const AdminSponsorsPage = () => {
             rank: 1
         },
         {
-            id: '2',
+            id: '4',
             name: 'Virtusa',
             category: 'Technology',
             tier: 'Silver',
@@ -733,7 +736,7 @@ const AdminSponsorsPage = () => {
             rank: 2
         },
         {
-            id: '3',
+            id: '5',
             name: 'HNB Bank',
             category: 'Finance',
             tier: 'Bronze',
@@ -745,7 +748,7 @@ const AdminSponsorsPage = () => {
             rank: 3
         },
         {
-            id: '4',
+            id: '6',
             name: 'Nolimit',
             category: 'Fashion & Apparel',
             tier: 'Bronze',
@@ -756,7 +759,7 @@ const AdminSponsorsPage = () => {
             peopleReached: '350K'
         },
         {
-            id: '5',
+            id: '7',
             name: 'Abans',
             category: 'Electronics Retail',
             tier: 'Gold',
@@ -766,7 +769,77 @@ const AdminSponsorsPage = () => {
             events: 12,
             peopleReached: '350K'
         }
-    ]);
+    ];
+
+    const [sponsors, setSponsors] = useState<Sponsor[]>(defaultSponsors);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    // Function to fetch sponsors from API
+    const fetchSponsors = async () => {
+        try {
+            console.log('🔄 Fetching sponsors from API...');
+            const data = await adminAPI.getSponsors();
+            console.log('✅ Raw API response:', data);
+            
+            if (!data || !Array.isArray(data)) {
+                console.error('❌ Invalid API response format. Expected array, got:', typeof data, data);
+                console.log('⚠️ Using default sponsors as fallback');
+                setSponsors(defaultSponsors);
+                return;
+            }
+
+            // Transform API data to UI format
+            const transformedData = data.map((sponsor: AdminSponsor) => ({
+                id: sponsor.id.toString(),
+                name: sponsor.company_name,
+                category: 'Technology',
+                tier: (sponsor.tier.charAt(0).toUpperCase() + sponsor.tier.slice(1)) as 'Gold' | 'Silver' | 'Bronze',
+                logo: '🏢',
+                totalSponsored: `$${(sponsor.total_sponsored_amount / 1000000).toFixed(1)}M`,
+                totalSponsoredAmount: sponsor.total_sponsored_amount,
+                events: sponsor.events,
+                peopleReached: sponsor.people_reached
+            }));
+            
+            console.log('🎯 Transformed data:', transformedData);
+            console.log('📊 Number of sponsors fetched:', transformedData.length);
+            
+            // Only update if we got data from API
+            if (transformedData.length > 0) {
+                console.log('💾 Setting sponsors state with fresh data...');
+                setSponsors(transformedData);
+                console.log('✅ State updated successfully');
+            } else {
+                console.warn('⚠️ No sponsors returned from API - using defaults');
+                setSponsors(defaultSponsors);
+            }
+        } catch (err) {
+            console.error('❌ Failed to fetch sponsors:', err);
+            console.error('Error details:', {
+                message: (err as any).message,
+                status: (err as any).response?.status,
+                data: (err as any).response?.data
+            });
+            console.log('⚠️ API fetch failed - keeping current data (defaults)');
+            // Keep current data or show defaults
+        }
+    };
+
+    // Fetch sponsors on mount
+    useEffect(() => {
+        const initLoad = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+                await fetchSponsors();
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        initLoad();
+    }, []);
 
     const [showAddModal, setShowAddModal] = useState(false);
     const [showMoneyModal, setShowMoneyModal] = useState(false);
@@ -817,13 +890,20 @@ const AdminSponsorsPage = () => {
             const amount = parseFloat(moneyAmount);
             if (isNaN(amount)) return;
 
+            const newAmount =
+                moneyAction === 'increase'
+                    ? selectedSponsor.totalSponsoredAmount + amount
+                    : Math.max(0, selectedSponsor.totalSponsoredAmount - amount);
+
+            console.log('💰 Updating amount:', {
+                sponsorId: selectedSponsor.id,
+                oldAmount: selectedSponsor.totalSponsoredAmount,
+                newAmount: newAmount
+            });
+
+            // Update local state optimistically
             setSponsors(sponsors.map(s => {
                 if (s.id === selectedSponsor.id) {
-                    const newAmount =
-                        moneyAction === 'increase'
-                            ? s.totalSponsoredAmount + amount
-                            : Math.max(0, s.totalSponsoredAmount - amount);
-
                     return {
                         ...s,
                         totalSponsoredAmount: newAmount,
@@ -832,6 +912,37 @@ const AdminSponsorsPage = () => {
                 }
                 return s;
             }));
+
+            // Persist to backend and refetch
+            const updatePromise = adminAPI.updateSponsor(parseInt(selectedSponsor.id), {
+                total_sponsored_amount: newAmount
+            });
+            
+            console.log('📡 API call initiated:', {
+                endpoint: `/admin/sponsors/${selectedSponsor.id}`,
+                method: 'PUT',
+                data: { total_sponsored_amount: newAmount }
+            });
+
+            updatePromise.then((response) => {
+                console.log('✅ API updated successfully:', response);
+                console.log('🔄 Re-fetching all sponsors from database...');
+                // Refetch to ensure we have latest data
+                return fetchSponsors();
+            }).then(() => {
+                console.log('✅ Sponsors refetched after update');
+            }).catch((err) => {
+                console.error('❌ Failed to update sponsor:', err);
+                console.error('Error details:', {
+                    message: (err as any)?.message,
+                    status: (err as any)?.status,
+                    data: (err as any)?.data
+                });
+                setError('Failed to save changes: ' + ((err as any)?.message || 'Unknown error'));
+                // Revert local change on error by refetching from database
+                console.log('🔄 Refetching to revert local changes...');
+                fetchSponsors();
+            });
 
             setMoneyAmount('');
             setShowMoneyModal(false);
@@ -847,6 +958,14 @@ const AdminSponsorsPage = () => {
 
     const handleEditField = () => {
         if (selectedSponsor && editFieldValue) {
+            console.log('✏️ Editing field:', {
+                sponsorId: selectedSponsor.id,
+                fieldType: editFieldType,
+                oldValue: editFieldType === 'events' ? selectedSponsor.events : selectedSponsor.peopleReached,
+                newValue: editFieldValue
+            });
+
+            // Update local state optimistically
             setSponsors(sponsors.map(s => {
                 if (s.id === selectedSponsor.id) {
                     if (editFieldType === 'events') {
@@ -864,6 +983,40 @@ const AdminSponsorsPage = () => {
                 }
                 return s;
             }));
+
+            // Persist to backend and refetch
+            const updateData: any = {};
+            if (editFieldType === 'events') {
+                updateData.events = parseInt(editFieldValue) || 0;
+            } else if (editFieldType === 'reach') {
+                updateData.people_reached = editFieldValue;
+            }
+
+            console.log('📡 API call initiated:', {
+                endpoint: `/admin/sponsors/${selectedSponsor.id}`,
+                method: 'PUT',
+                data: updateData
+            });
+
+            adminAPI.updateSponsor(parseInt(selectedSponsor.id), updateData).then((response) => {
+                console.log('✅ API updated successfully:', response);
+                console.log('🔄 Re-fetching all sponsors from database...');
+                // Refetch to ensure we have latest data
+                return fetchSponsors();
+            }).then(() => {
+                console.log('✅ Sponsors refetched after update');
+            }).catch((err) => {
+                console.error('❌ Failed to update sponsor:', err);
+                console.error('Error details:', {
+                    message: (err as any)?.message,
+                    status: (err as any)?.status,
+                    data: (err as any)?.data
+                });
+                setError('Failed to save changes: ' + ((err as any)?.message || 'Unknown error'));
+                // Revert on error
+                console.log('🔄 Refetching to revert local changes...');
+                fetchSponsors();
+            });
 
             setEditFieldValue('');
             setShowEditModal(false);

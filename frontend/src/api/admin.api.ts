@@ -10,6 +10,18 @@ export interface PendingUser {
   created_at: string;
 }
 
+export interface AdminSponsor {
+  id: number;
+  user_id: number;
+  company_name: string;
+  tier: string;
+  total_sponsored_amount: number;
+  events: number;
+  people_reached: string;
+  email: string;
+  full_name: string;
+}
+
 export const adminAPI = {
   // Get all pending users (platform admin)
   getPendingUsers: async (): Promise<PendingUser[]> => {
@@ -48,6 +60,22 @@ export const adminAPI = {
     total_events: number;
   }> => {
     const response = await apiClient.get('/admin/stats');
+    return response.data;
+  },
+
+  // Get all sponsors
+  getSponsors: async (): Promise<AdminSponsor[]> => {
+    const response = await apiClient.get('/admin/sponsors-public');
+    return response.data.data;
+  },
+
+  // Update sponsor metrics
+  updateSponsor: async (id: number, data: {
+    total_sponsored_amount?: number;
+    events?: number;
+    people_reached?: string;
+  }): Promise<{ success: boolean; data: AdminSponsor; message: string }> => {
+    const response = await apiClient.put(`/admin/sponsors-public/${id}`, data);
     return response.data;
   },
 };
