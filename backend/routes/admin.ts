@@ -442,7 +442,7 @@ router.get("/sponsors-public", async (req: Request, res: Response) => {
         events,
         people_reached
       FROM sponsors
-      ORDER BY company_name
+      ORDER BY total_sponsored_amount DESC, company_name ASC
     `);
 
     console.log('[SPONSORS_GET_PUBLIC] Query executed:', {
@@ -487,7 +487,7 @@ router.get("/sponsors", verifyAdmin, async (req: Request, res: Response) => {
         events,
         people_reached
       FROM sponsors
-      ORDER BY company_name
+      ORDER BY total_sponsored_amount DESC, company_name ASC
     `);
 
     console.log('[SPONSORS_GET] Query executed:', {

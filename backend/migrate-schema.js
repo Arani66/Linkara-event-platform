@@ -1,8 +1,12 @@
 const { Pool } = require('pg');
+require('dotenv').config();
+
+const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5002/sdgp';
+const useSsl = connectionString.includes('supabase');
 
 const pool = new Pool({
-  connectionString: 'postgresql://postgres.ayoksuwqjkgrphzepzer:AaqaibSai123@aws-1-ap-southeast-2.pooler.supabase.com:5432/postgres',
-  ssl: { rejectUnauthorized: false }
+  connectionString,
+  ssl: useSsl ? { rejectUnauthorized: false } : false
 });
 
 const migrateSchema = async () => {

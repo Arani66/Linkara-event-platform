@@ -15,7 +15,7 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
       FROM sponsors s
       JOIN users u ON s.user_id = u.id
       WHERE u.is_approved = true AND u.role = 'sponsor'
-      ORDER BY s.company_name
+      ORDER BY s.total_sponsored_amount DESC, s.company_name ASC
     `);
 
     return res.json({

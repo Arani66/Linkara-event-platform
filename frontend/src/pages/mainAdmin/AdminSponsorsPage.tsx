@@ -36,6 +36,36 @@ const getTierStyles = (tier: string) => {
     }
 };
 
+const parseSponsoredAmount = (value?: string) => {
+    if (!value) {
+        return 0;
+    }
+
+    const normalized = value.replace(/[,$]/g, '').trim().toUpperCase();
+    const hasMillion = normalized.endsWith('M');
+    const hasThousand = normalized.endsWith('K');
+    const multiplier = hasMillion ? 1_000_000 : hasThousand ? 1_000 : 1;
+    const numberPart = normalized.replace(/[MK]$/, '');
+    const parsed = parseFloat(numberPart);
+
+    return Number.isFinite(parsed) ? parsed * multiplier : 0;
+};
+
+const sortSponsorsByAmount = (items: Sponsor[]) => {
+    return [...items].sort((a, b) => {
+        const aAmount = a.totalSponsoredAmount ?? parseSponsoredAmount(a.totalSponsored);
+        const bAmount = b.totalSponsoredAmount ?? parseSponsoredAmount(b.totalSponsored);
+        return bAmount - aAmount;
+    });
+};
+
+const addRankToTop3 = (items: Sponsor[]) => {
+    return items.map((sponsor, index) => ({
+        ...sponsor,
+        rank: index < 3 ? index + 1 : undefined
+    }));
+};
+
 // --- Styled Components ---
 
 const DashboardContainer = styled.div<{ $isDarkMode?: boolean }>`
@@ -771,7 +801,8 @@ const AdminSponsorsPage = () => {
         }
     ];
 
-    const [sponsors, setSponsors] = useState<Sponsor[]>(defaultSponsors);
+    const defaultSponsorsSorted = addRankToTop3(sortSponsorsByAmount(defaultSponsors));
+    const [sponsors, setSponsors] = useState<Sponsor[]>(defaultSponsorsSorted);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -785,7 +816,7 @@ const AdminSponsorsPage = () => {
             if (!data || !Array.isArray(data)) {
                 console.error('❌ Invalid API response format. Expected array, got:', typeof data, data);
                 console.log('⚠️ Using default sponsors as fallback');
-                setSponsors(defaultSponsors);
+                setSponsors(defaultSponsorsSorted);
                 return;
             }
 
@@ -796,8 +827,8 @@ const AdminSponsorsPage = () => {
                 category: 'Technology',
                 tier: (sponsor.tier.charAt(0).toUpperCase() + sponsor.tier.slice(1)) as 'Gold' | 'Silver' | 'Bronze',
                 logo: '🏢',
-                totalSponsored: `$${(sponsor.total_sponsored_amount / 1000000).toFixed(1)}M`,
-                totalSponsoredAmount: sponsor.total_sponsored_amount,
+                totalSponsored: `$${(Number(sponsor.total_sponsored_amount) / 1000000).toFixed(1)}M`,
+                totalSponsoredAmount: Number(sponsor.total_sponsored_amount),
                 events: sponsor.events,
                 peopleReached: sponsor.people_reached
             }));
@@ -808,11 +839,11 @@ const AdminSponsorsPage = () => {
             // Only update if we got data from API
             if (transformedData.length > 0) {
                 console.log('💾 Setting sponsors state with fresh data...');
-                setSponsors(transformedData);
+                setSponsors(addRankToTop3(sortSponsorsByAmount(transformedData)));
                 console.log('✅ State updated successfully');
             } else {
                 console.warn('⚠️ No sponsors returned from API - using defaults');
-                setSponsors(defaultSponsors);
+                setSponsors(defaultSponsorsSorted);
             }
         } catch (err) {
             console.error('❌ Failed to fetch sponsors:', err);
@@ -868,7 +899,7 @@ const AdminSponsorsPage = () => {
                 totalSponsored: '$0',
                 totalSponsoredAmount: 0
             };
-            setSponsors([...sponsors, sponsor]);
+            setSponsors((prev) => addRankToTop3(sortSponsorsByAmount([...prev, sponsor])));
             setNewSponsor({
                 name: '',
                 category: '',
@@ -882,7 +913,7 @@ const AdminSponsorsPage = () => {
     };
 
     const handleDeleteSponsor = (id: string) => {
-        setSponsors(sponsors.filter(s => s.id !== id));
+        setSponsors((prev) => addRankToTop3(sortSponsorsByAmount(prev.filter(s => s.id !== id))));
     };
 
     const handleMoneySubmit = () => {
@@ -890,10 +921,11 @@ const AdminSponsorsPage = () => {
             const amount = parseFloat(moneyAmount);
             if (isNaN(amount)) return;
 
+            const baseAmount = Number(selectedSponsor.totalSponsoredAmount) || 0;
             const newAmount =
                 moneyAction === 'increase'
-                    ? selectedSponsor.totalSponsoredAmount + amount
-                    : Math.max(0, selectedSponsor.totalSponsoredAmount - amount);
+                    ? baseAmount + amount
+                    : Math.max(0, baseAmount - amount);
 
             console.log('💰 Updating amount:', {
                 sponsorId: selectedSponsor.id,
@@ -902,7 +934,7 @@ const AdminSponsorsPage = () => {
             });
 
             // Update local state optimistically
-            setSponsors(sponsors.map(s => {
+            setSponsors((prev) => addRankToTop3(sortSponsorsByAmount(prev.map(s => {
                 if (s.id === selectedSponsor.id) {
                     return {
                         ...s,
@@ -911,7 +943,7 @@ const AdminSponsorsPage = () => {
                     };
                 }
                 return s;
-            }));
+            }))));
 
             // Persist to backend and refetch
             const updatePromise = adminAPI.updateSponsor(parseInt(selectedSponsor.id), {
@@ -966,7 +998,7 @@ const AdminSponsorsPage = () => {
             });
 
             // Update local state optimistically
-            setSponsors(sponsors.map(s => {
+            setSponsors((prev) => addRankToTop3(sortSponsorsByAmount(prev.map(s => {
                 if (s.id === selectedSponsor.id) {
                     if (editFieldType === 'events') {
                         const newEvents = parseInt(editFieldValue) || 0;
@@ -982,7 +1014,7 @@ const AdminSponsorsPage = () => {
                     }
                 }
                 return s;
-            }));
+            }))));
 
             // Persist to backend and refetch
             const updateData: any = {};
