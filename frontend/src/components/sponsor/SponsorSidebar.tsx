@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
-  Home,
   Building2,
   BadgeDollarSign,
   FileText,
@@ -28,14 +27,9 @@ interface SponsorSidebarProps {
 
 // ✅ UPDATED: Paths maintained with /sponsor prefix for correct browser routing
 const menuItems: MenuItem[] = [
-  { label: "Home", path: "/sponsor/home", icon: Home },
-  { label: "Sponsor", path: "/sponsor/list", icon: Building2 },
-  {
-    label: "Sponsorship",
-    path: "/sponsor/sponsorships",
-    icon: BadgeDollarSign,
-  },
+  {label: "Sponsorship",path: "/sponsor/sponsorships",icon: BadgeDollarSign,},
   { label: "Proposal", path: "/sponsor/proposals", icon: FileText },
+  { label: "Sponsor", path: "/sponsor/sponsors", icon: Building2 },
 ];
 
 const SponsorSidebar: React.FC<SponsorSidebarProps> = ({

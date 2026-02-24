@@ -202,6 +202,34 @@ ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
 -- ============================================================
+-- VOLUNTEER TEST ACCOUNT
+-- Email: volunteer3@example.com
+-- Password: 123
+-- ============================================================
+
+INSERT INTO users (
+  email,
+  password_hash,
+  full_name,
+  first_name,
+  role,
+  is_approved
+)
+VALUES (
+  'volunteer3@example.com',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  'Charlie Volunteer',
+  'Charlie',
+  'volunteer',
+  true
+)
+ON CONFLICT (email) DO UPDATE
+SET 
+  password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  role = 'volunteer',
+  is_approved = true;
+
+-- ============================================================
 -- 7. SAMPLE EVENTS (UPDATED - Only necessary fields)
 -- ============================================================
 INSERT INTO events (community_id, title, description, is_public)

@@ -12,6 +12,7 @@ import { use } from 'framer-motion/client';
 import {PersonStanding} from 'lucide-react';
 import { useTheme } from "../App"; 
 import { createPortal } from 'react-dom'; 
+import { sponsorshipAPI } from '../api/sponsorships.api';
 
 
 type NameFieldprops={
@@ -63,10 +64,6 @@ type BudgetFieldProps={
   budget:string;
   setBudget:React.Dispatch<React.SetStateAction<string>>
 }
-type DeadlineFieldProps={
-  deadline:Date;
-  setDead:React.Dispatch<React.SetStateAction<Date>>
-}
 type EmailFieldProps={
   email:string;
   setEmail:React.Dispatch<React.SetStateAction<string>>
@@ -101,20 +98,6 @@ function EmailField({email,setEmail}:EmailFieldProps){
             <input type='email' className="BoxField" value={email} onChange={(e)=>setEmail(e.target.value)} />
             </div>
             </div>)
-}
-function DeadLine({deadline,setDead}:DeadlineFieldProps){
-  return( <div className='gap-2 flex flex-col'>
-            
-            <p className='font-bold'>DEADLINE</p>
-            <div className='flex items-center'>
-            <div className='iconholder'>
-            <Calendar color='white' size={18} className=''/>
-            </div>
-            <input type='date' className="BoxField" value={deadline.toISOString().split("T")[0]} onChange={(e)=>setDead(new Date(e.target.value))} />
-            </div>
-            
-
-        </div>)
 }
 function BudgetField({budget,setBudget}:BudgetFieldProps){
   return(
@@ -369,59 +352,125 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
     const[documents,setDocuments]=useState<(File | null)[]>([null, null]);
     const[image,setImage]=useState<(File|null)[]>([null, null]);
     const[budget,setBudget]=useState<string>('');
-    const[deadline,setDead]=useState<Date>(new Date());
     const[email,setEmail]=useState<string>('Enter the contact email here');
     const[reach,setReach]=useState<string>('Enter the expected reach here');
-    const submitHandler=(e:React.FormEvent)=>{
-        e.preventDefault();
-        console.log("Form Submitted");
-        onCancel(); 
-        
-    };
-    return(
-      <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className={`relative 
-  w-[95%] md:w-[80%] lg:w-[70%] 
-  max-w-5xl 
-  max-h-[90vh] md:max-h-[85vh]
-  overflow-y-auto 
-  rounded-xl shadow-2xl 
-  p-4 md:p-8
-  animate-in fade-in zoom-in duration-200 
-  ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
-        
-        {/* Close Button */}
-        <button 
-          onClick={onCancel}
-          className="absolute top-4 right-4 text-gray-500 hover:text-black"
-        >
-          ✕
-        </button>
+    //UI States
+    const [showSuccess, setShowSuccess] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-        <h2 className="text-2xl font-bold mb-6">Create Event</h2>
+  const submitHandler = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Stop the user from clicking twice!
+    if (isSubmitting) return; 
+    
+    // Freeze the form immediately
+    setIsSubmitting(true);
+    console.log("Form Submitted! Packaging data...");
 
-        <form onSubmit={submitHandler}>
-          <div className='flex flex-col gap-8'>
-            <NameField name={name} setName={setName} />
-            <div className="grid grid-cols-2 gap-4">
-               <DateField date={date} setDate={setDate} />
-               <TimeField Time={Time} setTime={setTime} />
-            </div>
-            <LocationField Location={Location} setLocation={setLocation} />
-            <BudgetField budget={budget} setBudget={setBudget} />
-            <DeadLine deadline={deadline} setDead={setDead} />
-            <EmailField email={email} setEmail={setEmail} />
-            <AccessField Access={Access} setAccess={setAccess} />
-            <EventField Event={Event} setEvent={setEvent} />
-            <DescriptionField Des={Des} setDes={setDes} />
-            <EventReachField reach={reach} setReach={setReach} />
+    const eventData = {
+        title: name,
+        description: Des,
+        category: Event,
+        location: Location,
+        budget_required: budget,
+        event_date: date.toISOString().split("T")[0],
+        contact_email: email,
+        event_reach: reach,
+        visibility: Access,
+        event_time: Time !== '' ? Time : undefined,
+        
+        // Explicitly send null for now. 
+        // When we do Supabase, you'll just swap these nulls for the Supabase URLs!
+        image_url: null, 
+        pdf_url: null
+    };  
+
+    try {
+      // Throw the package at the backend. Wait for the real database success!
+      await sponsorshipAPI.create(eventData);
+      
+      // Show the banner! 
+      setShowSuccess(true); 
+      
+      // Wait 2 seconds, wipe everything clean, and close!
+      setTimeout(() => {
+        // --- THE FORM WIPERS ---
+        setName('');
+        setDate(new Date());
+        setTime('');
+        setLocation('');
+        setAccess('Public');
+        setDes('');
+        setEvent('');
+        setBudget('');
+        setEmail('');
+        setReach('');
+        setDocuments([null, null]);
+        setImage([null, null]);
+
+        setShowSuccess(false);  // Turn off banner for next time
+        setIsSubmitting(false); // Unfreeze button for next time
+        onCancel();             // Close the modal
+      }, 2000); 
+
+    } catch (error) {
+      console.error("Failed to create event:", error);
+      alert("Error creating event. Check the console!");
+      setIsSubmitting(false); // Unfreeze so they can try again
+    }
+  };
+    if (!isOpen) return null;
             
-            <DocumentUpload documents={documents} setDocuments={setDocuments} />
-            <ImageUpload image={image} setImage={setImage} />
-            
-            <div className='flex flex-col md:flex-row md:justify-end gap-4 mt-8'>
-              <button type="button" onClick={onCancel} className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Cancel</button>
-              <button type="submit" className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Post</button>
+  return (
+  <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className={`relative w-[95%] md:w-[80%] lg:w-[70%] max-w-5xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl p-4 md:p-8 
+          ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
+          
+          <button onClick={onCancel} className="absolute top-4 right-4 text-gray-400 hover:text-red-500">✕</button>
+          <h2 className="text-2xl font-bold mb-6">Create Event</h2>
+
+          <form onSubmit={submitHandler}>
+              <div className='flex flex-col gap-8'>
+                  <NameField name={name} setName={setName} />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <DateField date={date} setDate={setDate} />
+                      <TimeField Time={Time} setTime={setTime} />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <LocationField Location={Location} setLocation={setLocation} />
+                      <BudgetField budget={budget} setBudget={setBudget} />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <EmailField email={email} setEmail={setEmail} />
+                  </div>
+                  
+                  <div className="flex flex-col md:flex-row gap-8">
+                        <EventField Event={Event} setEvent={setEvent} />
+                        <div className='flex flex-col gap-2'>
+                          <p className='font-bold'>VISIBILITY</p>
+                          <AccessField Access={Access} setAccess={setAccess} />
+                        </div>
+                  </div>
+
+                  <DescriptionField Des={Des} setDes={setDes} />
+                  <EventReachField reach={reach} setReach={setReach} />
+                  <ImageUpload image={image} setImage={setImage} />
+                  <DocumentUpload documents={documents} setDocuments={setDocuments} />
+
+                  {showSuccess && (
+                      <div className="bg-[#4EBE81] text-white p-4 rounded-xl text-center font-bold shadow-lg animate-bounce">
+                          Proposal Created Successfully!
+                      </div>
+                  )}
+
+                  <div className='flex justify-end gap-4 mt-8'>
+                      <button type="button" onClick={onCancel} className="px-8 py-2 rounded-full border border-gray-300">Cancel</button>
+                      <button type="submit" disabled={isSubmitting} 
+                          className={`px-10 py-2 rounded-full font-bold text-white transition-all 
+                          ${isSubmitting ? "bg-gray-400" : "bg-[#04445F] hover:bg-[#4EBE81]"}`}>
+                          {isSubmitting ? "Posting..." : "Post"}
+              </button>
             </div>
           </div>
         </form>

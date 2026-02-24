@@ -4,6 +4,7 @@ import { useTheme } from "../../App";
 import { useNavigate } from "react-router-dom";
 
 export interface CommunityProps {
+  id?: number;
   name: string;
   institution: string;
   logo: string;
@@ -13,6 +14,7 @@ export interface CommunityProps {
 }
 
 const CommunityCard: React.FC<CommunityProps> = ({
+  id,
   name,
   institution,
   logo,
@@ -24,14 +26,11 @@ const CommunityCard: React.FC<CommunityProps> = ({
   const navigate = useNavigate();
 
   const handleCardClick = () => {
-    // 3. New Logic: Check member status first
     if (isMember) {
-      // Direct navigation based on community name
-      if (name === "IEEE") {
-        navigate("/user/communities2");
-      } else {
-        navigate("/home");
-      }
+      //  We pass the specific community ID and Name behind the scenes!
+      navigate("/user/communities2", { 
+        state: { activeCommunityId: id, activeCommunityName: name } 
+      });
     } else {
       // If not a member, show the popup
       setshowPopup(true);

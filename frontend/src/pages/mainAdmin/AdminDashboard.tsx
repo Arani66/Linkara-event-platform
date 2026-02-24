@@ -137,6 +137,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [error, setError] = useState<string | null>(null)
   const [processing, setProcessing] = useState<number | null>(null)
   const [useMockApprovals, setUseMockApprovals] = useState(false)
+
   const [events, setEvents] = useState<any[]>([
     {
       id: 1,
@@ -164,7 +165,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     },
     {
       id: 3,
-      title: 'SALLY\'S MANOR 2025',
+      title: "SALLY'S MANOR 2025",
       date: 'Feb 12 - 1:30pm',
       location: 'Broadcast Club',
       imageUrl: 'https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=500&h=300&fit=crop',
@@ -296,7 +297,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         new Date(req.created_at).toLocaleDateString()
       ].join(','))
     ].join('\n')
-    
+
     const blob = new Blob([csv], { type: 'text/csv' })
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -304,11 +305,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     a.download = `approvals-${new Date().getTime()}.csv`
     a.click()
   }
-
-  useEffect(() => {
-    fetchRequests()
-    setFilteredEvents(events)
-  }, [])
 
   async function fetchRequests() {
     setLoading(true)
@@ -409,7 +405,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const approvalsContent = (
     <>
-      <AdminTopbar 
+      <AdminTopbar
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -418,13 +414,13 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onNotifications={handleNotifications}
         onSettings={handleSettings}
       />
-      
+
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <div className="w-full space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
             <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pending Approvals</h2>
             {!loading && requests.length > 0 && (
-              <button 
+              <button
                 onClick={handleExportApprovals}
                 className={`px-4 py-2 text-sm font-medium rounded-lg transition ${isDarkMode ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}`}
               >
@@ -449,36 +445,35 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       <div className="flex-1">
                         <div className="mb-2 flex items-center gap-2 flex-wrap">
                           <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{request.first_name || 'New User'}</h3>
-                          <span className={`rounded-full px-3 py-1 text-sm font-medium ${
-                            request.requested_role === 'sponsor' ? 'bg-blue-50 text-blue-600' : 
-                            request.requested_role === 'community_admin' ? 'bg-purple-50 text-purple-700' : 
-                            'bg-gray-50 text-gray-600'
-                          }`}>
-                            {request.requested_role === 'community_admin' ? 'Club/Society' : 
-                             request.requested_role === 'sponsor' ? 'Sponsor' : request.requested_role}
+                          <span className={`rounded-full px-3 py-1 text-sm font-medium ${request.requested_role === 'sponsor' ? 'bg-blue-50 text-blue-600' :
+                            request.requested_role === 'community_admin' ? 'bg-purple-50 text-purple-700' :
+                              'bg-gray-50 text-gray-600'
+                            }`}>
+                            {request.requested_role === 'community_admin' ? 'Club/Society' :
+                              request.requested_role === 'sponsor' ? 'Sponsor' : request.requested_role}
                           </span>
                         </div>
                         <div className={`text-sm mb-1 ${isDarkMode ? 'text-slate-300' : 'text-gray-600'}`}>
                           <span className="font-medium">Email:</span> {request.email}
                         </div>
                         <div className={`text-xs ${isDarkMode ? 'text-slate-500' : 'text-gray-400'}`}>
-                          Requested: {new Date(request.created_at).toLocaleDateString('en-US', { 
-                            year: 'numeric', month: 'short', day: 'numeric', 
-                            hour: '2-digit', minute: '2-digit' 
+                          Requested: {new Date(request.created_at).toLocaleDateString('en-US', {
+                            year: 'numeric', month: 'short', day: 'numeric',
+                            hour: '2-digit', minute: '2-digit'
                           })}
                         </div>
                       </div>
                       <div className="flex gap-2">
-                        <button 
-                          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50" 
-                          onClick={() => handleApprove(request.id)} 
+                        <button
+                          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50"
+                          onClick={() => handleApprove(request.id)}
                           disabled={processing === request.id}
                         >
                           Approve
                         </button>
-                        <button 
-                          className="rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-600 disabled:opacity-50" 
-                          onClick={() => handleReject(request.id)} 
+                        <button
+                          className="rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-600 disabled:opacity-50"
+                          onClick={() => handleReject(request.id)}
                           disabled={processing === request.id}
                         >
                           Reject
@@ -554,7 +549,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const eventsContent = (
     <>
-      <AdminTopbar 
+      <AdminTopbar
         searchText={eventsSearchQuery}
         setSearchText={setEventsSearchQuery}
         showCreateButton={true}
@@ -565,7 +560,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onCreate={handleCreateEvent}
         setIsRightPanelOpen={setIsRightPanelOpen}
       />
-      
+
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : 'bg-[#F8F9FA]'}`}>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           <div className="lg:col-span-3 space-y-8">
@@ -610,12 +605,14 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
             </div>
           </div>
 
-          <AdminRightPanel 
-            logoSrc={logo}
-            isDarkMode={isDarkMode}
-            isMobileOpen={isRightPanelOpen}
-            onClose={() => setIsRightPanelOpen(false)}
-          />
+          <div className="lg:col-span-1">
+            <AdminRightPanel
+              logoSrc={logo}
+              isDarkMode={isDarkMode}
+              isMobileOpen={isRightPanelOpen}
+              onClose={() => setIsRightPanelOpen(false)}
+            />
+          </div>
         </div>
       </div>
     </>
@@ -623,7 +620,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const sponsorsContent = (
     <>
-      <AdminTopbar 
+      <AdminTopbar
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -632,7 +629,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onNotifications={handleNotifications}
         onSettings={handleSettings}
       />
-      
+
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <AdminSponsorsPage />
       </div>
@@ -641,7 +638,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const communitiesContent = (
     <>
-      <AdminTopbar 
+      <AdminTopbar
         searchText={approvalSearchQuery}
         setSearchText={setApprovalSearchQuery}
         showCreateButton={false}
@@ -650,7 +647,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onNotifications={handleNotifications}
         onSettings={handleSettings}
       />
-      
+
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         {selectedCommunity ? (
           <div className="admin-community-preview">
@@ -662,11 +659,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               <button
                 type="button"
                 onClick={() => setSelectedCommunity(null)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold border transition ${
-                  isDarkMode
+                className={`px-4 py-2 rounded-lg text-sm font-semibold border transition ${isDarkMode
                     ? 'border-slate-700 text-slate-200 hover:border-emerald-400'
                     : 'border-gray-200 text-gray-700 hover:border-emerald-500'
-                }`}
+                  }`}
               >
                 Back to communities
               </button>
@@ -698,11 +694,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         setSelectedCommunity(community.name)
                       }
                     }}
-                    className={`text-left p-4 rounded-xl border shadow-sm transition-transform hover:-translate-y-1 ${
-                      isDarkMode
+                    className={`text-left p-4 rounded-xl border shadow-sm transition-transform hover:-translate-y-1 ${isDarkMode
                         ? 'bg-slate-900 border-slate-800 hover:border-emerald-400'
                         : 'bg-white border-gray-200 hover:border-emerald-500'
-                    }`}
+                      }`}
                   >
                     <div className="flex flex-col gap-3">
                       <img
@@ -714,11 +709,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         <h3 className={`font-bold text-base ${isDarkMode ? 'text-slate-100' : 'text-gray-900'}`}>{community.name}</h3>
                         <p className={`text-sm ${isDarkMode ? 'text-slate-400' : 'text-gray-600'}`}>{community.institution}</p>
                         {statusLabel ? (
-                          <span className={`inline-flex mt-2 items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-                            isDarkMode
+                          <span className={`inline-flex mt-2 items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold ${isDarkMode
                               ? 'bg-emerald-900/40 text-emerald-200'
                               : 'bg-emerald-100 text-emerald-800'
-                          }`}>
+                            }`}>
                             {statusLabel}
                           </span>
                         ) : null}
@@ -730,11 +724,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                             event.stopPropagation()
                             setCommunityStatuses((prev) => ({ ...prev, [community.name]: 'monitored' }))
                           }}
-                          className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition ${
-                            isDarkMode
+                          className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition ${isDarkMode
                               ? 'border-slate-700 text-slate-200 hover:border-emerald-400'
                               : 'border-gray-200 text-gray-700 hover:border-emerald-500'
-                          }`}
+                            }`}
                         >
                           Mark Monitored
                         </button>
@@ -744,11 +737,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                             event.stopPropagation()
                             setCommunityStatuses((prev) => ({ ...prev, [community.name]: 'good' }))
                           }}
-                          className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition ${
-                            isDarkMode
+                          className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition ${isDarkMode
                               ? 'border-slate-700 text-slate-200 hover:border-emerald-400'
                               : 'border-gray-200 text-gray-700 hover:border-emerald-500'
-                          }`}
+                            }`}
                         >
                           Mark Good
                         </button>
@@ -763,8 +755,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       </div>
     </>
   )
-
-  // No horizontal scroll logic needed
 
   return (
     <div className={`h-screen w-screen flex overflow-hidden ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}>
