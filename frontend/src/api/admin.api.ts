@@ -66,7 +66,11 @@ export const adminAPI = {
   // Get all sponsors
   getSponsors: async (): Promise<AdminSponsor[]> => {
     const response = await apiClient.get('/admin/sponsors-public');
-    return response.data.data;
+    console.log('🔍 [getSponsors] Full response:', response);
+    console.log('🔍 [getSponsors] response.data:', response.data);
+    console.log('🔍 [getSponsors] response.success:', response.success);
+    // Response is already unwrapped by interceptor: { success: true, data: [...] }
+    return response.data;
   },
 
   // Update sponsor metrics
@@ -74,8 +78,9 @@ export const adminAPI = {
     total_sponsored_amount?: number;
     events?: number;
     people_reached?: string;
-  }): Promise<{ success: boolean; data: AdminSponsor; message: string }> => {
+  }): Promise<AdminSponsor> => {
     const response = await apiClient.put(`/admin/sponsors-public/${id}`, data);
+    // Response is already unwrapped by interceptor: { success: true, data: {...} }
     return response.data;
   },
 };
