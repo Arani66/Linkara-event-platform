@@ -44,6 +44,15 @@ router.post(
 
       const pdf_file_url = req.file ? `/uploads/proposals/${req.file.filename}` : null;
 
+      let actualSponsorId = null;
+      if (sponsor_id) {
+        const sponsorResult = await db.query(
+          'SELECT id FROM sponsors WHERE user_id = $1',
+          [sponsor_id]
+        );
+        actualSponsorId = sponsorResult.rows[0]?.id || null;
+      }
+
       const result = await db.query(
         `INSERT INTO proposals 
           (community_id, event_name, category, budget, deadline, sponsor_id, sponsor_name, status, pdf_file_url, sponsor_decision) 
@@ -55,7 +64,7 @@ router.post(
           category,
           parseFloat(budget),
           deadline || null,
-          sponsor_id || null,
+          actualSponsorId,
           sponsor_name || null,
           status || 'draft',
           pdf_file_url,
@@ -343,7 +352,9 @@ router.post('/ai-match', authenticate, requireRole('community_admin'), async (re
 // Get received proposals (sponsor view)
 router.get('/received', authenticate, requireRole('sponsor'), requireApproval, async (req: AuthRequest, res: Response) => {
   try {
-    const sponsor_id = req.user?.id;
+    const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
+    const sponsor_id = userResult.rows[0]?.id;
+    if (!sponsor_id) return res.json({ success: true, data: [] });
     const { decision, search } = req.query;
 
     let query = `
@@ -385,7 +396,9 @@ router.get('/received', authenticate, requireRole('sponsor'), requireApproval, a
 router.put('/:id(\\d+)/accept', authenticate, requireRole('sponsor'), requireApproval, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const sponsor_id = req.user?.id;
+    const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
+    const sponsor_id = userResult.rows[0]?.id;
+    if (!sponsor_id) return res.json({ success: true, data: [] });
 
     const result = await db.query(
       `UPDATE proposals 
@@ -414,7 +427,9 @@ router.put('/:id(\\d+)/accept', authenticate, requireRole('sponsor'), requireApp
 router.put('/:id(\\d+)/reject', authenticate, requireRole('sponsor'), requireApproval, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const sponsor_id = req.user?.id;
+    const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
+    const sponsor_id = userResult.rows[0]?.id;
+    if (!sponsor_id) return res.json({ success: true, data: [] });
 
     const result = await db.query(
       `UPDATE proposals 
@@ -443,7 +458,9 @@ router.put('/:id(\\d+)/reject', authenticate, requireRole('sponsor'), requireApp
 router.put('/bulk-accept', authenticate, requireRole('sponsor'), requireApproval, async (req: AuthRequest, res: Response) => {
   try {
     const { ids } = req.body; // Key matched to frontend
-    const sponsor_id = req.user?.id;
+    const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
+    const sponsor_id = userResult.rows[0]?.id;
+    if (!sponsor_id) return res.status(404).json({ error: 'Sponsor profile not found' });
 
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ error: 'ids array is required' });
@@ -472,7 +489,9 @@ router.put('/bulk-accept', authenticate, requireRole('sponsor'), requireApproval
 router.put('/bulk-reject', authenticate, requireRole('sponsor'), requireApproval, async (req: AuthRequest, res: Response) => {
   try {
     const { ids } = req.body; // Key matched to frontend
-    const sponsor_id = req.user?.id;
+    const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user?.id]);
+    const sponsor_id = userResult.rows[0]?.id;
+    if (!sponsor_id) return res.status(404).json({ error: 'Sponsor profile not found' });
 
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ error: 'ids array is required' });
@@ -554,7 +573,8 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
         FROM proposals
         WHERE sponsor_id = $1
       `;
-      params = [req.user.id];
+      const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user.id]);
+      params = [userResult.rows[0]?.id];
     } else {
       return res.status(403).json({ error: 'Access denied' });
     }

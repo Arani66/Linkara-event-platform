@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import SponsorSidebar from "../../components/sponsor/SponsorSidebar";
 import RightPanel from "../../components/RightPanel";
+import LinkaraAIWidget from "../../components/sponsor/LinkaraAIWidget";
 import {
   FileText,
   Eye,
@@ -659,6 +660,7 @@ const SponsorProposalRepository: React.FC = () => {
           )}
         </AnimatePresence>
       </div>
+      <LinkaraAIWidget/>
     </div>
   );
 };
