@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { ChevronDown, Send } from 'lucide-react';
 import SponsorTopBar from '../../components/sponsor/SponsorTopbar';
 import SponsorSidebar from '../../components/sponsor/SponsorSidebar';
+import { adminAPI, AdminSponsor } from '../../api/admin.api';
 
 // --- Types ---
 interface Sponsor {
@@ -370,10 +371,11 @@ const SendProposalButton = styled.button`
 // --- Component ---
 const SponsorDashboard = () => {
     const [expandedCard, setExpandedCard] = useState<string | null>(null);
-
-    const leaderboardSponsors: Sponsor[] = [
+    
+    // Default dummy data (IDs match database)
+    const defaultSponsors: Sponsor[] = [
         {
-            id: '1',
+            id: '3',
             name: 'WS02',
             category: 'Technology',
             tier: 'Gold',
@@ -384,7 +386,7 @@ const SponsorDashboard = () => {
             rank: 1
         },
         {
-            id: '2',
+            id: '4',
             name: 'Virtusa',
             category: 'Technology',
             tier: 'Silver',
@@ -395,7 +397,7 @@ const SponsorDashboard = () => {
             rank: 2
         },
         {
-            id: '3',
+            id: '5',
             name: 'HNB Bank',
             category: 'Finance',
             tier: 'Bronze',
@@ -404,12 +406,9 @@ const SponsorDashboard = () => {
             events: 32,
             peopleReached: '950K',
             rank: 3
-        }
-    ];
-
-    const allSponsors: Sponsor[] = [
+        },
         {
-            id: '4',
+            id: '6',
             name: 'Nolimit',
             category: 'Fashion & Apparel',
             tier: 'Bronze',
@@ -419,7 +418,7 @@ const SponsorDashboard = () => {
             peopleReached: '350K'
         },
         {
-            id: '5',
+            id: '7',
             name: 'Abans',
             category: 'Electronics Retail',
             tier: 'Gold',
@@ -429,6 +428,61 @@ const SponsorDashboard = () => {
             peopleReached: '350K'
         }
     ];
+
+    const [sponsors, setSponsors] = useState<Sponsor[]>(defaultSponsors);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    // Fetch sponsors from backend on mount
+    useEffect(() => {
+        const fetchSponsors = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+                const data = await adminAPI.getSponsors();
+                
+                // Transform API data to UI format
+                const transformedData: Sponsor[] = data.map((sponsor: AdminSponsor) => ({
+                    id: sponsor.id.toString(),
+                    name: sponsor.company_name,
+                    category: 'Technology',
+                    tier: (sponsor.tier.charAt(0).toUpperCase() + sponsor.tier.slice(1)) as 'Gold' | 'Silver' | 'Bronze',
+                    logo: '🏢',
+                    totalSponsored: `$${(sponsor.total_sponsored_amount / 1000000).toFixed(1)}M`,
+                    events: sponsor.events,
+                    peopleReached: sponsor.people_reached
+                }));
+
+                // Sort by total sponsored amount and add rank to top 3
+                const sorted = transformedData.sort((a, b) => {
+                    const aAmount = parseFloat(a.totalSponsored) * 1000000;
+                    const bAmount = parseFloat(b.totalSponsored) * 1000000;
+                    return bAmount - aAmount;
+                });
+
+                // Add rank to top 3
+                const withRank = sorted.map((s, i) => ({
+                    ...s,
+                    rank: i < 3 ? i + 1 : undefined
+                }));
+
+                setSponsors(withRank);
+            } catch (err) {
+                console.error('Failed to fetch sponsors:', err);
+                // Use default data on error
+                console.log('Using default sponsor data');
+                setSponsors(defaultSponsors);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchSponsors();
+    }, []);
+
+    // Split sponsors into leaderboard (top 3) and all sponsors
+    const leaderboardSponsors = sponsors.filter(s => s.rank);
+    const allSponsors = sponsors.slice(3);
 
     return (
         <div className="flex h-screen bg-gray-100">
@@ -450,7 +504,21 @@ const SponsorDashboard = () => {
                             </Subtitle>
                         </HeaderSection>
 
+                        {/* Loading or Error State */}
+                        {loading && (
+                            <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>
+                                Loading sponsors...
+                            </div>
+                        )}
+
+                        {error && (
+                            <div style={{ textAlign: 'center', padding: '2rem', color: '#dc2626' }}>
+                                {error}
+                            </div>
+                        )}
+
                         {/* Leaderboard Cards */}
+                        {!loading && !error && (
                         <LeaderboardGrid>
                             {leaderboardSponsors.map((sponsor) => (
                                 <LeaderboardCard key={sponsor.id} $tier={sponsor.tier}>
@@ -503,8 +571,10 @@ const SponsorDashboard = () => {
                                 </LeaderboardCard>
                             ))}
                         </LeaderboardGrid>
+                        )}
 
                         {/* All Sponsors Section */}
+                        {!loading && !error && (
                         <AllSponsorsSection>
                             <SectionHeader>
                                 <SectionTitleIcon>🎁</SectionTitleIcon>
@@ -557,6 +627,7 @@ const SponsorDashboard = () => {
                                 ))}
                             </SponsorsList>
                         </AllSponsorsSection>
+                        )}
                     </DashboardContainer>
                 </div>
             </div>

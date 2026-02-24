@@ -11,6 +11,9 @@ export interface Sponsor {
   max_budget?: number;
   past_categories?: string[];
   tier: 'basic' | 'premium' | 'enterprise';
+  total_sponsored_amount?: number;
+  events?: number;
+  people_reached?: string;
   created_at: string;
   updated_at: string;
 }

@@ -122,8 +122,11 @@ CREATE TABLE IF NOT EXISTS sponsors (
   min_budget DECIMAL(15, 2),
   max_budget DECIMAL(15, 2),
   past_categories JSONB,
-  location TEXT, -- ✅ ADD THIS LINE
+  location TEXT,
   tier TEXT DEFAULT 'basic',
+  total_sponsored_amount DECIMAL(15, 2) DEFAULT 0,
+  events INTEGER DEFAULT 0,
+  people_reached TEXT DEFAULT '0',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
