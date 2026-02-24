@@ -40,11 +40,8 @@ const SponsorProposalRepository: React.FC = () => {
   const [decisionFilter, setDecisionFilter] = useState<SponsorDecision | "ALL">("ALL");
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [hiddenProposalIds, setHiddenProposalIds] = useState<number[]>([]);
   const [proposals, setProposals] = useState<ReceivedProposal[]>([]);
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -52,7 +49,7 @@ const SponsorProposalRepository: React.FC = () => {
   const middlePanelBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
   const cardBg = isDarkMode ? "bg-gray-900" : "bg-white";
 
-  /* ---------- API INTEGRATION ---------- */
+  /* ---------- Fetch Proposals ---------- */
   useEffect(() => {
     const fetchProposals = async () => {
       try {
@@ -80,39 +77,25 @@ const SponsorProposalRepository: React.FC = () => {
     fetchProposals();
   }, []);
 
-  useEffect(() => {
-    if (decisionFilter === "ALL") {
-      const nonPendingIds = proposals
-        .filter((p) => p.sponsorDecision !== "PENDING")
-        .map((p) => p.id);
-      const newHiddenIds = nonPendingIds.filter(
-        (id) => !hiddenProposalIds.includes(id),
-      );
-      if (newHiddenIds.length > 0) {
-        setHiddenProposalIds((prev) => [...prev, ...newHiddenIds]);
-      }
-      return;
-    }
-    setHiddenProposalIds([]);
-  }, [decisionFilter, proposals, hiddenProposalIds]);
+  /* ---------- Stats ---------- */
+  const stats = useMemo(
+    () => ({
+      total: proposals.length,
+      pending: proposals.filter((p) => p.sponsorDecision === "PENDING").length,
+      accepted: proposals.filter((p) => p.sponsorDecision === "ACCEPTED").length,
+      rejected: proposals.filter((p) => p.sponsorDecision === "REJECTED").length,
+    }),
+    [proposals],
+  );
 
-  useEffect(() => {
-    if (decisionFilter !== "ALL") return;
-    const changedProposals = proposals.filter(
-      (p) =>
-        (p.sponsorDecision === "ACCEPTED" || p.sponsorDecision === "REJECTED") &&
-        !hiddenProposalIds.includes(p.id),
-    );
-    if (changedProposals.length > 0) {
-      const timer = setTimeout(() => {
-        setHiddenProposalIds((prev) => [
-          ...prev,
-          ...changedProposals.map((p) => p.id),
-        ]);
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [proposals, decisionFilter, hiddenProposalIds]);
+  /* ---------- Filtered List ---------- */
+  const filteredProposals = proposals.filter((p) => {
+    const matchesSearch =
+      p.event.toLowerCase().includes(searchText.toLowerCase()) ||
+      p.communityName.toLowerCase().includes(searchText.toLowerCase());
+    if (decisionFilter === "ALL") return matchesSearch;
+    return matchesSearch && p.sponsorDecision === decisionFilter;
+  });
 
   /* ---------- Handlers ---------- */
   const handleDecision = async (id: number, decision: SponsorDecision) => {
@@ -123,15 +106,11 @@ const SponsorProposalRepository: React.FC = () => {
       } else if (decision === "REJECTED") {
         await proposalAPI.reject(id);
       }
+      // Update status in local state immediately
       setProposals((prev) =>
         prev.map((p) => (p.id === id ? { ...p, sponsorDecision: decision } : p)),
       );
       setSelectedIds((prev) => prev.filter((selectedId) => selectedId !== id));
-      if (decisionFilter === "ALL") {
-        setTimeout(() => {
-          setHiddenProposalIds((prev) => [...prev, id]);
-        }, 1500);
-      }
     } catch (err: any) {
       console.error('Failed to update proposal:', err);
       alert(err.error || 'Failed to update proposal');
@@ -150,17 +129,13 @@ const SponsorProposalRepository: React.FC = () => {
       } else if (decision === "REJECTED") {
         await proposalAPI.bulkReject(idsToUpdate);
       }
+      // Update all selected proposals in local state
       setProposals((prev) =>
         prev.map((p) =>
           idsToUpdate.includes(p.id) ? { ...p, sponsorDecision: decision } : p,
         ),
       );
       setSelectedIds([]);
-      if (decisionFilter === "ALL") {
-        setTimeout(() => {
-          setHiddenProposalIds((prev) => [...prev, ...idsToUpdate]);
-        }, 1500);
-      }
     } catch (err: any) {
       console.error('Failed to bulk update proposals:', err);
       alert(err.error || 'Failed to bulk update proposals');
@@ -179,28 +154,6 @@ const SponsorProposalRepository: React.FC = () => {
     const fullUrl = `http://localhost:5001${pdfUrl}`;
     window.open(fullUrl, "_blank");
   };
-
-  const stats = useMemo(
-    () => ({
-      total: proposals.filter((p) => !hiddenProposalIds.includes(p.id)).length,
-      pending: proposals.filter((p) => p.sponsorDecision === "PENDING").length,
-      accepted: proposals.filter((p) => p.sponsorDecision === "ACCEPTED").length,
-      rejected: proposals.filter((p) => p.sponsorDecision === "REJECTED").length,
-    }),
-    [proposals, hiddenProposalIds],
-  );
-
-  const filteredProposals = proposals.filter((p) => {
-    const matchesSearch =
-      p.event.toLowerCase().includes(searchText.toLowerCase()) ||
-      p.communityName.toLowerCase().includes(searchText.toLowerCase());
-    if (decisionFilter === "ALL") {
-      const isHidden = hiddenProposalIds.includes(p.id);
-      return matchesSearch && !isHidden;
-    }
-    const matchesDecision = p.sponsorDecision === decisionFilter;
-    return matchesSearch && matchesDecision;
-  });
 
   /* ---------- Loading State ---------- */
   if (loading) {
@@ -226,7 +179,10 @@ const SponsorProposalRepository: React.FC = () => {
           <div className="text-center text-red-500">
             <p className="text-lg font-bold mb-2">Error Loading Proposals</p>
             <p className="text-sm">{error}</p>
-            <button onClick={() => window.location.reload()} className="mt-4 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600">
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+            >
               Retry
             </button>
           </div>
@@ -252,16 +208,16 @@ const SponsorProposalRepository: React.FC = () => {
         <div className="flex flex-1 overflow-hidden">
           <div className={`flex-1 p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 overflow-y-auto scrollbar-none ${middlePanelBg}`}>
 
-            {/* ✅ FILTER TABS — with dot + count */}
+            {/* FILTER TABS with dot + count */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
               <div className={`${cardBg} p-1 sm:p-1.5 rounded-lg sm:rounded-xl shadow-sm border ${
                 isDarkMode ? "border-gray-700" : "border-slate-200"
               } w-full sm:w-fit flex gap-1 sm:gap-2 overflow-x-auto scrollbar-none`}>
                 {([
-                  { label: "ALL", count: stats.total, dot: "bg-blue-400" },
-                  { label: "PENDING", count: stats.pending, dot: "bg-amber-400" },
+                  { label: "ALL",      count: stats.total,    dot: "bg-blue-400"  },
+                  { label: "PENDING",  count: stats.pending,  dot: "bg-amber-400" },
                   { label: "ACCEPTED", count: stats.accepted, dot: "bg-green-400" },
-                  { label: "REJECTED", count: stats.rejected, dot: "bg-red-400" },
+                  { label: "REJECTED", count: stats.rejected, dot: "bg-red-400"   },
                 ] as const).map((item) => (
                   <button
                     key={item.label}
@@ -272,12 +228,10 @@ const SponsorProposalRepository: React.FC = () => {
                         : `${isDarkMode ? "text-gray-400 hover:bg-gray-700" : "text-gray-500 hover:bg-gray-100"}`
                     }`}
                   >
-                    {/* Colored dot */}
                     <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${item.dot} ${
                       decisionFilter === item.label ? "opacity-100" : "opacity-50"
                     }`} />
                     {item.label}
-                    {/* Count badge */}
                     <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${
                       decisionFilter === item.label
                         ? "bg-white/20 text-white"
@@ -308,18 +262,8 @@ const SponsorProposalRepository: React.FC = () => {
                   filteredProposals.map((p) => (
                     <motion.div
                       key={p.id}
-                      id={`proposal-card-${p.id}`}
                       initial={{ opacity: 0, y: 10 }}
-                      animate={{
-                        opacity: 1,
-                        y: 0,
-                        scale:
-                          decisionFilter === "ALL" &&
-                          p.sponsorDecision !== "PENDING" &&
-                          !hiddenProposalIds.includes(p.id)
-                            ? [1, 1.02, 1]
-                            : 1,
-                      }}
+                      animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, x: -20, transition: { duration: 0.3 } }}
                       layout
                       className={`group relative rounded-lg sm:rounded-xl border-2 transition-all duration-200 ${
@@ -407,6 +351,7 @@ const SponsorProposalRepository: React.FC = () => {
                           <span className="sm:hidden">VIEW PDF</span>
                         </button>
 
+                        {/* Accept/Reject only shown for PENDING proposals */}
                         {p.sponsorDecision === "PENDING" && (
                           <div className="flex gap-2 sm:gap-3">
                             <button
@@ -512,7 +457,7 @@ const SponsorProposalRepository: React.FC = () => {
         </AnimatePresence>
       </div>
 
-      {/* ✅ AI Widget */}
+      {/* AI Widget */}
       <LinkaraAIWidget />
     </div>
   );
