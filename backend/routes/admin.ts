@@ -9,29 +9,49 @@ const JWT_SECRET = process.env.JWT_SECRET || "dev_secret_change_me";
 // Middleware to verify admin
 async function verifyAdmin(req: Request, res: Response, next: Function) {
   const authHeader = req.headers.authorization;
-  if (!authHeader) return res.status(401).json({ error: "No token provided" });
+  console.log('[AUTH] verifyAdmin called:', {
+    hasAuthHeader: !!authHeader,
+    timestamp: new Date().toISOString()
+  });
+
+  if (!authHeader) {
+    console.log('[AUTH] No authorization header');
+    return res.status(401).json({ error: "No token provided" });
+  }
 
   const token = authHeader.split(" ")[1];
-  if (!token) return res.status(401).json({ error: "No token provided" });
+  console.log('[AUTH] Token present:', !!token);
+
+  if (!token) {
+    console.log('[AUTH] No token in header');
+    return res.status(401).json({ error: "No token provided" });
+  }
 
   try {
+    console.log('[AUTH] Verifying token with secret...');
     const decoded = jwt.verify(token, JWT_SECRET) as {
       userId: number;
       email: string;
     };
+    console.log('[AUTH] Token verified, userId:', decoded.userId);
+
     const result = await db.query("SELECT is_admin FROM users WHERE id = $1", [
       decoded.userId,
     ]);
     const user = result.rows[0];
 
+    console.log('[AUTH] User found:', !!user, 'is_admin:', user?.is_admin);
+
     if (!user || !user.is_admin) {
+      console.log('[AUTH] Admin access denied');
       return res.status(403).json({ error: "Admin access required" });
     }
 
     req.body._adminId = decoded.userId;
+    console.log('[AUTH] Admin verification successful');
     next();
   } catch (err) {
-    console.error(err);
+    console.error('[AUTH] Token verification error:', (err as any).message);
     return res.status(401).json({ error: "Invalid token" });
   }
 }
@@ -398,6 +418,245 @@ router.get("/communities", verifyAdmin, async (req: Request, res: Response) => {
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Failed to fetch communities" });
+  }
+});
+
+// ============================================================
+// SPONSORS MANAGEMENT
+// ============================================================
+
+// ✅ PUBLIC: Get all sponsors (no auth required - for testing)
+router.get("/sponsors-public", async (req: Request, res: Response) => {
+  try {
+    console.log('[SPONSORS_GET_PUBLIC] Request received:', {
+      timestamp: new Date().toISOString()
+    });
+
+    const result = await db.query(`
+      SELECT 
+        id, 
+        user_id, 
+        company_name, 
+        tier, 
+        total_sponsored_amount,
+        events,
+        people_reached
+      FROM sponsors
+      ORDER BY total_sponsored_amount DESC, company_name ASC
+    `);
+
+    console.log('[SPONSORS_GET_PUBLIC] Query executed:', {
+      rowsReturned: result.rows.length,
+      data: result.rows.map(r => ({
+        id: r.id,
+        company_name: r.company_name,
+        total_sponsored_amount: r.total_sponsored_amount,
+        events: r.events,
+        people_reached: r.people_reached
+      }))
+    });
+
+    return res.json({
+      success: true,
+      data: result.rows,
+    });
+  } catch (error) {
+    console.error('[SPONSORS_GET_PUBLIC] Error occurred:', {
+      message: (error as any).message,
+      stack: (error as any).stack,
+      timestamp: new Date().toISOString()
+    });
+    return res.status(500).json({ error: 'Failed to fetch sponsors' });
+  }
+});
+
+// Get all sponsors (for admin dashboard)
+router.get("/sponsors", verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    console.log('[SPONSORS_GET] Request received:', {
+      timestamp: new Date().toISOString()
+    });
+
+    const result = await db.query(`
+      SELECT 
+        id, 
+        user_id, 
+        company_name, 
+        tier, 
+        total_sponsored_amount,
+        events,
+        people_reached
+      FROM sponsors
+      ORDER BY total_sponsored_amount DESC, company_name ASC
+    `);
+
+    console.log('[SPONSORS_GET] Query executed:', {
+      rowsReturned: result.rows.length,
+      data: result.rows.map(r => ({
+        id: r.id,
+        company_name: r.company_name,
+        total_sponsored_amount: r.total_sponsored_amount,
+        events: r.events,
+        people_reached: r.people_reached
+      }))
+    });
+
+    return res.json({
+      success: true,
+      data: result.rows,
+    });
+  } catch (error) {
+    console.error('[SPONSORS_GET] Error occurred:', {
+      message: (error as any).message,
+      stack: (error as any).stack,
+      timestamp: new Date().toISOString()
+    });
+    return res.status(500).json({ error: 'Failed to fetch sponsors' });
+  }
+});
+
+// ✅ PUBLIC: Update sponsor metrics (no auth required - for testing)
+router.put("/sponsors-public/:id", async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { total_sponsored_amount, events, people_reached } = req.body;
+
+    console.log('[SPONSOR_UPDATE_PUBLIC] Request received:', {
+      sponsorId: id,
+      payload: { total_sponsored_amount, events, people_reached },
+      timestamp: new Date().toISOString()
+    });
+
+    const updates: string[] = [];
+    const params: any[] = [];
+    let paramIndex = 1;
+
+    if (total_sponsored_amount !== undefined) {
+      updates.push(`total_sponsored_amount = $${paramIndex}`);
+      params.push(total_sponsored_amount);
+      paramIndex++;
+    }
+
+    if (events !== undefined) {
+      updates.push(`events = $${paramIndex}`);
+      params.push(events);
+      paramIndex++;
+    }
+
+    if (people_reached !== undefined) {
+      updates.push(`people_reached = $${paramIndex}`);
+      params.push(people_reached);
+      paramIndex++;
+    }
+
+    if (updates.length === 0) {
+      console.log('[SPONSOR_UPDATE_PUBLIC] No fields to update');
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    updates.push(`updated_at = CURRENT_TIMESTAMP`);
+    params.push(id);
+
+    const query = `UPDATE sponsors SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`;
+    console.log('[SPONSOR_UPDATE_PUBLIC] Executing query with params:', params);
+
+    const result = await db.query(query, params);
+
+    console.log('[SPONSOR_UPDATE_PUBLIC] Query result:', {
+      rowsAffected: result.rowCount,
+      returnedData: result.rows[0]
+    });
+
+    if (result.rows.length === 0) {
+      console.log('[SPONSOR_UPDATE_PUBLIC] Sponsor not found');
+      return res.status(404).json({ error: 'Sponsor not found' });
+    }
+
+    return res.json({
+      success: true,
+      data: result.rows[0],
+      message: 'Sponsor updated successfully',
+    });
+  } catch (error) {
+    console.error('[SPONSOR_UPDATE_PUBLIC] Error:', (error as any).message);
+    return res.status(500).json({ error: 'Failed to update sponsor' });
+  }
+});
+
+// Update sponsor metrics (requires admin auth)
+router.put("/sponsors/:id", verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { total_sponsored_amount, events, people_reached } = req.body;
+
+    console.log('[SPONSOR_UPDATE] Request received:', {
+      sponsorId: id,
+      payload: { total_sponsored_amount, events, people_reached },
+      timestamp: new Date().toISOString()
+    });
+
+    const updates: string[] = [];
+    const params: any[] = [];
+    let paramIndex = 1;
+
+    if (total_sponsored_amount !== undefined) {
+      console.log('[SPONSOR_UPDATE] Adding total_sponsored_amount to update:', total_sponsored_amount);
+      updates.push(`total_sponsored_amount = $${paramIndex}`);
+      params.push(total_sponsored_amount);
+      paramIndex++;
+    }
+
+    if (events !== undefined) {
+      console.log('[SPONSOR_UPDATE] Adding events to update:', events);
+      updates.push(`events = $${paramIndex}`);
+      params.push(events);
+      paramIndex++;
+    }
+
+    if (people_reached !== undefined) {
+      console.log('[SPONSOR_UPDATE] Adding people_reached to update:', people_reached);
+      updates.push(`people_reached = $${paramIndex}`);
+      params.push(people_reached);
+      paramIndex++;
+    }
+
+    if (updates.length === 0) {
+      console.log('[SPONSOR_UPDATE] No fields to update - returning 400');
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    updates.push(`updated_at = CURRENT_TIMESTAMP`);
+    params.push(id);
+
+    const query = `UPDATE sponsors SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`;
+    console.log('[SPONSOR_UPDATE] Executing query:', { query, params });
+
+    const result = await db.query(query, params);
+
+    console.log('[SPONSOR_UPDATE] Query result:', {
+      rowsAffected: result.rowCount,
+      returnedData: result.rows[0]
+    });
+
+    if (result.rows.length === 0) {
+      console.log('[SPONSOR_UPDATE] Sponsor not found - returning 404');
+      return res.status(404).json({ error: 'Sponsor not found' });
+    }
+
+    console.log('[SPONSOR_UPDATE] Success - sponsor updated');
+
+    return res.json({
+      success: true,
+      data: result.rows[0],
+      message: 'Sponsor updated successfully',
+    });
+  } catch (error) {
+    console.error('[SPONSOR_UPDATE] Error occurred:', {
+      message: (error as any).message,
+      stack: (error as any).stack,
+      timestamp: new Date().toISOString()
+    });
+    return res.status(500).json({ error: 'Failed to update sponsor' });
   }
 });
 

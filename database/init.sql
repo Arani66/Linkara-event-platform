@@ -122,8 +122,11 @@ CREATE TABLE IF NOT EXISTS sponsors (
   min_budget DECIMAL(15, 2),
   max_budget DECIMAL(15, 2),
   past_categories JSONB,
-  location TEXT, -- ✅ ADD THIS LINE
+  location TEXT,
   tier TEXT DEFAULT 'basic',
+  total_sponsored_amount DECIMAL(15, 2) DEFAULT 0,
+  events INTEGER DEFAULT 0,
+  people_reached TEXT DEFAULT '0',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
@@ -254,6 +257,11 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX idx_notifications_user ON notifications(user_id);
 CREATE INDEX idx_notifications_read ON notifications(is_read);
 
+-- ============================================================
+-- In init.sql, replace your existing table 12 block with this.
+-- Adds embedding vector column + pgvector index.
+-- ============================================================
+
 --12. Sponsorship Opportunities table 
 CREATE TABLE IF NOT EXISTS sponsorship_opportunities (
   id SERIAL PRIMARY KEY,
@@ -271,12 +279,23 @@ CREATE TABLE IF NOT EXISTS sponsorship_opportunities (
   image_url TEXT,
   is_active BOOLEAN DEFAULT true,
   visibility TEXT CHECK (visibility IN ('Public', 'Private')) DEFAULT 'Public',
+  embedding vector(768),       -- ✅ ADDED for semantic search
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 CREATE INDEX idx_sponsorship_opportunities_community ON sponsorship_opportunities(community_id);
 CREATE INDEX idx_sponsorship_opportunities_category ON sponsorship_opportunities(category);
+
+-- ✅ ADDED: pgvector index for semantic similarity search
+CREATE INDEX idx_sponsorship_opportunities_embedding
+ON sponsorship_opportunities USING ivfflat (embedding vector_cosine_ops)
+WITH (lists = 100);
+
+-- ✅ ADDED: If your DB already exists, run this migration instead:
+-- ALTER TABLE sponsorship_opportunities ADD COLUMN IF NOT EXISTS embedding vector(768);
+-- CREATE INDEX IF NOT EXISTS idx_sponsorship_opportunities_embedding
+--   ON sponsorship_opportunities USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
 
 
 -- ============================================================
