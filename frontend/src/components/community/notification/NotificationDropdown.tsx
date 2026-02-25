@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import NotificationItem from "./NotificationItem";
-import { useTheme } from "../App";
+import { useTheme } from "../../../App";
 
 export interface JoinRequest {
   id: number;
@@ -19,7 +19,7 @@ const NotificationDropdown: React.FC<Props> = ({
   requests,
   onAccept,
   onReject,
-  onClose
+  onClose,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const { isDarkMode } = useTheme();

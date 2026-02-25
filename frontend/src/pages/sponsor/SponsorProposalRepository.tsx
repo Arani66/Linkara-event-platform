@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import SponsorSidebar from "../../components/sponsor/SponsorSidebar";
-import RightPanel from "../../components/RightPanel";
+import FilterCalendarPanel from "../../components/sponsor/SponsorRightPanel"; // ✅ REPLACED RightPanel
 import LinkaraAIWidget from "../../components/sponsor/LinkaraAIWidget";
 import {
   FileText,
@@ -13,7 +13,6 @@ import {
   X,
   CheckSquare,
 } from "lucide-react";
-import communityLogo from "../../assets/IEEE-Logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../App";
 import "../../index.css";
@@ -37,7 +36,9 @@ type ReceivedProposal = {
 const SponsorProposalRepository: React.FC = () => {
   const { isDarkMode } = useTheme();
   const [searchText, setSearchText] = useState("");
-  const [decisionFilter, setDecisionFilter] = useState<SponsorDecision | "ALL">("ALL");
+  const [decisionFilter, setDecisionFilter] = useState<SponsorDecision | "ALL">(
+    "ALL",
+  );
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -60,16 +61,16 @@ const SponsorProposalRepository: React.FC = () => {
           id: p.id,
           communityName: p.community_name,
           event: p.event_name,
-          category: p.category || '',
+          category: p.category || "",
           budget: p.budget,
           dateReceived: new Date(p.created_at).toLocaleDateString(),
           sponsorDecision: p.sponsor_decision.toUpperCase() as SponsorDecision,
-          pdfFile: p.pdf_file_url || '#',
+          pdfFile: p.pdf_file_url || "#",
         }));
         setProposals(transformedProposals);
       } catch (err: any) {
-        console.error('Failed to fetch proposals:', err);
-        setError(err.error || 'Failed to load proposals');
+        console.error("Failed to fetch proposals:", err);
+        setError(err.error || "Failed to load proposals");
       } finally {
         setLoading(false);
       }
@@ -82,8 +83,10 @@ const SponsorProposalRepository: React.FC = () => {
     () => ({
       total: proposals.length,
       pending: proposals.filter((p) => p.sponsorDecision === "PENDING").length,
-      accepted: proposals.filter((p) => p.sponsorDecision === "ACCEPTED").length,
-      rejected: proposals.filter((p) => p.sponsorDecision === "REJECTED").length,
+      accepted: proposals.filter((p) => p.sponsorDecision === "ACCEPTED")
+        .length,
+      rejected: proposals.filter((p) => p.sponsorDecision === "REJECTED")
+        .length,
     }),
     [proposals],
   );
@@ -106,14 +109,15 @@ const SponsorProposalRepository: React.FC = () => {
       } else if (decision === "REJECTED") {
         await proposalAPI.reject(id);
       }
-      // Update status in local state immediately
       setProposals((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, sponsorDecision: decision } : p)),
+        prev.map((p) =>
+          p.id === id ? { ...p, sponsorDecision: decision } : p,
+        ),
       );
       setSelectedIds((prev) => prev.filter((selectedId) => selectedId !== id));
     } catch (err: any) {
-      console.error('Failed to update proposal:', err);
-      alert(err.error || 'Failed to update proposal');
+      console.error("Failed to update proposal:", err);
+      alert(err.error || "Failed to update proposal");
     } finally {
       setSubmitting(false);
     }
@@ -129,7 +133,6 @@ const SponsorProposalRepository: React.FC = () => {
       } else if (decision === "REJECTED") {
         await proposalAPI.bulkReject(idsToUpdate);
       }
-      // Update all selected proposals in local state
       setProposals((prev) =>
         prev.map((p) =>
           idsToUpdate.includes(p.id) ? { ...p, sponsorDecision: decision } : p,
@@ -137,8 +140,8 @@ const SponsorProposalRepository: React.FC = () => {
       );
       setSelectedIds([]);
     } catch (err: any) {
-      console.error('Failed to bulk update proposals:', err);
-      alert(err.error || 'Failed to bulk update proposals');
+      console.error("Failed to bulk update proposals:", err);
+      alert(err.error || "Failed to bulk update proposals");
     } finally {
       setSubmitting(false);
     }
@@ -158,10 +161,17 @@ const SponsorProposalRepository: React.FC = () => {
   /* ---------- Loading State ---------- */
   if (loading) {
     return (
-      <div className={`flex h-screen overflow-hidden ${isDarkMode ? "bg-gray-900" : "bg-gray-100"}`}>
-        <SponsorSidebar isMobileOpen={isSidebarOpen} onMobileClose={() => setIsSidebarOpen(false)} />
+      <div
+        className={`flex h-screen overflow-hidden ${isDarkMode ? "bg-gray-900" : "bg-gray-100"}`}
+      >
+        <SponsorSidebar
+          isMobileOpen={isSidebarOpen}
+          onMobileClose={() => setIsSidebarOpen(false)}
+        />
         <div className="flex-1 flex items-center justify-center">
-          <div className={`text-center ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+          <div
+            className={`text-center ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}
+          >
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#04445F] mx-auto mb-4"></div>
             <p className="text-sm font-medium">Loading proposals...</p>
           </div>
@@ -173,8 +183,13 @@ const SponsorProposalRepository: React.FC = () => {
   /* ---------- Error State ---------- */
   if (error) {
     return (
-      <div className={`flex h-screen overflow-hidden ${isDarkMode ? "bg-gray-900" : "bg-gray-100"}`}>
-        <SponsorSidebar isMobileOpen={isSidebarOpen} onMobileClose={() => setIsSidebarOpen(false)} />
+      <div
+        className={`flex h-screen overflow-hidden ${isDarkMode ? "bg-gray-900" : "bg-gray-100"}`}
+      >
+        <SponsorSidebar
+          isMobileOpen={isSidebarOpen}
+          onMobileClose={() => setIsSidebarOpen(false)}
+        />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center text-red-500">
             <p className="text-lg font-bold mb-2">Error Loading Proposals</p>
@@ -191,54 +206,86 @@ const SponsorProposalRepository: React.FC = () => {
     );
   }
 
+  /* ---------- Main Render ---------- */
   return (
-    <div className={`flex h-screen overflow-hidden ${isDarkMode ? "bg-gray-900" : "bg-gray-100"}`}>
-      <SponsorSidebar isMobileOpen={isSidebarOpen} onMobileClose={() => setIsSidebarOpen(false)} />
+    <div
+      className={`flex h-screen overflow-hidden ${isDarkMode ? "bg-gray-900" : "bg-gray-100"}`}
+    >
+      <SponsorSidebar
+        isMobileOpen={isSidebarOpen}
+        onMobileClose={() => setIsSidebarOpen(false)}
+      />
 
       <div className="flex-1 flex flex-col min-w-0 relative">
         {/* TOP BAR */}
         <SponsorTopBar
           searchText={searchText}
           setSearchText={setSearchText}
-          setIsRightPanelOpen={setIsRightPanelOpen}
+          setIsRightPanelOpen={() => setIsRightPanelOpen(true)}
           isSidebarOpen={isSidebarOpen}
           onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}
         />
 
         <div className="flex flex-1 overflow-hidden">
-          <div className={`flex-1 p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 overflow-y-auto scrollbar-none ${middlePanelBg}`}>
-
-            {/* FILTER TABS with dot + count */}
+          {/* MAIN CONTENT */}
+          <div
+            className={`flex-1 p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 overflow-y-auto scrollbar-none ${middlePanelBg}`}
+          >
+            {/* FILTER TABS */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
-              <div className={`${cardBg} p-1 sm:p-1.5 rounded-lg sm:rounded-xl shadow-sm border ${
-                isDarkMode ? "border-gray-700" : "border-slate-200"
-              } w-full sm:w-fit flex gap-1 sm:gap-2 overflow-x-auto scrollbar-none`}>
-                {([
-                  { label: "ALL",      count: stats.total,    dot: "bg-blue-400"  },
-                  { label: "PENDING",  count: stats.pending,  dot: "bg-amber-400" },
-                  { label: "ACCEPTED", count: stats.accepted, dot: "bg-green-400" },
-                  { label: "REJECTED", count: stats.rejected, dot: "bg-red-400"   },
-                ] as const).map((item) => (
+              <div
+                className={`${cardBg} p-1 sm:p-1.5 rounded-lg sm:rounded-xl shadow-sm border ${
+                  isDarkMode ? "border-gray-700" : "border-slate-200"
+                } w-full sm:w-fit flex gap-1 sm:gap-2 overflow-x-auto scrollbar-none`}
+              >
+                {(
+                  [
+                    { label: "ALL", count: stats.total, dot: "bg-blue-400" },
+                    {
+                      label: "PENDING",
+                      count: stats.pending,
+                      dot: "bg-amber-400",
+                    },
+                    {
+                      label: "ACCEPTED",
+                      count: stats.accepted,
+                      dot: "bg-green-400",
+                    },
+                    {
+                      label: "REJECTED",
+                      count: stats.rejected,
+                      dot: "bg-red-400",
+                    },
+                  ] as const
+                ).map((item) => (
                   <button
                     key={item.label}
-                    onClick={() => setDecisionFilter(item.label as SponsorDecision | "ALL")}
+                    onClick={() =>
+                      setDecisionFilter(item.label as SponsorDecision | "ALL")
+                    }
                     className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap ${
                       decisionFilter === item.label
                         ? "bg-[#04445F] text-white shadow-md"
                         : `${isDarkMode ? "text-gray-400 hover:bg-gray-700" : "text-gray-500 hover:bg-gray-100"}`
                     }`}
                   >
-                    <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${item.dot} ${
-                      decisionFilter === item.label ? "opacity-100" : "opacity-50"
-                    }`} />
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${item.dot} ${
+                        decisionFilter === item.label
+                          ? "opacity-100"
+                          : "opacity-50"
+                      }`}
+                    />
                     {item.label}
-                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${
-                      decisionFilter === item.label
-                        ? "bg-white/20 text-white"
-                        : isDarkMode
-                          ? "bg-gray-700 text-gray-300"
-                          : "bg-gray-100 text-gray-500"
-                    }`}>
+                    <span
+                      className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${
+                        decisionFilter === item.label
+                          ? "bg-white/20 text-white"
+                          : isDarkMode
+                            ? "bg-gray-700 text-gray-300"
+                            : "bg-gray-100 text-gray-500"
+                      }`}
+                    >
                       {item.count}
                     </span>
                   </button>
@@ -264,7 +311,11 @@ const SponsorProposalRepository: React.FC = () => {
                       key={p.id}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, x: -20, transition: { duration: 0.3 } }}
+                      exit={{
+                        opacity: 0,
+                        x: -20,
+                        transition: { duration: 0.3 },
+                      }}
                       layout
                       className={`group relative rounded-lg sm:rounded-xl border-2 transition-all duration-200 ${
                         selectedIds.includes(p.id)
@@ -283,7 +334,11 @@ const SponsorProposalRepository: React.FC = () => {
                                 : `${isDarkMode ? "bg-gray-800 border-gray-600" : "bg-white border-gray-300"} text-transparent hover:border-[#04445F]`
                             }`}
                           >
-                            <Check size={12} className="sm:w-3.5 sm:h-3.5" strokeWidth={4} />
+                            <Check
+                              size={12}
+                              className="sm:w-3.5 sm:h-3.5"
+                              strokeWidth={4}
+                            />
                           </button>
                         </div>
                       )}
@@ -291,13 +346,17 @@ const SponsorProposalRepository: React.FC = () => {
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
                         {/* Left: Event Info */}
                         <div className="flex gap-3 sm:gap-4 min-w-0 flex-1">
-                          <div className={`p-2 sm:p-3 ${isDarkMode ? "bg-blue-900/20" : "bg-blue-50"} rounded-lg flex-shrink-0 self-start`}>
+                          <div
+                            className={`p-2 sm:p-3 ${isDarkMode ? "bg-blue-900/20" : "bg-blue-50"} rounded-lg flex-shrink-0 self-start`}
+                          >
                             <FileText className="text-[#04445F] w-5 h-5 sm:w-6 sm:h-6" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h3 className={`font-bold text-sm sm:text-base leading-tight ${
-                              isDarkMode ? "text-white" : "text-gray-900"
-                            } line-clamp-2`}>
+                            <h3
+                              className={`font-bold text-sm sm:text-base leading-tight ${
+                                isDarkMode ? "text-white" : "text-gray-900"
+                              } line-clamp-2`}
+                            >
                               {p.event}
                             </h3>
                             <p className="text-[10px] sm:text-xs text-[#04445F] font-black uppercase mt-1 truncate">
@@ -316,13 +375,19 @@ const SponsorProposalRepository: React.FC = () => {
                           </p>
                           {p.sponsorDecision === "ACCEPTED" ? (
                             <span className="text-green-600 text-[10px] sm:text-xs font-black tracking-tighter flex items-center gap-1">
-                              <CheckCircle size={12} className="sm:w-3.5 sm:h-3.5" />
+                              <CheckCircle
+                                size={12}
+                                className="sm:w-3.5 sm:h-3.5"
+                              />
                               <span className="hidden sm:inline">Accepted</span>
                               <span className="sm:hidden">✓</span>
                             </span>
                           ) : p.sponsorDecision === "REJECTED" ? (
                             <span className="text-red-600 text-[10px] sm:text-xs font-black tracking-tighter flex items-center gap-1">
-                              <XCircle size={12} className="sm:w-3.5 sm:h-3.5" />
+                              <XCircle
+                                size={12}
+                                className="sm:w-3.5 sm:h-3.5"
+                              />
                               <span className="hidden sm:inline">Rejected</span>
                               <span className="sm:hidden">✗</span>
                             </span>
@@ -347,11 +412,12 @@ const SponsorProposalRepository: React.FC = () => {
                           } border rounded-lg flex items-center justify-center gap-2 text-[10px] sm:text-xs font-bold hover:bg-opacity-80 transition-all`}
                         >
                           <Eye size={14} className="sm:w-4 sm:h-4" />
-                          <span className="hidden sm:inline">VIEW PROPOSAL PDF</span>
+                          <span className="hidden sm:inline">
+                            VIEW PROPOSAL PDF
+                          </span>
                           <span className="sm:hidden">VIEW PDF</span>
                         </button>
 
-                        {/* Accept/Reject only shown for PENDING proposals */}
                         {p.sponsorDecision === "PENDING" && (
                           <div className="flex gap-2 sm:gap-3">
                             <button
@@ -383,10 +449,16 @@ const SponsorProposalRepository: React.FC = () => {
                     animate={{ opacity: 1 }}
                     className="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-400"
                   >
-                    <SearchX size={40} className="sm:w-12 sm:h-12 opacity-20 mb-4" />
-                    <h3 className="text-base sm:text-lg font-bold">No Proposals Received</h3>
+                    <SearchX
+                      size={40}
+                      className="sm:w-12 sm:h-12 opacity-20 mb-4"
+                    />
+                    <h3 className="text-base sm:text-lg font-bold">
+                      No Proposals Received
+                    </h3>
                     <p className="text-xs sm:text-sm italic text-center px-4">
-                      New proposals will appear here once submitted by communities.
+                      New proposals will appear here once submitted by
+                      communities.
                     </p>
                   </motion.div>
                 )}
@@ -394,9 +466,8 @@ const SponsorProposalRepository: React.FC = () => {
             </div>
           </div>
 
-          <RightPanel
-            logoSrc={communityLogo}
-            onDateClick={(date) => console.log("Date Selected:", date)}
+          {/* ✅ REPLACED: old <RightPanel logoSrc={...} /> with FilterCalendarPanel */}
+          <FilterCalendarPanel
             isDarkMode={isDarkMode}
             isMobileOpen={isRightPanelOpen}
             onClose={() => setIsRightPanelOpen(false)}
@@ -418,8 +489,12 @@ const SponsorProposalRepository: React.FC = () => {
                     <CheckSquare size={18} className="sm:w-5 sm:h-5" />
                   </div>
                   <div>
-                    <p className="text-xs sm:text-sm font-bold leading-tight">{selectedIds.length} Selected</p>
-                    <p className="text-[9px] sm:text-[10px] opacity-70">Bulk decisions</p>
+                    <p className="text-xs sm:text-sm font-bold leading-tight">
+                      {selectedIds.length} Selected
+                    </p>
+                    <p className="text-[9px] sm:text-[10px] opacity-70">
+                      Bulk decisions
+                    </p>
                   </div>
                 </div>
 
@@ -430,8 +505,12 @@ const SponsorProposalRepository: React.FC = () => {
                     className="flex-1 sm:flex-none bg-green-500 hover:bg-green-600 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <CheckCircle size={14} className="sm:w-4 sm:h-4" />
-                    <span className="hidden sm:inline">{submitting ? 'APPROVING...' : 'APPROVE ALL'}</span>
-                    <span className="sm:hidden">{submitting ? '...' : 'APPROVE'}</span>
+                    <span className="hidden sm:inline">
+                      {submitting ? "APPROVING..." : "APPROVE ALL"}
+                    </span>
+                    <span className="sm:hidden">
+                      {submitting ? "..." : "APPROVE"}
+                    </span>
                   </button>
                   <button
                     onClick={() => handleBulkDecision("REJECTED")}
@@ -439,8 +518,12 @@ const SponsorProposalRepository: React.FC = () => {
                     className="flex-1 sm:flex-none bg-red-500 hover:bg-red-600 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <XCircle size={14} className="sm:w-4 sm:h-4" />
-                    <span className="hidden sm:inline">{submitting ? 'REJECTING...' : 'REJECT ALL'}</span>
-                    <span className="sm:hidden">{submitting ? '...' : 'REJECT'}</span>
+                    <span className="hidden sm:inline">
+                      {submitting ? "REJECTING..." : "REJECT ALL"}
+                    </span>
+                    <span className="sm:hidden">
+                      {submitting ? "..." : "REJECT"}
+                    </span>
                   </button>
                 </div>
 

@@ -1,12 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import CommunitySidebar from "../../components/community/CommunitySidebar";
 import CommunityTopBar from "../../components/community/CommunityTopbar";
-import RightPanel from "../../components/RightPanel";
+import CommunityRightPanel from "../../components/community/CommunityRightPanel"; // ✅ REPLACED
 import CreatePostForm from "../../components/CreatePostForm";
 import CreateEventForm from "../../components/CreateEventForm";
 import EventPostCard from "../../components/EventPostCard";
 import NewEventCard from "../../components/NewEventCard";
-import communityLogo from "../../assets/IEEE-Logo.png";
 import { useTheme } from "../../App";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -73,16 +72,10 @@ const CommunityAdminDashboard: React.FC = () => {
 
   /* ---------- Theme ---------- */
   const middlePanelBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
-
-  // Tab nav background: teal in light mode, dark gray in dark mode
   const tabNavBg = isDarkMode ? "bg-gray-900" : "bg-[#04445F]";
-
-  // Active tab: white bg with teal text in light, blue-tinted in dark
   const activeTabStyle = isDarkMode
     ? "bg-gray-700 text-blue-400"
     : "bg-white text-[#04445F]";
-
-  // Inactive tab: transparent with white text in light, gray text in dark
   const inactiveTabStyle = isDarkMode
     ? "text-gray-400 hover:bg-gray-800"
     : "text-white/70 hover:text-white hover:bg-white/10";
@@ -110,7 +103,7 @@ const CommunityAdminDashboard: React.FC = () => {
     }
   };
 
-  /* ---------- API INTEGRATION ---------- */
+  /* ---------- API Integration ---------- */
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
@@ -318,6 +311,7 @@ const CommunityAdminDashboard: React.FC = () => {
     return allFeed;
   };
 
+  /* ---------- Loading State ---------- */
   if (loading) {
     return (
       <div className="flex h-screen overflow-hidden">
@@ -332,6 +326,7 @@ const CommunityAdminDashboard: React.FC = () => {
     );
   }
 
+  /* ---------- Error State ---------- */
   if (error) {
     return (
       <div className="flex h-screen overflow-hidden">
@@ -340,7 +335,10 @@ const CommunityAdminDashboard: React.FC = () => {
           <div className="text-center text-red-500">
             <p className="text-lg font-bold mb-2">Error Loading Dashboard</p>
             <p className="text-sm">{error}</p>
-            <button onClick={() => window.location.reload()} className="mt-4 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600">
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+            >
               Retry
             </button>
           </div>
@@ -349,6 +347,7 @@ const CommunityAdminDashboard: React.FC = () => {
     );
   }
 
+  /* ---------- Main Render ---------- */
   return (
     <div className="flex h-screen overflow-hidden">
       <CommunitySidebar isMobileOpen={isSidebarOpen} onMobileClose={() => setIsSidebarOpen(false)} />
@@ -363,12 +362,13 @@ const CommunityAdminDashboard: React.FC = () => {
           notifications={joinRequests}
           onAccept={handleAcceptRequest}
           onReject={handleRejectRequest}
-          setIsRightPanelOpen={setIsRightPanelOpen}
+          setIsRightPanelOpen={() => setIsRightPanelOpen(true)}
           isSidebarOpen={isSidebarOpen}
           onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}
         />
 
         <div className="flex flex-1 overflow-hidden relative">
+
           {/* Create Dropdown */}
           <AnimatePresence>
             {createDropdownOpen && (
@@ -378,7 +378,9 @@ const CommunityAdminDashboard: React.FC = () => {
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
-                  className={`absolute right-4 md:right-10 lg:right-72 top-2 w-52 rounded-xl shadow-xl border z-40 overflow-hidden ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
+                  className={`absolute right-4 md:right-10 lg:right-72 top-2 w-52 rounded-xl shadow-xl border z-40 overflow-hidden ${
+                    isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"
+                  }`}
                 >
                   <button
                     onClick={() => {
@@ -386,7 +388,9 @@ const CommunityAdminDashboard: React.FC = () => {
                       handleSetActiveForm("post");
                       setCreateDropdownOpen(false);
                     }}
-                    className={`w-full px-4 py-3 text-left text-sm flex items-center gap-3 font-bold transition-all ${isDarkMode ? "hover:bg-gray-800 text-gray-200" : "hover:bg-gray-50 text-[#04445F]"}`}
+                    className={`w-full px-4 py-3 text-left text-sm flex items-center gap-3 font-bold transition-all ${
+                      isDarkMode ? "hover:bg-gray-800 text-gray-200" : "hover:bg-gray-50 text-[#04445F]"
+                    }`}
                   >
                     <MessageSquare size={18} className="text-blue-500" />
                     Create Post
@@ -397,7 +401,9 @@ const CommunityAdminDashboard: React.FC = () => {
                       handleSetActiveForm("event");
                       setCreateDropdownOpen(false);
                     }}
-                    className={`w-full px-4 py-3 text-left text-sm flex items-center gap-3 font-bold transition-all ${isDarkMode ? "hover:bg-gray-800 text-gray-200" : "hover:bg-gray-50 text-[#04445F]"}`}
+                    className={`w-full px-4 py-3 text-left text-sm flex items-center gap-3 font-bold transition-all ${
+                      isDarkMode ? "hover:bg-gray-800 text-gray-200" : "hover:bg-gray-50 text-[#04445F]"
+                    }`}
                   >
                     <CalendarIcon size={18} className="text-green-500" />
                     Create Event
@@ -407,22 +413,17 @@ const CommunityAdminDashboard: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* ✅ MIDDLE CONTENT PANEL — scrollable, centered */}
+          {/* MIDDLE CONTENT PANEL */}
           <div className={`flex-1 overflow-y-auto scrollbar-none ${middlePanelBg}`}>
-            {/* Centered narrow feed container */}
             <div className="max-w-[680px] mx-auto px-4 py-5">
 
-              {/* ✅ OUTER CARD — thin border wrapping tabs + feed */}
               <div className={`rounded-2xl overflow-hidden border ${
-                isDarkMode
-                  ? "border-gray-700 bg-gray-900"
-                  : "border-gray-200 bg-white"
+                isDarkMode ? "border-gray-700 bg-gray-900" : "border-gray-200 bg-white"
               } shadow-sm`}>
 
-                {/* ✅ TAB NAVIGATION — LinkedIn-style pills on teal background */}
+                {/* TAB NAVIGATION */}
                 <div className={`${tabNavBg} px-3 py-2.5 rounded-t-2xl`}>
                   <div className="flex items-center gap-1">
-                    {/* All Activity */}
                     <button
                       onClick={() => setActiveTab("all")}
                       className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
@@ -433,7 +434,6 @@ const CommunityAdminDashboard: React.FC = () => {
                       <span>All Activity</span>
                     </button>
 
-                    {/* Posts */}
                     <button
                       onClick={() => setActiveTab("posts")}
                       className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
@@ -453,7 +453,6 @@ const CommunityAdminDashboard: React.FC = () => {
                       </span>
                     </button>
 
-                    {/* Events */}
                     <button
                       onClick={() => setActiveTab("events")}
                       className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
@@ -473,7 +472,6 @@ const CommunityAdminDashboard: React.FC = () => {
                       </span>
                     </button>
 
-                    {/* Members (non-clickable stat) */}
                     <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold ml-auto ${
                       isDarkMode ? "text-gray-400" : "text-white/70"
                     }`}>
@@ -488,7 +486,7 @@ const CommunityAdminDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                {/* ✅ FEED CONTENT — each card has a thin border */}
+                {/* FEED CONTENT */}
                 <div className={`p-4 space-y-3 ${isDarkMode ? "bg-gray-900" : "bg-white"}`}>
                   <AnimatePresence>
                     {(() => {
@@ -539,22 +537,21 @@ const CommunityAdminDashboard: React.FC = () => {
 
               </div>
             </div>
-
-            <div className="h-10"></div>
+            <div className="h-10" />
           </div>
 
-          <RightPanel
-            logoSrc={communityLogo}
-            onDateClick={(date) => console.log("Calendar date selected:", date)}
+          {/* ✅ REPLACED: old RightPanel with CommunityRightPanel */}
+          <CommunityRightPanel
             isDarkMode={isDarkMode}
             isMobileOpen={isRightPanelOpen}
             onClose={() => setIsRightPanelOpen(false)}
-            calendarType="admin"
+            onDateClick={(date) => console.log("Calendar date selected:", date)}
           />
+
         </div>
       </div>
 
-      {/* ✅ MODALS */}
+      {/* MODALS */}
       <AnimatePresence>
         {activeForm === "post" && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden">
@@ -573,7 +570,9 @@ const CommunityAdminDashboard: React.FC = () => {
               <CreatePostForm
                 onSubmit={handleCreatePost}
                 onCancel={() => handleSetActiveForm(null)}
-                initialData={currentPost ? { heading: currentPost.heading, description: currentPost.description } : undefined}
+                initialData={currentPost
+                  ? { heading: currentPost.heading, description: currentPost.description }
+                  : undefined}
               />
             </motion.div>
           </div>
@@ -596,7 +595,9 @@ const CommunityAdminDashboard: React.FC = () => {
               <CreateEventForm
                 onSubmit={handleCreateEvent}
                 onCancel={() => handleSetActiveForm(null)}
-                initialData={currentEvent ? { eventName: currentEvent.eventName, description: currentEvent.description, isPublic: currentEvent.isPublic } : undefined}
+                initialData={currentEvent
+                  ? { eventName: currentEvent.eventName, description: currentEvent.description, isPublic: currentEvent.isPublic }
+                  : undefined}
               />
             </motion.div>
           </div>
