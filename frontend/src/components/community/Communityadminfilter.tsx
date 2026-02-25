@@ -1,123 +1,148 @@
-import { useState } from "react";
 import { useTheme } from "../../App";
 
-type FilterProps = {
-  value: string;
-  onChange: React.Dispatch<React.SetStateAction<string>>;
-};
-
-const selectClass = (isDarkMode: boolean) => `
-  select select-sm
-  w-full
-  hover:border-2
-  hover:shadow-[0_4px_6px_rgba(0,0,0,0.08)]
-  p-1
-  ${isDarkMode
-    ? "text-white bg-[#1e293b] border-white"
-    : "text-[#2D5A4C] bg-slate-50 border-[#04445f]"}
-`;
-
-function CompanyName({ value, onChange }: FilterProps) {
-  const { isDarkMode } = useTheme();
-  return (
-    <select
-      className={selectClass(isDarkMode)}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <option value="" disabled>Company Name</option>
-      <option value="Dialog">Dialog Axiata</option>
-      <option value="Mobitel">Mobitel</option>
-      <option value="John Keells">John Keells Holdings</option>
-      <option value="MAS Holdings">MAS Holdings</option>
-      <option value="Hemas">Hemas Holdings</option>
-      <option value="Cargills">Cargills Ceylon</option>
-      <option value="Aitken Spence">Aitken Spence</option>
-      <option value="Commercial Bank">Commercial Bank</option>
-    </select>
-  );
-}
-
-function Category({ value, onChange }: FilterProps) {
-  const { isDarkMode } = useTheme();
-  return (
-    <select
-      className={selectClass(isDarkMode)}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <option value="" disabled>Category</option>
-      <option value="Music">Music</option>
-      <option value="Dance">Dance</option>
-      <option value="Sports">Sports</option>
-      <option value="Tech">Tech</option>
-      <option value="Arts">Arts</option>
-      <option value="Education">Education</option>
-      <option value="Health">Health</option>
-      <option value="Environment">Environment</option>
-    </select>
-  );
-}
-
-// ── Props to expose filter values to the parent page (optional) ──────────────
 type CommunityAdminFilterProps = {
-  onCompanyChange?: (value: string) => void;
-  onCategoryChange?: (value: string) => void;
-  onReset?: () => void;
+  sponsors: string[];
+  categories: string[];
+  company: string;
+  category: string;
+  onCompanyChange: (value: string) => void;
+  onCategoryChange: (value: string) => void;
+  onReset: () => void;
+  isDarkMode?: boolean;
 };
+
+function ScrollableSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+  isDarkMode,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  options: string[];
+  placeholder: string;
+  isDarkMode: boolean;
+}) {
+  return (
+    <div className="relative w-full">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`
+          w-full rounded-lg border px-3 py-2 text-sm font-medium
+          appearance-none cursor-pointer outline-none
+          transition-all duration-150
+          hover:border-2 hover:shadow-sm
+          ${isDarkMode
+            ? "bg-[#1e293b] border-gray-600 text-white hover:border-white"
+            : "bg-slate-50 border-[#04445f] text-[#04445f] hover:border-[#04445f]"
+          }
+        `}
+      >
+        <option value="">{placeholder}</option>
+        {options.map((opt) => (
+          <option key={opt} value={opt}>{opt}</option>
+        ))}
+      </select>
+      <div className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${
+        isDarkMode ? "text-gray-400" : "text-[#04445f]"
+      }`}>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M2 4L6 8L10 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+// Shown when no data is available (e.g. Home page)
+function DisabledSelect({
+  label,
+  isDarkMode,
+}: {
+  label: string;
+  isDarkMode: boolean;
+}) {
+  return (
+    <div className={`
+      w-full rounded-lg border px-3 py-2 text-sm
+      flex items-center justify-between
+      ${isDarkMode
+        ? "bg-[#1e293b]/50 border-gray-700 text-gray-600"
+        : "bg-slate-50 border-gray-200 text-gray-400"
+      }
+    `}>
+      <span className="italic">{label}</span>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="opacity-30">
+        <path d="M2 4L6 8L10 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </div>
+  );
+}
 
 export default function CommunityAdminFilter({
+  sponsors,
+  categories,
+  company,
+  category,
   onCompanyChange,
   onCategoryChange,
-  onReset,
-}: CommunityAdminFilterProps = {}) {
-  const { isDarkMode } = useTheme();
+  isDarkMode: isDarkModeProp,
+}: CommunityAdminFilterProps) {
+  const { isDarkMode: themeMode } = useTheme();
+  const isDarkMode = isDarkModeProp ?? themeMode;
 
-  const [company, setCompany] = useState("");
-  const [category, setCategory] = useState("");
-
-  const handleCompanyChange: React.Dispatch<React.SetStateAction<string>> = (val) => {
-    const resolved = typeof val === "function" ? val(company) : val;
-    setCompany(resolved);
-    onCompanyChange?.(resolved);
-  };
-
-  const handleCategoryChange: React.Dispatch<React.SetStateAction<string>> = (val) => {
-    const resolved = typeof val === "function" ? val(category) : val;
-    setCategory(resolved);
-    onCategoryChange?.(resolved);
-  };
-
-  const handleReset = () => {
-    setCompany("");
-    setCategory("");
-    onCompanyChange?.("");
-    onCategoryChange?.("");
-    onReset?.();
-  };
-
-  const hasActiveFilters = company !== "" || category !== "";
+  const hasSponsors   = sponsors.length > 0;
+  const hasCategories = categories.length > 0;
 
   return (
     <div className="w-full max-w-xs lg:max-w-[270px] flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <label className={`font-semibold text-base ${isDarkMode ? "text-white" : "text-[#04445f]"}`}>
-          Filter by
-        </label>
-        {hasActiveFilters && (
-          <button
-            onClick={handleReset}
-            className={`text-xs font-bold underline underline-offset-2 transition-colors ${
-              isDarkMode ? "text-slate-400 hover:text-white" : "text-slate-400 hover:text-[#04445f]"
-            }`}
-          >
-            Reset
-          </button>
+
+      <label className={`font-semibold text-base ${isDarkMode ? "text-white" : "text-[#04445f]"}`}>
+        Filter by
+      </label>
+
+      {/* Company Name */}
+      <div className="flex flex-col gap-1">
+        <span className={`text-[10px] font-bold uppercase tracking-wide ${
+          isDarkMode ? "text-gray-400" : "text-gray-500"
+        }`}>
+          Company Name
+        </span>
+        {hasSponsors ? (
+          <ScrollableSelect
+            value={company}
+            onChange={onCompanyChange}
+            options={sponsors}
+            placeholder="All Companies"
+            isDarkMode={isDarkMode}
+          />
+        ) : (
+          <DisabledSelect label="No data available" isDarkMode={isDarkMode} />
         )}
       </div>
 
-      <CompanyName value={company} onChange={handleCompanyChange} />
-      <Category value={category} onChange={handleCategoryChange} />
+      {/* Category */}
+      <div className="flex flex-col gap-1">
+        <span className={`text-[10px] font-bold uppercase tracking-wide ${
+          isDarkMode ? "text-gray-400" : "text-gray-500"
+        }`}>
+          Category
+        </span>
+        {hasCategories ? (
+          <ScrollableSelect
+            value={category}
+            onChange={onCategoryChange}
+            options={categories}
+            placeholder="All Categories"
+            isDarkMode={isDarkMode}
+          />
+        ) : (
+          <DisabledSelect label="No data available" isDarkMode={isDarkMode} />
+        )}
+      </div>
+
     </div>
   );
 }
