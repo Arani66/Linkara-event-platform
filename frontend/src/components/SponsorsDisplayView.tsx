@@ -37,6 +37,21 @@ const getTierStyles = (tier: string) => {
     }
 };
 
+const parseSponsoredAmount = (value?: string) => {
+    if (!value) {
+        return 0;
+    }
+
+    const normalized = value.replace(/[,$]/g, '').trim().toUpperCase();
+    const hasMillion = normalized.endsWith('M');
+    const hasThousand = normalized.endsWith('K');
+    const multiplier = hasMillion ? 1_000_000 : hasThousand ? 1_000 : 1;
+    const numberPart = normalized.replace(/[MK]$/, '');
+    const parsed = parseFloat(numberPart);
+
+    return Number.isFinite(parsed) ? parsed * multiplier : 0;
+};
+
 // --- Styled Components ---
 
 const Container = styled.div<{ $isDarkMode?: boolean }>`
@@ -355,6 +370,14 @@ const StatItemValue = styled.span<{ $isDarkMode?: boolean }>`
 const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSponsors, allSponsors }) => {
     const themeContext = useContext(ThemeContext);
     const isDarkMode = themeContext?.isDarkMode ?? false;
+    const sortedLeaderboard = [...leaderboardSponsors]
+        .sort((a, b) => parseSponsoredAmount(b.totalSponsored) - parseSponsoredAmount(a.totalSponsored))
+        .map((sponsor, index) => ({
+            ...sponsor,
+            rank: index + 1
+        }));
+    const sortedAllSponsors = [...allSponsors]
+        .sort((a, b) => parseSponsoredAmount(b.totalSponsored) - parseSponsoredAmount(a.totalSponsored));
 
     return (
         <Container $isDarkMode={isDarkMode}>
@@ -372,7 +395,7 @@ const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSp
 
             {/* Leaderboard Cards */}
             <LeaderboardGrid>
-                {leaderboardSponsors.map((sponsor) => (
+                {sortedLeaderboard.map((sponsor) => (
                     <LeaderboardCard key={sponsor.id} $tier={sponsor.tier} $isDarkMode={isDarkMode}>
                         {/* Tier Badge */}
                         <BadgeContainer>
@@ -418,7 +441,7 @@ const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSp
                 </SectionHeader>
 
                 <SponsorsList>
-                    {allSponsors.map((sponsor) => (
+                    {sortedAllSponsors.map((sponsor) => (
                         <SponsorRowCard key={sponsor.id} $isDarkMode={isDarkMode}>
                             <RowContent>
                                 {/* Logo and Info */}
