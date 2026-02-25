@@ -33,10 +33,10 @@ def check_match(listing_id: int, sponsor_user_id: int) -> str:
         if not sponsor:
             return json.dumps({"error": "Sponsor profile not found"})
         
-        # Get listing details
+        # ✅ Only change: FROM sponsorship_listing → FROM sponsorship_opportunities
         listing_query = """
             SELECT sl.*, c.name as community_name
-            FROM sponsorship_listing sl
+            FROM sponsorship_opportunities sl
             JOIN communities c ON sl.community_id = c.id
             WHERE sl.id = :listing_id AND sl.is_active = true
         """
