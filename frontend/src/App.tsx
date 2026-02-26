@@ -15,6 +15,7 @@ import UserDashboardCommunities2 from "./pages/UserDashboardCommunities2";
 import CommunityAdminEventsPage from "./pages/community/CommunityAdminEventsPage";
 import UserHomePage from "./pages/User/UserHomePage"
 import CreateSponsorEvent from "./pages/CreateSponsorEvent";
+import VolunteerProfilePage from "./pages/Volunteer/VolunteerProfilePage";
 
 /* ---------- Types ---------- */
 type View =
@@ -185,6 +186,7 @@ const [user, setUser] = useState<User | null>(() => {
         {/*USER ROUTES */}
         <Route path="/user/communities" element={<UserHomePage/>} />  
         <Route path="/user/communities2" element={<UserDashboardCommunities2 />} />
+        <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />
 
         {/* PLATFORM ADMIN ROUTE */}
         <Route path="/admin" element={<AdminDashboard onLogout={handleLogout} />} />
