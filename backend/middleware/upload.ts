@@ -5,7 +5,7 @@ import fs from 'fs';
 import { Request } from 'express';
 
 // Ensure upload directories exist
-const uploadDirs = ['uploads/proposals', 'uploads/events', 'uploads/posts', 'uploads/logos', 'uploads/listings'];
+const uploadDirs = ['uploads/proposals', 'uploads/events', 'uploads/posts', 'uploads/logos', 'uploads/listings', 'uploads/profiles'];
 uploadDirs.forEach(dir => {
   const fullPath = path.join(process.cwd(), dir);
   if (!fs.existsSync(fullPath)) {
@@ -30,6 +30,8 @@ const storage = multer.diskStorage({
       folder += 'logos';
     } else if (routePath.includes('sponsorship-listing')) { // ✅ ADD THIS
       folder += 'listings';
+    } else if (routePath.includes('volunteer-profile')) {
+      folder += 'profiles';
     }
     
     console.log(`📁 Uploading to: ${folder} (route: ${routePath})`); // ✅ Debug log
