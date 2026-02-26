@@ -133,7 +133,6 @@ const NotificationPanel: React.FC<{
         </div>
       ) : (
         <>
-          {/* Only map the first 3 requests */}
           {notifications.slice(0, 3).map((n) => (
             <div
               key={n.id}
@@ -176,16 +175,12 @@ const NotificationPanel: React.FC<{
               </div>
             </div>
           ))}
-          {/*'View All' footer if there are more than 3 requests */}
           {notifications.length > 3 && (
             <div
               className={`p-3 text-center border-t ${isDarkMode ? "border-gray-700" : "border-gray-200"}`}
             >
               <button
-                onClick={() => {
-                  //navigate('/admin/requests')
-                  console.log("Navigate to full requests page");
-                }}
+                onClick={() => console.log("Navigate to full requests page")}
                 className={`text-xs font-bold hover:underline ${isDarkMode ? "text-blue-400" : "text-blue-600"}`}
               >
                 View all {notifications.length} requests
@@ -393,30 +388,28 @@ const CommunityTopBar = forwardRef(
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
 
-    const [joinRequests, setJoinRequests] =
-      useState<JoinRequest[]>(notifications);
+    const [joinRequests, setJoinRequests] = useState<JoinRequest[]>(notifications);
 
     const notifRef = useRef<HTMLDivElement>(null);
     const profileRef = useRef<HTMLDivElement>(null);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
 
-  // Fetch pending requests when the Topbar loads
-  useEffect(() => {
-    const fetchRequests = async () => {
-      try {
-        // This calls the GET route in your joinRequest.ts
-        const res = await fetch('/api/joinRequests', {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-        });
-        const data = await res.json();
-        if (data.success) setJoinRequests(data.data);
-      } catch (error) {
-        console.error("Failed to fetch requests", error);
-      }
-    };
-    fetchRequests();
-  }, []);
+    // ✅ FIXED: correct URL /api/join-requests (was /api/joinRequests)
+    useEffect(() => {
+      const fetchRequests = async () => {
+        try {
+          const res = await fetch('/api/join-requests', {
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+          });
+          const data = await res.json();
+          if (data.success) setJoinRequests(data.data);
+        } catch (error) {
+          console.error("Failed to fetch requests", error);
+        }
+      };
+      fetchRequests();
+    }, []);
 
     useEffect(() => {
       setJoinRequests(notifications);
@@ -435,37 +428,18 @@ const CommunityTopBar = forwardRef(
           setSearchOpen(false);
       };
       document.addEventListener("mousedown", handleClickOutside);
-      return () =>
-        document.removeEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const handleAcceptRequest = async (id: number) => {
-      try {
-        // This calls the PUT /:id/accept route in joinRequest.ts
-        await fetch(`/api/joinRequests/${id}/accept`, {
-          method: "PUT",
-          headers: {'Authorization': `Bearer ${localStorage.getItem("token")}`}
-        }),
-        // Remove the user from the dropdown instantly
-        setJoinRequests((prev) => prev.filter((req) => req.id !== id));
-        onAccept?.(id);
-      } catch (err: any) {
-        console.error("Failed to accept request:", err);
-      }
+    // Delegate to parent — CommunityAdminHomePage handles the API call
+    const handleAcceptRequest = (id: number) => {
+      setJoinRequests((prev) => prev.filter((req) => req.id !== id));
+      onAccept?.(id);
     };
 
-    const handleRejectRequest = async (id: number) => {
-      try {
-        // This calls the PUT /:id/reject route in joinRequest.ts
-        await fetch(`/api/joinRequests/${id}/reject`, {
-          method: "PUT",
-          headers: {'Authorization': `Bearer ${localStorage.getItem("token")}`}
-        });
-        setJoinRequests((prev) => prev.filter((req) => req.id !== id));
-        onReject?.(id);
-      } catch (err: any) {
-        console.error("Failed to reject request:", err);
-      }
+    const handleRejectRequest = (id: number) => {
+      setJoinRequests((prev) => prev.filter((req) => req.id !== id));
+      onReject?.(id);
     };
 
     const handleLogout = () => {
@@ -487,10 +461,7 @@ const CommunityTopBar = forwardRef(
       });
     }, []);
 
-    const handleNotificationAction = (
-      id: number,
-      action: "accept" | "reject",
-    ) => {
+    const handleNotificationAction = (id: number, action: "accept" | "reject") => {
       if (action === "accept") {
         handleAcceptRequest(id);
       } else {
@@ -574,16 +545,8 @@ const CommunityTopBar = forwardRef(
                         isDarkMode ? "text-gray-200" : "text-[#04445F]"
                       }`}
                     />
-                    <button
-                      onClick={() => setSearchOpen(false)}
-                      className="ml-2"
-                    >
-                      <X
-                        size={20}
-                        className={
-                          isDarkMode ? "text-gray-400" : "text-gray-600"
-                        }
-                      />
+                    <button onClick={() => setSearchOpen(false)} className="ml-2">
+                      <X size={20} className={isDarkMode ? "text-gray-400" : "text-gray-600"} />
                     </button>
                   </div>
                 </motion.div>
@@ -614,10 +577,7 @@ const CommunityTopBar = forwardRef(
           <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
 
           <div className="hidden md:block xl:hidden">
-            <IconButton
-              icon={Calendar}
-              onClick={() => setIsRightPanelOpen(true)}
-            />
+            <IconButton icon={Calendar} onClick={() => setIsRightPanelOpen(true)} />
           </div>
 
           <div className="hidden md:flex items-center gap-2">
@@ -650,9 +610,7 @@ const CommunityTopBar = forwardRef(
               }}
             >
               <div className="text-right cursor-default hidden lg:block">
-                <p
-                  className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
-                >
+                <p className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
                   {userInfo.name}
                 </p>
                 <span className="text-[10px] text-gray-500 font-medium">
@@ -671,10 +629,7 @@ const CommunityTopBar = forwardRef(
               </button>
               <AnimatePresence>
                 {profileOpen && (
-                  <ProfileDropdown
-                    isDarkMode={isDarkMode}
-                    onLogout={handleLogout}
-                  />
+                  <ProfileDropdown isDarkMode={isDarkMode} onLogout={handleLogout} />
                 )}
               </AnimatePresence>
             </div>
@@ -734,18 +689,11 @@ const CommunityTopBar = forwardRef(
                           : "border-gray-200 bg-gray-50"
                       }`}
                     >
-                      <span
-                        className={`text-sm font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
-                      >
+                      <span className={`text-sm font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
                         Join Requests
                       </span>
                       <button onClick={() => setNotifOpen(false)}>
-                        <X
-                          size={20}
-                          className={
-                            isDarkMode ? "text-gray-400" : "text-[#04445F]"
-                          }
-                        />
+                        <X size={20} className={isDarkMode ? "text-gray-400" : "text-[#04445F]"} />
                       </button>
                     </div>
                     <div className="overflow-y-auto h-full pb-20">
@@ -766,13 +714,9 @@ const CommunityTopBar = forwardRef(
                                 <NotificationIcon type="JOIN_REQUEST" />
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p
-                                  className={`text-sm font-bold leading-snug break-words ${
-                                    isDarkMode
-                                      ? "text-gray-200"
-                                      : "text-[#04445F]"
-                                  }`}
-                                >
+                                <p className={`text-sm font-bold leading-snug break-words ${
+                                  isDarkMode ? "text-gray-200" : "text-[#04445F]"
+                                }`}>
                                   {n.name} wants to join
                                 </p>
                                 <span className="text-xs text-gray-500 mt-1 block">

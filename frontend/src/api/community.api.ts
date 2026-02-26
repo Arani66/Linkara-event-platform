@@ -57,6 +57,11 @@ export const communityAPI = {
     return response.data;
   },
 
+  // ✅ NEW: Remove a member from community
+  removeMember: async (userId: number): Promise<void> => {
+    await apiClient.delete(`/communities/members/${userId}`);
+  },
+
   // Get community feed (events + posts)
   getFeed: async (id?: number, filters?: {
     search?: string;
