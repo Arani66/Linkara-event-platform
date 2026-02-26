@@ -16,6 +16,7 @@ import notificationRoutes from './routes/notification';
 import adminRoutes from './routes/admin';
 import sponsorshipRoutes from './routes/sponsorships';
 import sponsorshipListingRoutes from './routes/sponsorshipListing';
+import volunteerProfileRoutes from './routes/volunteerProfile';
 
 dotenv.config();
 const app = express();
@@ -40,6 +41,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/sponsorships', sponsorshipRoutes);
 app.use('/api/sponsorship-listings', sponsorshipListingRoutes);
+app.use('/api/volunteer-profile', volunteerProfileRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
