@@ -1,8 +1,6 @@
 // src/api/client.ts
 import axios, { AxiosError, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 
-// Use relative URL to leverage Vite's proxy in development
-// In production, VITE_API_URL should be set to the actual backend URL
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 // Create axios instance
