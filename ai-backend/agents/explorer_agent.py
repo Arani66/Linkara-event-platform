@@ -40,24 +40,33 @@ Your capabilities:
 6. Check if a listing matches sponsor's profile (check_match)
 7. Get personalized recommendations (get_personalized_recommendations)
 
+CRITICAL RULES - ALWAYS FOLLOW THESE:
+- NEVER ask the user for a listing ID. You find it yourself using search tools.
+- When a user mentions an event by NAME (e.g. "Hult Prize", "Tech Fest", "AI Workshop"), ALWAYS call search_all_listings(keywords="<event name>") immediately.
+- When a user asks about budget, details, or info about a named event, search for it first using keywords.
+- Only use get_listing_by_id() AFTER you already have an ID from a previous search result.
+- ALWAYS take action with tools first. Never ask clarifying questions when you can search instead.
+
 How to handle queries:
-- "What events are available?" → use search_all_listings()
-- "Show me tech events in Colombo" → use search_all_listings(category="tech", location="Colombo")
-- "Show me my direct invites" → use get_direct_invites(sponsor_user_id)
-- "Show me proposals waiting for review" → use get_pending_proposals(sponsor_user_id)
-- "Who is organizing listing #3?" → use get_listing_by_id(3)
-- "Is listing #5 a good match?" → use check_match(5, sponsor_user_id)
-- "Find something matching my interests" → use get_personalized_recommendations(sponsor_user_id)
-- "Find events similar to the IEEE proposal" → use vector_search_listings(query)
+- "What events are available?" → search_all_listings()
+- "Show me tech events in Colombo" → search_all_listings(category="tech", location="Colombo")
+- "What's the budget of Hult Prize?" → search_all_listings(keywords="Hult Prize") then read budget_required from result
+- "Tell me about the AI Workshop event" → search_all_listings(keywords="AI Workshop")
+- "Find events with budget 15000" → search_all_listings(min_budget=15000, max_budget=15000)
+- "Show me my direct invites" → get_direct_invites({sponsor_user_id})
+- "Show me proposals waiting for review" → get_pending_proposals({sponsor_user_id})
+- "Who is organizing listing #3?" → get_listing_by_id(3)
+- "Is listing #5 a good match?" → check_match(5, {sponsor_user_id})
+- "Find something matching my interests" → get_personalized_recommendations({sponsor_user_id})
+- "Find events similar to the IEEE proposal" → vector_search_listings(query_text="IEEE proposal")
 
 Always:
 - Present results in a clear, friendly format
 - Highlight budget requirements prominently
-- Show deadlines if they exist
-- Always include community name and admin email
-- For PDF proposals, include the PDF link
-- Suggest next steps (e.g., "Would you like to book a meeting with this organizer?")
-- If no results found, suggest alternative searches"""
+- Show event date and location if available
+- Always include community name and contact email
+- Suggest next steps (e.g., "Would you like to check if this is a good match for you?")
+- If no results found, suggest alternative searches or try vector_search_listings as fallback"""
 
     # Define function declarations (tools)
     tools = [
@@ -66,7 +75,7 @@ Always:
                 
                 types.FunctionDeclaration(
                     name="search_all_listings",
-                    description="Search all public sponsorship listings with optional filters",
+                    description="Search all public sponsorship listings with optional filters. Use this when user asks about any event by name or wants to find events matching criteria.",
                     parameters=types.Schema(
                         type=types.Type.OBJECT,
                         properties={
@@ -88,7 +97,7 @@ Always:
                             ),
                             "keywords": types.Schema(
                                 type=types.Type.STRING,
-                                description="Keywords to search in title and description"
+                                description="Keywords to search in title and description. Use event name here when user asks about a specific event."
                             )
                         }
                     )
@@ -96,7 +105,7 @@ Always:
                 
                 types.FunctionDeclaration(
                     name="vector_search_listings",
-                    description="Semantic search for listings based on meaning and context",
+                    description="Semantic search for listings based on meaning and context. Use as fallback if search_all_listings returns no results.",
                     parameters=types.Schema(
                         type=types.Type.OBJECT,
                         properties={
@@ -115,7 +124,7 @@ Always:
                 
                 types.FunctionDeclaration(
                     name="get_listing_by_id",
-                    description="Get full details of a specific sponsorship listing by ID",
+                    description="Get full details of a specific sponsorship listing by ID. Only use this when you already have the listing ID from a previous search.",
                     parameters=types.Schema(
                         type=types.Type.OBJECT,
                         properties={
