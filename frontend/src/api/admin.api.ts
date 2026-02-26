@@ -66,7 +66,8 @@ export const adminAPI = {
   // Get all sponsors
   getSponsors: async (): Promise<AdminSponsor[]> => {
     const response = await apiClient.get('/admin/sponsors-public');
-    return response.data.data;
+    // Interceptor already unwrapped to {success, data}, so access .data directly
+    return response.data;
   },
 
   // Update sponsor metrics
@@ -76,6 +77,7 @@ export const adminAPI = {
     people_reached?: string;
   }): Promise<{ success: boolean; data: AdminSponsor; message: string }> => {
     const response = await apiClient.put(`/admin/sponsors-public/${id}`, data);
-    return response.data;
+    // Interceptor already unwrapped to {success, data, message}
+    return response;
   },
 };

@@ -1,7 +1,7 @@
 import React from "react";
 import { X, Filter as FilterIcon } from "lucide-react";
 import Calendar from "../Calendar";
-import SponsorFilter from "./Sponsorfilter";
+import SponsorFilter from "./SponsorFilter";
 
 interface FilterCalendarPanelProps {
   isDarkMode?: boolean;

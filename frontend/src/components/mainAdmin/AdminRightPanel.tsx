@@ -1,9 +1,9 @@
 import React from "react";
 import { X } from "lucide-react";
 import Calendar from "../Calendar";
+import Filter from "../Filter";
 
 interface AdminRightPanelProps {
-  logoSrc: string;
   onDateClick?: (date: Date) => void;
   isDarkMode?: boolean;
   isMobileOpen?: boolean;
@@ -11,7 +11,6 @@ interface AdminRightPanelProps {
 }
 
 const AdminRightPanel: React.FC<AdminRightPanelProps> = ({
-  logoSrc,
   onDateClick,
   isDarkMode,
   isMobileOpen = false,
@@ -23,29 +22,19 @@ const AdminRightPanel: React.FC<AdminRightPanelProps> = ({
 
   return (
     <>
-      {/* Desktop panel - Shows only on LG screens and above */}
+      {/* Desktop panel - Shows only on XL screens */}
       <div
         className={`
-          hidden lg:fixed lg:flex flex-col flex-shrink-0 overflow-hidden
-          top-14 sm:top-16 right-0
-          w-60 lg:w-64
-          h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)]
-          ${bgColor} ${borderColor} p-3
+          hidden xl:flex flex-col flex-shrink-0 gap
+          w-full sm:w-64 md:w-72 lg:w-80
+          ${bgColor} ${borderColor} p-4
         `}
       >
-        <div className="flex justify-center items-center h-24 mb-2">
-          <img
-            src={logoSrc}
-            alt="Linkara Logo"
-            className="h-20 lg:h-24 w-auto object-contain"
-          />
+        <div className="flex items-center h-32 sm:h-36 md:h-40 lg:h-44 mb-4">
+          <Filter/>
         </div>
 
-        <h4 className={`mb-2 text-center text-sm font-semibold ${textColor}`}>
-          Events Calendar
-        </h4>
-
-        <div className="flex-grow">
+        <div className="flex-grow overflow-y-auto">
           <Calendar onDateClick={onDateClick} />
         </div>
       </div>
@@ -53,16 +42,14 @@ const AdminRightPanel: React.FC<AdminRightPanelProps> = ({
       {/* Mobile/Tablet panel - Slides from right */}
       <div
         className={`
-          lg:hidden fixed top-14 sm:top-16 right-0 h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] w-60 sm:w-64 ${bgColor} ${borderColor} z-50 p-3 overflow-hidden
+          xl:hidden fixed top-0 right-0 h-full w-80 sm:w-96 ${bgColor} ${borderColor} z-50 p-4
           transform ${isMobileOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"}
           transition-transform duration-300 ease-in-out flex flex-col
         `}
       >
         {/* Mobile Close Button */}
         <div className="flex items-center justify-between mb-4">
-          <h4 className={`font-semibold ${textColor}`}>
-            Events Calendar
-          </h4>
+          <h4 className={`font-semibold ${textColor}`}>Admin Panel</h4>
           <button
             onClick={onClose}
             className={`p-2 rounded-lg transition-all duration-200 active:scale-95 ${
@@ -76,27 +63,23 @@ const AdminRightPanel: React.FC<AdminRightPanelProps> = ({
           </button>
         </div>
 
-        <div className="flex justify-center items-center h-20 sm:h-24 mb-2">
-          <img
-            src={logoSrc}
-            alt="Linkara Logo"
-            className="h-16 sm:h-20 w-auto object-contain"
-          />
+        <div className="flex items-center mb-4">
+          <Filter/>
         </div>
 
-        <h4 className={`mb-2 text-center text-sm font-semibold ${textColor}`}>
-          Events Calendar
+        <h4 className={`mt-4 mb-3 text-center font-semibold ${textColor}`}>
+          Events & Meetings
         </h4>
 
-        <div className="flex-grow">
+        <div className="flex-grow overflow-y-auto">
           <Calendar onDateClick={onDateClick} />
         </div>
       </div>
 
-      {/* Overlay */}
+      {/* Overlay - Added backdrop blur */}
       {isMobileOpen && (
         <div
-          className="fixed top-14 sm:top-16 left-0 right-0 bottom-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300"
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 xl:hidden transition-opacity duration-300"
           onClick={onClose}
         />
       )}
