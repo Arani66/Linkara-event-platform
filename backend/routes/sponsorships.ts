@@ -6,21 +6,50 @@ import axios from 'axios';
 
 const router = Router();
 
-// ============================================================
-// GET all active sponsorship opportunities
-// ============================================================
+// GET all active sponsorships (Filtered by role)
+// GET all active sponsorships (Filtered by role)
 router.get(
   '/',
   authenticate,
   async (req: AuthRequest, res: Response) => {
     try {
-      const query = `
-        SELECT * FROM sponsorship_opportunities 
-        WHERE is_active = true 
-        ORDER BY created_at DESC;
-      `;
-      const result = await db.query(query);
-      return res.json({ success: true, data: result.rows });
+      const userRole = req.user?.role;
+      const userId = req.user?.id; // ✅ Grab the user ID instead!
+
+      let query = '';
+      let values: any[] = [];
+      
+      if (userRole === 'community_admin') {
+        // ✅ FIXED: Removed 'const' so the query actually saves!
+        // ✅ UPGRADED: Supports Many-to-Many by grabbing all their clubs from the DB
+        query = `
+          SELECT * FROM sponsorship_opportunities 
+          WHERE is_active = true 
+          AND community_id IN (
+            SELECT community_id FROM community_members WHERE user_id = $1
+            UNION
+            SELECT id FROM communities WHERE admin_id = $1
+          )
+          ORDER BY created_at DESC;
+        `;
+        values = [userId];
+      } else {
+        // Sponsors get to see ALL active sponsorships
+        query = `
+          SELECT * FROM sponsorship_opportunities 
+          WHERE is_active = true 
+          ORDER BY created_at DESC;
+        `;
+        values = [];
+      }
+      
+      const result = await db.query(query, values);
+
+      return res.json({
+        success: true,
+        data: result.rows,
+      });
+
     } catch (error) {
       console.error('Get sponsorships error:', error);
       return res.status(500).json({ error: 'Failed to fetch sponsorships' });

@@ -21,30 +21,32 @@ const UserDashboardCommunities1: React.FC = () => {
       try {
         setLoading(true);
         
-        // 🚀 Using your teammate's clean API!
         const allCommunities = await communityAPI.getAll(); 
         const API_BASE_URL = 'http://localhost:5001';
 
         // Get the current user's ID from local storage (Fallback to 1)
         const userStr = localStorage.getItem('user');
         const currentUser = userStr ? JSON.parse(userStr) : null;
-        const myCommunityId = currentUser?.community_id || 1;
+        const myCommunityIds = currentUser?.community_ids || 
+                               (currentUser?.community_id ? [currentUser.community_id] : []);
 
         const myComms: CommunityProps[] = [];
         const suggestedComms: CommunityProps[] = [];
 
         allCommunities.forEach((c: any) => {
+          // ✅ FIXED: Ask "Is this club's ID inside our list of joined IDs?"
+          const isJoined = myCommunityIds.includes(c.id);
           // Format the database row to match your CommunityCard props
           const mappedCommunity: CommunityProps = {
             id: c.id, 
-            name: c.name,
+            name: c.name || "Unnamed Community",
             institution: "Informatics Institute of Technology", 
             logo: c.logo_url ? `${API_BASE_URL}${c.logo_url}` : "https://via.placeholder.com/150",
-            isMember: c.id === myCommunityId,
+            isMember: isJoined,
           };
 
           // Sort into the correct bucket
-          if (c.id === myCommunityId) {
+          if (isJoined) {
             myComms.push(mappedCommunity);
           } else {
             suggestedComms.push(mappedCommunity);

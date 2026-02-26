@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import SponsorSidebar from "../../components/sponsor/SponsorSidebar";
 import SponsorTopBar from "../../components/sponsor/SponsorTopbar";
 import SponOppCard, { SponsorshipProps } from "../../components/sponsor/SponOppCard";
@@ -21,6 +21,24 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
   // --- DATA STATES ---
   const [sponsorships, setSponsorships] = useState<SponsorshipProps[]>([]);
   const [selectedOpportunity, setSelectedOpportunity] = useState<SponsorshipProps | null>(null);
+
+  // 1. State to track the currently selected category
+  const [filterCategory, setFilterCategory] = useState("");
+
+  // 2. Dynamically grab all unique categories from your fetched data
+  const categoryOptions = useMemo(() => {
+    return [...new Set(sponsorships.map(s => s.category).filter(Boolean))].sort();
+  }, [sponsorships]);
+
+  // 3. Create a filtered list that respects BOTH the search bar and the category filter
+  const filteredSponsorships = useMemo(() => {
+    return sponsorships.filter((spon) => {
+      const matchesSearch = searchText === "" || spon.title.toLowerCase().includes(searchText.toLowerCase());
+      const matchesCategory = filterCategory === "" || spon.category === filterCategory;
+      
+      return matchesSearch && matchesCategory;
+    });
+  }, [sponsorships, searchText, filterCategory]);
 
   // --- API CALLS ---
   useEffect(() => {
@@ -48,11 +66,14 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
   const cardsPerPage = 6;
   const indexOfLastCard = currentPage * cardsPerPage;
   const indexOfFirstCard = indexOfLastCard - cardsPerPage;
-  const currentCards = sponsorships.slice(indexOfFirstCard, indexOfLastCard);
-  const totalPages = Math.ceil(sponsorships.length / cardsPerPage);
+  
+// Switched to use filteredSponsorships
+  const currentCards = filteredSponsorships.slice(indexOfFirstCard, indexOfLastCard);
+  const totalPages = Math.ceil(filteredSponsorships.length / cardsPerPage);
+
   useEffect(() => {
-  setCurrentPage(1);
-  }, [searchText]); // Reset to first page on new search
+    setCurrentPage(1);
+  }, [searchText, filterCategory]); // Add filterCategory here so page resets to 1 when filtering
 
   return (
     <div className={`flex h-screen w-full overflow-hidden ${isDarkMode ? "bg-slate-950" : "bg-[#F4F4F4]"}`}>
@@ -177,8 +198,27 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
 
             {/* Sidebar Content */}
             <div id="sidebar-content" className="p-4 lg:p-0 flex flex-col gap-6 overflow-y-auto lg:overflow-visible">
-              <div className={`p-4 m-2`}>
-                <Filter />
+              {/* Filter Section */}
+              <div className="p-4 m-2">
+                <h3 className={`font-bold mb-3 ${isDarkMode ? "text-white" : "text-gray-800"}`}>
+                  Filter by Category
+                </h3>
+                <select
+                  value={filterCategory}
+                  onChange={(e) => setFilterCategory(e.target.value)}
+                  className={`w-full p-2.5 rounded-lg border focus:ring-2 focus:ring-[#04445F] outline-none transition-all ${
+                    isDarkMode 
+                      ? "bg-gray-800 border-gray-700 text-white" 
+                      : "bg-white border-gray-300 text-gray-800"
+                  }`}
+                >
+                  <option value="">All Categories</option>
+                  {categoryOptions.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className={`p-4 m-2`}>
