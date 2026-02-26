@@ -6,10 +6,10 @@ import CreatePostForm from "../../components/CreatePostForm";
 import CreateEventForm from "../../components/CreateEventForm";
 import EventPostCard from "../../components/EventPostCard";
 import NewEventCard from "../../components/NewEventCard";
+import MembersRemove from "../../components/community/MembersRemove";
 import { useTheme } from "../../App";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Users,
   MessageSquare,
   Calendar as CalendarIcon,
   LayoutGrid,
@@ -269,7 +269,7 @@ const CommunityAdminDashboard: React.FC = () => {
     return allFeed;
   };
 
-  /* ---------- Inline feed renderer (no early returns!) ---------- */
+  /* ---------- Feed renderer ---------- */
   const renderFeedContent = () => {
     if (loading) {
       return (
@@ -390,14 +390,14 @@ const CommunityAdminDashboard: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* ✅ MIDDLE CONTENT — sidebar/topbar/rightpanel stay mounted during loading */}
+          {/* MIDDLE CONTENT */}
           <div className={`flex-1 overflow-y-auto scrollbar-none ${middlePanelBg}`}>
             <div className="max-w-[680px] mx-auto px-4 py-5">
               <div className={`rounded-2xl overflow-hidden border ${
                 isDarkMode ? "border-gray-700 bg-gray-900" : "border-gray-200 bg-white"
               } shadow-sm`}>
 
-                {/* TAB NAV — always rendered, counts show 0 while loading then update */}
+                {/* TAB NAV */}
                 <div className={`${tabNavBg} px-3 py-2.5 rounded-t-2xl`}>
                   <div className="flex items-center gap-1">
                     {([
@@ -424,21 +424,14 @@ const CommunityAdminDashboard: React.FC = () => {
                       </button>
                     ))}
 
-                    <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold ml-auto ${
-                      isDarkMode ? "text-gray-400" : "text-white/70"
-                    }`}>
-                      <Users size={14} />
-                      <span>Members</span>
-                      <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
-                        isDarkMode ? "bg-gray-700 text-gray-300" : "bg-white/20 text-white"
-                      }`}>
-                        {memberCount}
-                      </span>
+                    {/* ✅ Members pill replaced with MembersRemove component */}
+                    <div className="ml-auto">
+                      <MembersRemove memberCount={memberCount} />
                     </div>
                   </div>
                 </div>
 
-                {/* ✅ FEED — loading spinner renders here, not as a full-screen takeover */}
+                {/* FEED */}
                 <div className={`p-4 space-y-3 ${isDarkMode ? "bg-gray-900" : "bg-white"}`}>
                   <AnimatePresence>{renderFeedContent()}</AnimatePresence>
                 </div>
