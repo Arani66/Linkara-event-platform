@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS users (
   proof_of_community TEXT,
   psychographic JSONB,
   interests JSONB,
+  profile_image_url TEXT,
   is_admin BOOLEAN DEFAULT false,
   is_approved BOOLEAN DEFAULT false,
   community_id INTEGER,
@@ -278,6 +279,19 @@ CREATE TABLE IF NOT EXISTS sponsorship_opportunities (
 
 CREATE INDEX idx_sponsorship_opportunities_community ON sponsorship_opportunities(community_id);
 CREATE INDEX idx_sponsorship_opportunities_category ON sponsorship_opportunities(category);
+
+--13. Volunteer bookmarked events
+CREATE TABLE IF NOT EXISTS volunteer_bookmarked_events (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT,
+  event_date DATE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  UNIQUE (user_id, title, event_date)
+);
+
+CREATE INDEX idx_volunteer_bookmarked_user ON volunteer_bookmarked_events(user_id);
 
 
 -- ============================================================
