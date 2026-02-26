@@ -1,6 +1,6 @@
 import React from "react";
-import { useTheme } from "../App";
-import type { JoinRequest } from "../types/notification";
+import { useTheme } from "../../../App";
+import type { JoinRequest } from "../../../types/notification";
 
 interface Props {
   request: JoinRequest;

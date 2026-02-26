@@ -119,7 +119,8 @@ router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) =
           full_name: user.full_name, // NEW: Return full_name
           role: user.role,
           is_approved: user.is_approved,
-          community_id: communityId // NEW: Return community_id
+          community_id: communityId, // NEW: Return community_id
+          community_ids: communityId ? [communityId] : []
         },
         token
       },
@@ -155,30 +156,29 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
 
     const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
 
-    // EXISTING: If the user is a community_admin, resolve their community_id
-    let communityId: number | null = null;
-    if (user.role === 'community_admin') {
-      const communityResult = await db.query(
-        'SELECT id FROM communities WHERE admin_id = $1',
-        [user.id]
-      );
-      if (communityResult.rows[0]) {
-        communityId = communityResult.rows[0].id;
-      }
-    }
+    // ✅ FIXED: Get ALL community IDs for the user!
+    let communityIds: number[] = [];
+    const communityResult = await db.query(`
+      SELECT community_id FROM community_members WHERE user_id = $1
+      UNION
+      SELECT id as community_id FROM communities WHERE admin_id = $1
+    `, [user.id]);
 
-    // NEW: Enhanced response format
+    communityIds = communityResult.rows.map(row => row.community_id);
+
+    // NEW: Enhanced response format with the array of IDs included!
     return res.json({
-      success: true, // NEW: Added success field
-      data: { // NEW: Wrapped in data object
+      success: true,
+      data: { 
         user: { 
           id: user.id, 
           email: user.email,
-          full_name: user.full_name, // NEW: Return full_name
+          full_name: user.full_name,
           isAdmin: user.is_admin || false,
           role: user.role,
           is_approved: user.is_approved,
-          community_id: communityId
+          community_id: communityIds[0] || null, // Keep for old code
+          community_ids: communityIds            // NEW array for your React frontend!
         }, 
         token 
       }
@@ -212,17 +212,15 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Get community_id if community_admin
-    let communityId: number | undefined;
-    if (user.role === 'community_admin') {
-      const communityResult = await db.query(
-        'SELECT id FROM communities WHERE admin_id = $1',
-        [user.id]
-      );
-      if (communityResult.rows[0]) {
-        communityId = communityResult.rows[0].id;
-      }
-    }
+// ✅ FIXED: Get ALL community IDs for the user!
+    let communityIds: number[] = [];
+    const communityResult = await db.query(`
+      SELECT community_id FROM community_members WHERE user_id = $1
+      UNION
+      SELECT id as community_id FROM communities WHERE admin_id = $1
+    `, [user.id]);
+
+    communityIds = communityResult.rows.map(row => row.community_id);
 
     return res.json({
       success: true,
@@ -233,7 +231,8 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
         role: user.role,
         is_approved: user.is_approved,
         isAdmin: user.is_admin || false,
-        community_id: communityId,
+        community_id: communityIds[0] || null, // (Keep this so old code doesn't break!)
+        community_ids: communityIds,           // (Add this new list for our frontend!)
       },
     });
   } catch (error) {

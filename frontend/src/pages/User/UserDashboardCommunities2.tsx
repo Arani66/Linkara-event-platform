@@ -103,7 +103,7 @@ const UserDashboardCommunities2: React.FC = () => {
         fetchDashboardData();
     }, []);
 
-    // --- FILTER LOGIC ---
+    // --- feed FILTER LOGIC ---
     const getFilteredFeed = () => {
         const allFeed = [...posts, ...events].sort((a, b) => {
             return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -132,7 +132,7 @@ const UserDashboardCommunities2: React.FC = () => {
                     <div className={`flex-1 flex flex-col overflow-y-auto relative ${isDarkMode ? "bg-slate-900" : "bg-[#F4F4F4]"}`}>
                         <div className="flex-1 pb-20 max-w-[680px] mx-auto w-full px-4 py-6">
 
-                          {/* ✅ ADDED: The Back Button */}
+                          {/*  ADDED: The Back Button */}
                             <button 
                                 onClick={() => navigate("/user/communities")} // Ensure this matches your route for Dashboard 1!
                                 className={`mb-4 text-sm font-bold flex items-center hover:underline transition-colors ${

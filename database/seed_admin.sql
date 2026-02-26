@@ -73,10 +73,10 @@ VALUES (
   '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
   'John Smith',
   'John',
-  NULL,
+  'community_admin',
   'Tech Community Club',
   'Community registration certificate #12345',
-  false
+  true
 )
 ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';

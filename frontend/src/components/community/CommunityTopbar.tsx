@@ -21,7 +21,7 @@ import {
 import { useTheme } from "../../App";
 import { motion, AnimatePresence } from "framer-motion";
 import type { JoinRequest } from "../../types/notification";
-import { joinRequestAPI } from "../../api/joinRequest.api"; 
+import { joinRequestAPI } from "../../api/joinRequest.api";
 import { useNavigate, useLocation } from "react-router-dom";
 
 interface IconButtonProps {
@@ -61,7 +61,10 @@ const NotificationIcon = ({ type }: { type: string }) => {
   const { isDarkMode } = useTheme();
   const icons = {
     JOIN_REQUEST: (
-      <CircleUser size={16} className={`${isDarkMode ? "text-blue-400" : "text-[#04445F]"} flex-shrink-0`} />
+      <CircleUser
+        size={16}
+        className={`${isDarkMode ? "text-blue-400" : "text-[#04445F]"} flex-shrink-0`}
+      />
     ),
     PROPOSAL: (
       <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />
@@ -129,54 +132,76 @@ const NotificationPanel: React.FC<{
           No join requests
         </div>
       ) : (
-        notifications.map((n) => (
-          <div
-            key={n.id}
-            className={`p-4 border-b last:border-0 ${
-              isDarkMode ? "border-gray-700" : "border-gray-200"
-            }`}
-          >
-            <div className="flex gap-3">
-              <div className="mt-1">
-                <NotificationIcon type="JOIN_REQUEST" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p
-                  className={`text-xs font-bold leading-snug break-words ${
-                    isDarkMode ? "text-gray-200" : "text-[#04445F]"
-                  }`}
-                >
-                  {n.name} wants to join
-                </p>
-                <span className="text-[10px] text-gray-500 mt-1 block">
-                  {n.email}
-                </span>
-                <div className="flex gap-2 mt-3">
-                  <button
-                    onClick={() => onAccept?.(n.id)}
-                    className="flex-1 px-3 py-1.5 bg-green-600 text-white text-xs font-bold rounded-lg hover:bg-green-700 transition-colors"
+        <>
+          {/* Only map the first 3 requests */}
+          {notifications.slice(0, 3).map((n) => (
+            <div
+              key={n.id}
+              className={`p-4 border-b last:border-0 ${
+                isDarkMode ? "border-gray-700" : "border-gray-200"
+              }`}
+            >
+              <div className="flex gap-3">
+                <div className="mt-1">
+                  <NotificationIcon type="JOIN_REQUEST" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p
+                    className={`text-xs font-bold leading-snug break-words ${
+                      isDarkMode ? "text-gray-200" : "text-[#04445F]"
+                    }`}
                   >
-                    <CheckCircle2 size={12} className="inline mr-1" />
-                    Accept
-                  </button>
-                  <button
-                    onClick={() => onReject?.(n.id)}
-                    className="flex-1 px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 transition-colors"
-                  >
-                    <XCircle size={12} className="inline mr-1" />
-                    Reject
-                  </button>
+                    {n.name} wants to join
+                  </p>
+                  <span className="text-[10px] text-gray-500 mt-1 block">
+                    {n.email}
+                  </span>
+                  <div className="flex gap-2 mt-3">
+                    <button
+                      onClick={() => onAccept?.(n.id)}
+                      className="flex-1 px-3 py-1.5 bg-green-600 text-white text-xs font-bold rounded-lg hover:bg-green-700 transition-colors"
+                    >
+                      <CheckCircle2 size={12} className="inline mr-1" />
+                      Accept
+                    </button>
+                    <button
+                      onClick={() => onReject?.(n.id)}
+                      className="flex-1 px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 transition-colors"
+                    >
+                      <XCircle size={12} className="inline mr-1" />
+                      Reject
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        ))
+          ))}
+          {/*'View All' footer if there are more than 3 requests */}
+          {notifications.length > 3 && (
+            <div
+              className={`p-3 text-center border-t ${isDarkMode ? "border-gray-700" : "border-gray-200"}`}
+            >
+              <button
+                onClick={() => {
+                  //navigate('/admin/requests')
+                  console.log("Navigate to full requests page");
+                }}
+                className={`text-xs font-bold hover:underline ${isDarkMode ? "text-blue-400" : "text-blue-600"}`}
+              >
+                View all {notifications.length} requests
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   </motion.div>
 );
 
-const ProfileDropdown: React.FC<{ isDarkMode: boolean; onLogout: () => void }> = ({ isDarkMode, onLogout }) => (
+const ProfileDropdown: React.FC<{
+  isDarkMode: boolean;
+  onLogout: () => void;
+}> = ({ isDarkMode, onLogout }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -250,7 +275,7 @@ const MobileMenu: React.FC<{
         {showCreateButton && (
           <button
             onClick={() => {
-              if (currentPage.includes('proposal')) {
+              if (currentPage.includes("proposal")) {
                 navigate("/communityadmin/proposal/create-proposal");
               } else {
                 onCreateClick?.();
@@ -263,7 +288,9 @@ const MobileMenu: React.FC<{
             }`}
           >
             <Plus size={18} />
-            <span className="font-bold">{currentPage.includes('proposal') ? 'Create Proposal' : 'Create'}</span>
+            <span className="font-bold">
+              {currentPage.includes("proposal") ? "Create Proposal" : "Create"}
+            </span>
           </button>
         )}
         <button
@@ -366,24 +393,30 @@ const CommunityTopBar = forwardRef(
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
 
-    const [joinRequests, setJoinRequests] = useState<JoinRequest[]>(notifications);
+    const [joinRequests, setJoinRequests] =
+      useState<JoinRequest[]>(notifications);
 
     const notifRef = useRef<HTMLDivElement>(null);
     const profileRef = useRef<HTMLDivElement>(null);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
-      const fetchJoinRequests = async () => {
-        try {
-          const data = await joinRequestAPI.getAll();
-          setJoinRequests(data);
-        } catch (err: any) {
-          console.error('Failed to fetch join requests:', err);
-        }
-      };
-      fetchJoinRequests();
-    }, []);
+  // Fetch pending requests when the Topbar loads
+  useEffect(() => {
+    const fetchRequests = async () => {
+      try {
+        // This calls the GET route in your joinRequest.ts
+        const res = await fetch('/api/joinRequests', {
+          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        const data = await res.json();
+        if (data.success) setJoinRequests(data.data);
+      } catch (error) {
+        console.error("Failed to fetch requests", error);
+      }
+    };
+    fetchRequests();
+  }, []);
 
     useEffect(() => {
       setJoinRequests(notifications);
@@ -408,37 +441,49 @@ const CommunityTopBar = forwardRef(
 
     const handleAcceptRequest = async (id: number) => {
       try {
-        await joinRequestAPI.accept(id);
+        // This calls the PUT /:id/accept route in joinRequest.ts
+        await fetch(`/api/joinRequests/${id}/accept`, {
+          method: "PUT",
+          headers: {'Authorization': `Bearer ${localStorage.getItem("token")}`}
+        }),
+        // Remove the user from the dropdown instantly
         setJoinRequests((prev) => prev.filter((req) => req.id !== id));
         onAccept?.(id);
       } catch (err: any) {
-        console.error('Failed to accept request:', err);
+        console.error("Failed to accept request:", err);
       }
     };
 
     const handleRejectRequest = async (id: number) => {
       try {
-        await joinRequestAPI.reject(id);
+        // This calls the PUT /:id/reject route in joinRequest.ts
+        await fetch(`/api/joinRequests/${id}/reject`, {
+          method: "PUT",
+          headers: {'Authorization': `Bearer ${localStorage.getItem("token")}`}
+        });
         setJoinRequests((prev) => prev.filter((req) => req.id !== id));
         onReject?.(id);
       } catch (err: any) {
-        console.error('Failed to reject request:', err);
+        console.error("Failed to reject request:", err);
       }
     };
 
     const handleLogout = () => {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      navigate('/login');
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      navigate("/login");
     };
 
-    const [userInfo, setUserInfo] = useState({ name: 'Community Admin', community: 'IEEE Branch' });
-    
+    const [userInfo, setUserInfo] = useState({
+      name: "Community Admin",
+      community: "IEEE Branch",
+    });
+
     useEffect(() => {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
       setUserInfo({
-        name: user.full_name || user.first_name || 'Community Admin',
-        community: user.club_name || user.community_name || 'IEEE Branch',
+        name: user.full_name || user.first_name || "Community Admin",
+        community: user.club_name || user.community_name || "IEEE Branch",
       });
     }, []);
 
@@ -529,8 +574,16 @@ const CommunityTopBar = forwardRef(
                         isDarkMode ? "text-gray-200" : "text-[#04445F]"
                       }`}
                     />
-                    <button onClick={() => setSearchOpen(false)} className="ml-2">
-                      <X size={20} className={isDarkMode ? "text-gray-400" : "text-gray-600"} />
+                    <button
+                      onClick={() => setSearchOpen(false)}
+                      className="ml-2"
+                    >
+                      <X
+                        size={20}
+                        className={
+                          isDarkMode ? "text-gray-400" : "text-gray-600"
+                        }
+                      />
                     </button>
                   </div>
                 </motion.div>
@@ -541,7 +594,7 @@ const CommunityTopBar = forwardRef(
           {showCreateButton && (
             <button
               onClick={() => {
-                if (location.pathname.includes('proposal')) {
+                if (location.pathname.includes("proposal")) {
                   navigate("/communityadmin/proposal/create-proposal");
                 } else {
                   onCreateClick();
@@ -557,7 +610,6 @@ const CommunityTopBar = forwardRef(
               <span className="text-sm font-bold">Create</span>
             </button>
           )}
-          
 
           <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
 
@@ -598,7 +650,9 @@ const CommunityTopBar = forwardRef(
               }}
             >
               <div className="text-right cursor-default hidden lg:block">
-                <p className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
+                <p
+                  className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
+                >
                   {userInfo.name}
                 </p>
                 <span className="text-[10px] text-gray-500 font-medium">
@@ -616,7 +670,12 @@ const CommunityTopBar = forwardRef(
                 <CircleUser size={24} className="lg:w-7 lg:h-7" />
               </button>
               <AnimatePresence>
-                {profileOpen && <ProfileDropdown isDarkMode={isDarkMode} onLogout={handleLogout} />}
+                {profileOpen && (
+                  <ProfileDropdown
+                    isDarkMode={isDarkMode}
+                    onLogout={handleLogout}
+                  />
+                )}
               </AnimatePresence>
             </div>
           </div>
@@ -675,7 +734,11 @@ const CommunityTopBar = forwardRef(
                           : "border-gray-200 bg-gray-50"
                       }`}
                     >
-                      <span className={`text-sm font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>Join Requests</span>
+                      <span
+                        className={`text-sm font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
+                      >
+                        Join Requests
+                      </span>
                       <button onClick={() => setNotifOpen(false)}>
                         <X
                           size={20}

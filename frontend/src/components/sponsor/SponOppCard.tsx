@@ -54,7 +54,7 @@ const SponOppCard : React.FC <SponOppCardProps>= ({
     
     const getFullImageUrl = (url?: string) => {
         if (!url || url === "null" || url === "undefined") {
-            return "https://placehold.co/600x400/e2e8f0/475569?text=No+Image"; 
+            return "https://images.pexels.com/photos/1763075/pexels-photo-1763075.jpeg"; 
         }
         if (url.startsWith("http")) return url; 
         return `http://localhost:5001${url}`;  
@@ -143,7 +143,7 @@ const SponOppCard : React.FC <SponOppCardProps>= ({
                 <div className="space-y-1 mb-4">
                     {/* Price: 1 line (h-5) */}
                     <div className={`flex items-center font-medium h-5 truncate ${isDarkMode ? 'text-slate-400': 'text-slate-700'}`}>
-                        ₹{budget_required.toLocaleString()}
+                        Rs.{budget_required.toLocaleString()}
                     </div>
                     
                     {/* Reach: 1 line (h-5). If empty, it still takes up space! */}

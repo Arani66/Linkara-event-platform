@@ -18,7 +18,7 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
 
     // Check if user is already a member
     const memberCheck = await db.query(
-      'SELECT id FROM users WHERE id = $1 AND community_id = $2',
+      'SELECT user_id FROM community_members WHERE user_id = $1 AND community_id = $2',
       [user_id, community_id]
     );
 
@@ -61,7 +61,25 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
       email: user.email,
     };
 
-    // TODO: Send notification to community admin
+// --- NOTIFY THE COMMUNITY ADMIN ---
+    
+  // 1. Get the Admin's user_id and the club's name directly from the communities table
+  const communityResult = await db.query(
+    'SELECT admin_id, name FROM communities WHERE id = $1',
+    [community_id]
+  );
+
+  if (communityResult.rows.length > 0) {
+    const adminId = communityResult.rows[0].admin_id;
+    const clubName = communityResult.rows[0].name;
+    
+    // 2. Insert the notification (REMOVED 'title' to perfectly match the database schema!)
+    await db.query(
+      `INSERT INTO notifications (user_id, type, message)
+        VALUES ($1, 'JOIN_REQUEST', $2)`,
+      [adminId, `New Join Request: ${user.full_name || 'Someone'} requested to join ${clubName}.`]
+    );
+  }
 
     return res.status(201).json({
       success: true,
@@ -162,12 +180,12 @@ router.put('/:id/accept', authenticate, requireRole('community_admin'), requireA
       // Update join request status
       await db.query(
         'UPDATE join_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
-        ['accepted', id]
+        ['approved', id]
       );
 
       // Add user to community
       await db.query(
-        'UPDATE users SET community_id = $1 WHERE id = $2',
+        'INSERT INTO community_members (community_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
         [community_id, joinRequest.user_id]
       );
 
@@ -258,6 +276,32 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
     return res.json({
       success: true,
       message: 'Join request cancelled',
+    });
+  } catch (error) {
+    console.error('Cancel join request error:', error);
+    return res.status(500).json({ error: 'Failed to cancel join request' });
+  }
+});
+
+// cancelling join request 2
+// Cancel own join request by Community ID
+router.delete('/cancel/:communityId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { communityId } = req.params;
+    const user_id = req.user?.id;
+
+    const result = await db.query(
+      'DELETE FROM join_requests WHERE community_id = $1 AND user_id = $2 AND status = $3 RETURNING id',
+      [communityId, user_id, 'pending']
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'No pending request found to cancel' });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Join request cancelled successfully',
     });
   } catch (error) {
     console.error('Cancel join request error:', error);

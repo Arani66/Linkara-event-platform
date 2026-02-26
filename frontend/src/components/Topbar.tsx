@@ -12,7 +12,7 @@ import {
   MoreVertical,
 } from "lucide-react";
 import { useTheme } from "../App";
-import NotificationDropdown from "./NotificationDropdown";
+import NotificationDropdown from "./community/notification/NotificationDropdown";
 import type { JoinRequest } from "../types/notification";
 
 interface IconButtonProps {
@@ -75,7 +75,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
       title = "Dashboard",
       setIsRightPanelOpen = () => {},
     },
-    ref
+    ref,
   ) => {
     const { isDarkMode, toggleTheme } = useTheme();
     const [notifOpen, setNotifOpen] = useState(false);
@@ -87,7 +87,10 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
     // Close dropdowns when clicking outside
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
-        if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        if (
+          notifRef.current &&
+          !notifRef.current.contains(event.target as Node)
+        ) {
           setNotifOpen(false);
         }
         if (
@@ -99,7 +102,8 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
       };
 
       document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
+      return () =>
+        document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
     return (
@@ -167,10 +171,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
 
         {/* RIGHT */}
         <div className="flex items-center gap-2 md:gap-3">
-          <IconButton
-            icon={isDarkMode ? Sun : Moon}
-            onClick={toggleTheme}
-          />
+          <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
 
           {/* Desktop Icons */}
           <div className="hidden md:flex items-center gap-2">
@@ -254,7 +255,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
                   <span>Calendar</span>
                 </button>
 
-                <button 
+                <button
                   onClick={onHelp}
                   className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
                 >
@@ -293,7 +294,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
                   )}
                 </div>
 
-                <button 
+                <button
                   onClick={onSettings}
                   className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
                 >
@@ -311,7 +312,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 
 export default TopBar;

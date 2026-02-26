@@ -62,11 +62,13 @@ router.get('/members', authenticate, async (req: AuthRequest, res: Response) => 
       return res.status(400).json({ error: 'Community ID required' });
     }
 
+// ✅ FIXED: Use junction table to find members
     const result = await db.query(`
-      SELECT id, full_name, email, created_at as joined_at
-      FROM users
-      WHERE community_id = $1 AND role != 'community_admin'
-      ORDER BY created_at DESC
+      SELECT u.id, u.full_name, u.email, cm.joined_at
+      FROM users u
+      JOIN community_members cm ON u.id = cm.user_id
+      WHERE cm.community_id = $1 AND u.role != 'community_admin'
+      ORDER BY cm.joined_at DESC
     `, [community_id]);
 
     return res.json({
@@ -153,10 +155,11 @@ router.get('/:id/members', authenticate, async (req: AuthRequest, res: Response)
   try {
     const community_id = parseInt(req.params.id);
     const result = await db.query(`
-      SELECT id, full_name, email, created_at as joined_at 
-      FROM users 
-      WHERE community_id = $1 AND role != 'community_admin' 
-      ORDER BY created_at DESC
+      SELECT u.id, u.full_name, u.email, cm.joined_at 
+      FROM users u 
+      JOIN community_members cm ON u.id = cm.user_id 
+      WHERE cm.community_id = $1 AND u.role != 'community_admin' 
+      ORDER BY cm.joined_at DESC
     `, [community_id]);
     
     return res.json({ 
@@ -254,7 +257,11 @@ router.post('/', authenticate, requireAdmin, upload.single('logo'), async (req: 
       RETURNING *
     `, [name, description || null, logo_url, admin_id]);
     
-    await db.query('UPDATE users SET community_id = $1 WHERE id = $2', [result.rows[0].id, admin_id]);
+    // ✅ FIXED: Add admin to junction table instead of users table
+    await db.query(
+      'INSERT INTO community_members (community_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', 
+      [result.rows[0].id, admin_id]
+    );
     
     return res.status(201).json({ 
       success: true, 

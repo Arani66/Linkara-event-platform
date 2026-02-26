@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """
-Generate embeddings for all sponsorship listings
-Run this after seeding the database with sample listings
+Generate embeddings for all sponsorship opportunities.
+Run this after seeding the database with sample opportunities.
 """
 
 import requests
@@ -14,35 +14,38 @@ load_dotenv()
 
 AI_BACKEND_URL = "http://localhost:8000"
 DATABASE_URL = os.getenv("DATABASE_URL")
+INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY", "your-internal-api-key")
 
-def get_all_listings():
-    """Fetch all sponsorship listings from database"""
+def get_all_opportunities():
+    """Fetch all active sponsorship opportunities from database"""
     conn = psycopg2.connect(DATABASE_URL, sslmode='require')
     cursor = conn.cursor()
     
+    # ✅ Updated: table is now sponsorship_opportunities
     query = """
         SELECT id, title, description, category, location 
-        FROM sponsorship_listing 
+        FROM sponsorship_opportunities 
         WHERE is_active = true
         ORDER BY id
     """
     
     cursor.execute(query)
-    listings = cursor.fetchall()
+    opportunities = cursor.fetchall()
     
     cursor.close()
     conn.close()
     
-    return listings
+    return opportunities
 
-def generate_embedding(listing_id, text):
+def generate_embedding(opportunity_id, text):
     """Call AI backend to generate and store embedding"""
     try:
         response = requests.post(
             f"{AI_BACKEND_URL}/api/embed-listing",
             json={
-                "listing_id": listing_id,
-                "text": text
+                "listing_id": opportunity_id,
+                "text": text,
+                "api_key": INTERNAL_API_KEY,  # ✅ Required by EmbeddingRequest model
             },
             timeout=10
         )
@@ -55,26 +58,23 @@ def generate_embedding(listing_id, text):
         return False, str(e)
 
 def main():
-    print("🤖 Generating embeddings for all sponsorship listings...")
+    print("🤖 Generating embeddings for all sponsorship opportunities...")
     print("=" * 60)
     
-    # Get all listings
-    listings = get_all_listings()
-    print(f"\n📊 Found {len(listings)} sponsorship listings\n")
+    opportunities = get_all_opportunities()
+    print(f"\n📊 Found {len(opportunities)} sponsorship opportunities\n")
     
     success_count = 0
     failed_count = 0
     
-    for listing in listings:
-        listing_id, title, description, category, location = listing
+    for opportunity in opportunities:
+        opp_id, title, description, category, location = opportunity
         
-        # Combine text for embedding
         text = f"{title} {description or ''} {category or ''} {location or ''}".strip()
         
-        print(f"Processing listing #{listing_id}: {title[:50]}...")
+        print(f"Processing opportunity #{opp_id}: {title[:50]}...")
         
-        # Generate embedding
-        success, result = generate_embedding(listing_id, text)
+        success, result = generate_embedding(opp_id, text)
         
         if success:
             print(f"  ✅ Embedding generated successfully")
@@ -83,14 +83,13 @@ def main():
             print(f"  ❌ Failed: {result}")
             failed_count += 1
         
-        # Small delay to avoid overwhelming the server
         sleep(0.5)
     
     print("\n" + "=" * 60)
     print(f"🎉 Complete!")
     print(f"   ✅ Success: {success_count}")
     print(f"   ❌ Failed: {failed_count}")
-    print(f"   📊 Total: {len(listings)}")
+    print(f"   📊 Total: {len(opportunities)}")
     print("\n💡 Next step: Test AI agent with semantic search!")
     print("   Example: 'Find tech events in Colombo'")
 
