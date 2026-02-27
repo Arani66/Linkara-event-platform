@@ -10,7 +10,7 @@ import Calendar from "../../components/Calendar";
 import Filter from "../../components/Filter";
 import { Filter as FilterIcon, X } from "lucide-react";
 import { sponsorshipAPI } from "../../api/sponsorships.api";
-import ViewProposalModal from "../sponsor/SponsorViewProposalModal";
+import ViewProposalModal from "../../components/sponsor/SponsorViewProposalModal";
 import { useMemo } from "react";
 
 // Import the Create Sponsorship Event form component
@@ -145,18 +145,32 @@ const CommunityAdminSponsorship: React.FC = () => {
 
               <div className="flex flex-col lg:flex-row gap-8 items-start w-full">
                 <div className="flex-1 w-full">
-                  <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
-                    {currentCards.map((card) => (
-                      <SponOppCard
-                        key={card.id}
-                        {...card}
-                        onClick={() => setSelectedOpportunity(card)}
-                        onEdit={card.id ? handleEdit : undefined}
-                        onDelete={card.id ? handleDelete : undefined}
-                        // NEED TO PUT API LOGIC HERE
-                      />
-                    ))}
-                  </div>
+                  
+                  {filteredSponsorships.length === 0 ? (
+                    <div className={`flex flex-col items-center justify-center py-24 rounded-2xl border-2 border-dashed ${
+                      isDarkMode ? "border-slate-800 bg-slate-900/50" : "border-gray-200 bg-gray-50/50"
+                    }`}>
+                      <FilterIcon size={48} className={`mb-4 opacity-20 ${isDarkMode ? "text-slate-400" : "text-gray-400"}`} />
+                      <h3 className={`text-lg font-bold mb-2 ${isDarkMode ? "text-slate-300" : "text-gray-700"}`}>
+                        No opportunities found
+                      </h3>
+                      <p className={`text-sm italic text-center max-w-sm ${isDarkMode ? "text-slate-500" : "text-gray-500"}`}>
+                        You don't have any sponsorship opportunities matching these filters. Try adjusting them or create a new one!
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
+                      {currentCards.map((card) => (
+                        <SponOppCard
+                          key={card.id}
+                          {...card}
+                          onClick={() => setSelectedOpportunity(card)}
+                          onEdit={card.id ? handleEdit : undefined}
+                          onDelete={card.id ? handleDelete : undefined}
+                        />
+                      ))}
+                    </div>
+                  )}
 
                   {totalPages > 1 && (
                     <div className="flex items-center justify-center gap-6 mt-12 mb-8">

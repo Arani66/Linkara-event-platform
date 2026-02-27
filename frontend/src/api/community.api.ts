@@ -110,4 +110,11 @@ export const communityAPI = {
   delete: async (id: number): Promise<void> => {
     await apiClient.delete(`/communities/${id}`);
   },
+
+  // Leave a community (users)
+  leaveCommunity: async (communityId: number) => {
+    // We pass the communityId into the URL just like we did in the backend route
+    const response = await apiClient.delete(`/communities/${communityId}/leave`);
+    return response.data;
+  },
 };

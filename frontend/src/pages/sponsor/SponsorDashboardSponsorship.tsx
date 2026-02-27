@@ -8,7 +8,7 @@ import Calendar from "../../components/Calendar";
 import Filter from "../../components/Filter";
 import { Filter as FilterIcon, X } from "lucide-react";
 import { sponsorshipAPI } from "../../api/sponsorships.api";
-import ViewProposalModal from "./SponsorViewProposalModal";
+import ViewProposalModal from "../../components/sponsor/SponsorViewProposalModal";
 
 const SponsorshipDashboardSponsorship: React.FC = () => {
   const { isDarkMode } = useTheme();
@@ -119,17 +119,33 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
                 </button>
               </div>
 
-              {/* Cards Grid */}
+              {/* Cards Grid & Empty State */}
               <div className="w-full">
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                  {currentCards.map((card) => (
-                    <SponOppCard
-                      key={card.id}
-                      {...card}
-                      onClick={() => setSelectedOpportunity(card)}
-                    />
-                  ))}
-                </div>
+                {filteredSponsorships.length === 0 ? (
+                  // --- UPGRADED EMPTY STATE ---
+                  <div className={`flex flex-col items-center justify-center py-24 rounded-2xl border-2 border-dashed ${
+                    isDarkMode ? "border-slate-800 bg-slate-900/50" : "border-gray-200 bg-gray-50/50"
+                  }`}>
+                    <FilterIcon size={48} className={`mb-4 opacity-20 ${isDarkMode ? "text-slate-400" : "text-gray-400"}`} />
+                    <h3 className={`text-lg font-bold mb-2 ${isDarkMode ? "text-slate-300" : "text-gray-700"}`}>
+                      No opportunities found
+                    </h3>
+                    <p className={`text-sm italic text-center max-w-sm ${isDarkMode ? "text-slate-500" : "text-gray-500"}`}>
+                      We couldn't find any sponsorship proposals matching your current search or category filter. Try adjusting your filters.
+                    </p>
+                  </div>
+                ) : (
+                  // --- THE NORMAL GRID ---
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    {currentCards.map((card) => (
+                      <SponOppCard
+                        key={card.id}
+                        {...card}
+                        onClick={() => setSelectedOpportunity(card)}
+                      />
+                    ))}
+                  </div>
+                )}
 
                 {/* Pagination Controls */}
                 {totalPages > 1 && (

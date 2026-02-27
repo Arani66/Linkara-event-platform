@@ -358,68 +358,75 @@ function CreateSponEvent({isOpen,onSubmit,onCancel}:CreateEventSponProps) {
     const [showSuccess, setShowSuccess] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const submitHandler = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // In your CreateSponEvent component
+
+const submitHandler = async (e: React.FormEvent) => {
+  e.preventDefault();
+  
+  if (isSubmitting) return;
+  setIsSubmitting(true);
+  
+  console.log("Form Submitted! Packaging data...");
+
+  // ✅ Create FormData to send files
+  const formData = new FormData();
+  
+  // Add text fields
+  formData.append('title', name);
+  formData.append('description', Des);
+  formData.append('category', Event);
+  formData.append('location', Location);
+  formData.append('budget_required', budget);
+  formData.append('event_date', date.toISOString().split("T")[0]);
+  formData.append('contact_email', email);
+  formData.append('event_reach', reach);
+  formData.append('visibility', Access);
+  if (Time) formData.append('event_time', Time);
+  
+  // ✅ Add image file (first one only)
+  if (image[0]) {
+    formData.append('image', image[0]);
+    console.log('📸 Adding image:', image[0].name);
+  }
+  
+  // ✅ Add PDF file (first one only)
+  if (documents[0]) {
+    formData.append('pdf', documents[0]);
+    console.log('📄 Adding PDF:', documents[0].name);
+  }
+
+  try {
+    // ✅ Send FormData instead of JSON
+    await sponsorshipAPI.createWithFiles(formData);
     
-    // Stop the user from clicking twice!
-    if (isSubmitting) return; 
+    setShowSuccess(true);
     
-    // Freeze the form immediately
-    setIsSubmitting(true);
-    console.log("Form Submitted! Packaging data...");
+    setTimeout(() => {
+      // Reset form
+      setName('');
+      setDate(new Date());
+      setTime('');
+      setLocation('');
+      setAccess('Public');
+      setDes('');
+      setEvent('');
+      setBudget('');
+      setEmail('');
+      setReach('');
+      setDocuments([null, null]);
+      setImage([null, null]);
 
-    const eventData = {
-        title: name,
-        description: Des,
-        category: Event,
-        location: Location,
-        budget_required: budget,
-        event_date: date.toISOString().split("T")[0],
-        contact_email: email,
-        event_reach: reach,
-        visibility: Access,
-        event_time: Time !== '' ? Time : undefined,
-        
-        // Explicitly send null for now. 
-        // When we do Supabase, you'll just swap these nulls for the Supabase URLs!
-        image_url: null, 
-        pdf_url: null
-    };  
+      setShowSuccess(false);
+      setIsSubmitting(false);
+      onCancel();
+    }, 2000);
 
-    try {
-      // Throw the package at the backend. Wait for the real database success!
-      await sponsorshipAPI.create(eventData);
-      
-      // Show the banner! 
-      setShowSuccess(true); 
-      
-      // Wait 2 seconds, wipe everything clean, and close!
-      setTimeout(() => {
-        // --- THE FORM WIPERS ---
-        setName('');
-        setDate(new Date());
-        setTime('');
-        setLocation('');
-        setAccess('Public');
-        setDes('');
-        setEvent('');
-        setBudget('');
-        setEmail('');
-        setReach('');
-        setDocuments([null, null]);
-        setImage([null, null]);
-
-        setShowSuccess(false);  // Turn off banner for next time
-        setIsSubmitting(false); // Unfreeze button for next time
-        onCancel();             // Close the modal
-      }, 2000); 
-
-    } catch (error) {
-      console.error("Failed to create event:", error);
-      alert("Error creating event. Check the console!");
-      setIsSubmitting(false); // Unfreeze so they can try again
-    }
-  };
+  } catch (error) {
+    console.error("Failed to create event:", error);
+    alert("Error creating event. Check the console!");
+    setIsSubmitting(false);
+  }
+};
     if (!isOpen) return null;
             
   return (

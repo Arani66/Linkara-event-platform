@@ -26,6 +26,17 @@ export const sponsorshipAPI = {
         const response: any = await apiClient.get('/sponsorships');
         return response.data;
     },
+
+      //  NEW: Create sponsorship with files
+    createWithFiles: async (formData: FormData): Promise<any> => {
+        const response = await apiClient.post('/sponsorships', formData, {
+        headers: {
+        'Content-Type': 'multipart/form-data',
+        },
+    });
+    return response.data;
+    },
+
     create: async (eventData: any) => {
         const response = await apiClient.post('/sponsorships', eventData);
         return response.data;
