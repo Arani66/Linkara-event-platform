@@ -27,18 +27,41 @@ export const sponsorshipAPI = {
         return response.data;
     },
 
-      //  NEW: Create sponsorship with files
-    createWithFiles: async (formData: FormData): Promise<any> => {
-        const response = await apiClient.post('/sponsorships', formData, {
-        headers: {
-        'Content-Type': 'multipart/form-data',
-        },
-    });
-    return response.data;
+    // Get a single sponsorship by ID
+    getById: async (id: number) => {
+        const response = await apiClient.get(`/sponsorships/${id}`);
+        return response.data;
     },
 
+    // Create sponsorship with files
+    createWithFiles: async (formData: FormData): Promise<any> => {
+        const response = await apiClient.post('/sponsorships', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+        return response.data;
+    },
+
+    // Legacy create (without files)
     create: async (eventData: any) => {
         const response = await apiClient.post('/sponsorships', eventData);
+        return response.data;
+    },
+
+    // ADDED: Update sponsorship with files!
+    updateWithFiles: async (id: number, formData: FormData): Promise<any> => {
+        const response = await apiClient.put(`/sponsorships/${id}`, formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+        return response.data;
+    },
+
+    // ADDED: Delete sponsorship!
+    delete: async (id: number) => {
+        const response = await apiClient.delete(`/sponsorships/${id}`);
         return response.data;
     }
 };
