@@ -19,7 +19,7 @@ DROP TABLE IF EXISTS sponsorship_opportunities CASCADE;
 -- EXISTING TABLES (KEPT AS-IS)
 -- ============================================================
 
--- 1. Users table (EXISTING - Enhanced with new fields)
+-- 1. Users table (Updated for Many-to-Many Communities)
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS users (
   interests JSONB,
   is_admin BOOLEAN DEFAULT false,
   is_approved BOOLEAN DEFAULT false,
-  community_id INTEGER,
+  -- ❌ REMOVED: community_id INTEGER (Moved to junction table below!)
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
@@ -98,6 +98,19 @@ CREATE INDEX idx_communities_admin ON communities(admin_id);
 -- Add foreign key for users.community_id
 ALTER TABLE users ADD CONSTRAINT fk_users_community 
   FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE SET NULL;
+
+-- ==========================================
+-- JUNCTION TABLE: Users <-> Communities
+-- ==========================================
+CREATE TABLE IF NOT EXISTS community_members (
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  community_id INTEGER REFERENCES communities(id) ON DELETE CASCADE,
+  joined_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  PRIMARY KEY (user_id, community_id) -- A user can only join the same community once
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_members_user_id ON community_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_community_members_community_id ON community_members(community_id);  
 
 -- 5. Join requests table
 CREATE TABLE IF NOT EXISTS join_requests (

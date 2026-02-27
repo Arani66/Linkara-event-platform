@@ -12,6 +12,7 @@ export interface AuthRequest extends Request {
     role: 'volunteer' | 'sponsor' | 'community_admin' | 'platform_admin';
     is_approved: boolean;
     community_id?: number;
+    community_ids?: number[];
     isAdmin?: boolean;
   };
 }

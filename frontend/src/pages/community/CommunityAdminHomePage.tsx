@@ -424,9 +424,12 @@ const CommunityAdminDashboard: React.FC = () => {
                       </button>
                     ))}
 
-                    {/* ✅ Members pill replaced with MembersRemove component */}
+                    {/*  Members pill replaced with MembersRemove component */}
                     <div className="ml-auto">
-                      <MembersRemove memberCount={memberCount} />
+                      <MembersRemove 
+                        memberCount={memberCount} 
+                        onMemberRemoved={() => setMemberCount((prev) => Math.max(0, prev - 1))} 
+                    />
                     </div>
                   </div>
                 </div>

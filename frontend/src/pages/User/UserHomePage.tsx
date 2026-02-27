@@ -1,6 +1,6 @@
 import Filter from "../../components/Filter";
 import { useTheme } from "../../App";
-import SponsorTopBar from "../../components/sponsor/SponsorTopbar";
+import UserTopBar from "../../components/Users/UserTopbar";
 import Sidebar from "../../components/Sidebar";
 import RightPanel from "../../components/RightPanelwithFilter";
 import bankBanner from '../../assets/bankBanner.jpg';
@@ -31,7 +31,7 @@ function UserHomePage() {
 
       <Sidebar />
       <div className='flex-1 flex flex-col'>
-        <SponsorTopBar />
+        <UserTopBar />
         <div className="flex flex-1 overflow-hidden">
           <div className={`flex-1 overflow-y-auto p-6 flex flex-col gap-6  ${isDarkMode ? "bg-gray-900 " : "bg-white"}`}>
             <AutoCarousel images={images} interval={3000} />

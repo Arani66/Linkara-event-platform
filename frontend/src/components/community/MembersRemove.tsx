@@ -6,9 +6,10 @@ import { communityAPI, CommunityMember } from "../../api/community.api";
 
 type MembersRemoveProps = {
   memberCount: number;
+  onMemberRemoved: () => void;
 };
 
-const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount }) => {
+const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount, onMemberRemoved }) => {
   const { isDarkMode } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [members, setMembers] = useState<CommunityMember[]>([]);
@@ -55,6 +56,7 @@ const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount }) => {
     try {
       await communityAPI.removeMember(memberId);
       setMembers((prev) => prev.filter((m) => m.id !== memberId));
+      onMemberRemoved();
     } catch (err: any) {
       alert(err?.response?.data?.error || err.message || "Failed to remove member");
     } finally {
