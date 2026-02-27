@@ -1,1 +1,1 @@
-UPDATE users SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK' WHERE email IN ('testadmin@example.com', 'communityadmin1@example.com', 'sponsor1@example.com', 'volunteer1@example.com', 'volunteer2@example.com');
+UPDATE users SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK' WHERE email IN ('testadmin@example.com', 'communityadmin1@example.com', 'sponsor1@example.com', 'volunteer1@example.com', 'volunteer2@example.com', 'iitrot.admin@test.com', 'iittoast.admin@test.com');

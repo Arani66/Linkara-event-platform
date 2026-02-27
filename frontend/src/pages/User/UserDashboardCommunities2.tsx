@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Sidebar from "../../components/Sidebar";
-import TopBar from "../../components/Topbar";
+import UserTopBar from "../../components/Users/UserTopbar";
 import CommunityCard from "../../components/community/CommunityCard";
 import { useTheme } from "../../App";
 import Footer from "../../components/Footer";
@@ -42,8 +42,9 @@ const UserDashboardCommunities2: React.FC = () => {
   const [posts, setPosts] = useState<any[]>([]);
   const [myCommunities, setMyCommunities] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentCommunityId, setCurrentCommunityId] = useState<number | null>(null); // ✅ Track which community we're viewing
-
+  const [currentCommunityId, setCurrentCommunityId] = useState<number | null>(
+    null,
+  ); // Track which community we're viewing
 
   // --- FETCH THE REAL DATA ---
   useEffect(() => {
@@ -74,8 +75,9 @@ const UserDashboardCommunities2: React.FC = () => {
         }
 
         // 2. Get the FRESH array of community IDs
-        const latestCommunityIds = currentUser.community_ids || 
-                                   (currentUser.community_id ? [currentUser.community_id] : []);
+        const latestCommunityIds =
+          currentUser.community_ids ||
+          (currentUser.community_id ? [currentUser.community_id] : []);
 
         // 3. Determine which community feed to show
         const finalTargetId = activeCommunityId || latestCommunityIds[0];
@@ -86,7 +88,7 @@ const UserDashboardCommunities2: React.FC = () => {
           return;
         }
 
-     // ✅ Store the current community ID in state
+        // ✅ Store the current community ID in state
         setCurrentCommunityId(finalTargetId);
 
         console.log("🎯 Fetching feed for community ID:", finalTargetId); // ✅ Debug log
@@ -177,13 +179,13 @@ const UserDashboardCommunities2: React.FC = () => {
     try {
       setLoading(true);
       await communityAPI.leaveCommunity(communityId);
-      
+
       // ✅ Refresh user data
       const freshUser = await authAPI.getCurrentUser();
       if (freshUser) {
         localStorage.setItem("user", JSON.stringify(freshUser));
       }
-      
+
       navigate("/user/communities"); // Kick them back to the main dashboard
     } catch (error) {
       console.error("Failed to leave:", error);
@@ -196,7 +198,7 @@ const UserDashboardCommunities2: React.FC = () => {
     <div className="flex flex-col md:flex-row h-screen w-full overflow-hidden bg-[#F8F9FA] dark:bg-slate-950">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 h-full">
-        <TopBar />
+        <UserTopBar />
 
         <main className="flex-1 flex overflow-hidden relative">
           {/* MIDDLE SCROLL SECTION (The Feed) */}
@@ -204,17 +206,30 @@ const UserDashboardCommunities2: React.FC = () => {
             className={`flex-1 flex flex-col overflow-y-auto relative ${isDarkMode ? "bg-slate-900" : "bg-[#F4F4F4]"}`}
           >
             <div className="flex-1 pb-20 max-w-[680px] mx-auto w-full px-4 py-6">
-              {/* Back Button */}
-              <button
-                onClick={() => navigate("/user/communities")}
-                className={`mb-4 text-sm font-bold flex items-center hover:underline transition-colors ${
-                  isDarkMode
-                    ? "text-slate-300 hover:text-white"
-                    : "text-[#04445F] hover:text-[#4EBE81]"
-                }`}
-              >
-                ← Back to Communities
-              </button>
+              {/* Flex container for back and leave buttons */}
+              <div className="flex items-center justify-between mb-4">
+                {/* Back Button (Left) */}
+                <button
+                  onClick={() => navigate("/user/communities")}
+                  className={`text-sm font-bold flex items-center hover:underline transition-colors ${
+                    isDarkMode
+                      ? "text-slate-300 hover:text-white"
+                      : "text-[#04445F] hover:text-[#4EBE81]"
+                  }`}
+                >
+                  ← Back to Communities
+                </button>
+
+                {/* Leave Community Button (Right) */}
+                {currentCommunityId && (
+                  <button
+                    onClick={() => handleLeaveCommunity(currentCommunityId)}
+                    className="text-xs font-bold text-red-500 hover:text-white hover:bg-red-500 border border-red-500 px-3 py-1.5 rounded-lg transition-all"
+                  >
+                    Leave Community
+                  </button>
+                )}
+              </div>
 
               {/* TAB NAVIGATION */}
               <div
@@ -280,41 +295,33 @@ const UserDashboardCommunities2: React.FC = () => {
                   )}
                 </div>
               </div>
-              {/* DEDICATED LEAVE BUTTON FOR CURRENT FEED */}
-              {currentCommunityId && (
-                <button
-                  onClick={() => handleLeaveCommunity(currentCommunityId)}
-                  className="text-xs font-bold text-red-500 hover:text-white hover:bg-red-500 border border-red-500 px-3 py-1.5 rounded-lg transition-all"
-                >
-                  Leave Community
-                </button>
-              )}
             </div>
             <Footer />
           </div>
 
           {/* RIGHT SIDEBAR */}
-{/* RIGHT SIDEBAR */}
-<aside
-  className={`hidden lg:flex w-1/4 flex-col p-6 overflow-y-auto border-l z-10 ${isDarkMode ? "bg-slate-950 border-slate-800" : "bg-white border-gray-200"}`}
->
-  <h2
-    className={`text-sm font-bold mb-4 ${isDarkMode ? "text-slate-100" : "text-[#04445F]"}`}
-  >
-    My Communities
-  </h2>
-  <div className="flex flex-col gap-3"> {/* ✅ Changed gap-4 to gap-3 for tighter spacing */}
-    {myCommunities.map((card) => (
-      <CommunityCard
-        key={card.id}
-        {...card}
-        compact={true}  //Force compact view in sidebar
-        isActive={card.id === currentCommunityId}  //Highlight the active one
-        onLeave={handleLeaveCommunity}
-      />
-    ))}
-  </div>
-</aside>
+          <aside
+            className={`hidden lg:flex w-1/4 flex-col p-6 overflow-y-auto border-l z-10 ${isDarkMode ? "bg-slate-950 border-slate-800" : "bg-white border-gray-200"}`}
+          >
+            <h2
+              className={`text-sm font-bold mb-4 ${isDarkMode ? "text-slate-100" : "text-[#04445F]"}`}
+            >
+              My Communities
+            </h2>
+            <div className="flex flex-col gap-3">
+              {" "}
+              {/* ✅ Changed gap-4 to gap-3 for tighter spacing */}
+              {myCommunities.map((card) => (
+                <CommunityCard
+                  key={card.id}
+                  {...card}
+                  compact={true} //Force compact view in sidebar
+                  isActive={card.id === currentCommunityId} //Highlight the active one
+                  onLeave={handleLeaveCommunity}
+                />
+              ))}
+            </div>
+          </aside>
         </main>
       </div>
     </div>

@@ -253,7 +253,7 @@ const CommunityCard: React.FC<CommunityProps> = ({
                 className="flex-1 border border-gray-300 hover:bg-gray-200 bg-white font-medium text-sm py-2.5 text-gray-700"
                 onClick={handleClosePopup}
               >
-                Cancel
+                Close
               </Button>
             </div>
           </div>
