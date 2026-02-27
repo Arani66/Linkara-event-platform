@@ -17,7 +17,7 @@ router.get(
       // ✅ ADDED: Check if they are a system/platform admin!
       const isPlatformAdmin = req.user?.isAdmin || userRole === 'platform_admin'; 
 
-      console.log(`🔍 DEBUG: User ${userId} with role ${userRole} fetching sponsorships`);
+      //console.log(`🔍 DEBUG: User ${userId} with role ${userRole} fetching sponsorships`);
 
       let query = '';
       let values: any[] = [];
@@ -122,7 +122,7 @@ router.post(
       }
 
       const community_id = communityResult.rows[0].id;
-      console.log(`✅ User ${userId} creating sponsorship for community ${community_id}`);
+      //console.log(`✅ User ${userId} creating sponsorship for community ${community_id}`);
 
       const {
         title, description, category, location, budget_required,
@@ -135,8 +135,8 @@ router.post(
       const image_url = files?.image?.[0] ? `/uploads/${files.image[0].filename}` : null;
       const pdf_url = files?.pdf?.[0] ? `/uploads/${files.pdf[0].filename}` : null;
 
-      console.log('📸 Uploaded image:', image_url);
-      console.log('📄 Uploaded PDF:', pdf_url);
+      //console.log('📸 Uploaded image:', image_url);
+      //console.log('📄 Uploaded PDF:', pdf_url);
 
       if (!title) {
         return res.status(400).json({ error: 'Title is required' });
@@ -160,7 +160,7 @@ router.post(
       const result = await db.query(query, values);
       const newOpportunity = result.rows[0];
 
-      console.log('✅ Sponsorship opportunity created:', newOpportunity.id);
+      //console.log('✅ Sponsorship opportunity created:', newOpportunity.id);
 
       // Generate embedding
       try {
@@ -261,7 +261,7 @@ router.put(
         params
       );
 
-      console.log('✅ Sponsorship opportunity updated:', result.rows[0].id);
+      //console.log('✅ Sponsorship opportunity updated:', result.rows[0].id);
 
       // ✅ Regenerate embedding if content fields changed
       if (title !== undefined || description !== undefined || category !== undefined || location !== undefined) {

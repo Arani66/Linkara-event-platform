@@ -196,8 +196,8 @@ router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) =>
     const eventsResult = await db.query(eventsQuery + ' ORDER BY created_at DESC', params);
     const postsResult  = await db.query(postsQuery  + ' ORDER BY created_at DESC', params);
 
-    console.log(`✅ Feed access granted for user ${userId} to community ${community_id}`);
-    console.log(`Found ${eventsResult.rows.length} events, ${postsResult.rows.length} posts`);
+    //console.log(`✅ Feed access granted for user ${userId} to community ${community_id}`);
+    //console.log(`Found ${eventsResult.rows.length} events, ${postsResult.rows.length} posts`);
 
     return res.json({ success: true, data: { events: eventsResult.rows, posts: postsResult.rows } });
   } catch (error) {

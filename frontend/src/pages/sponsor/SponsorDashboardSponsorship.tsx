@@ -4,11 +4,10 @@ import SponsorTopBar from "../../components/sponsor/SponsorTopbar";
 import SponOppCard, { SponsorshipProps } from "../../components/sponsor/SponOppCard";
 import { useTheme } from "../../App";
 import Footer from "../../components/Footer";
-import Calendar from "../../components/Calendar";
-import Filter from "../../components/Filter";
 import { Filter as FilterIcon, X } from "lucide-react";
 import { sponsorshipAPI } from "../../api/sponsorships.api";
 import ViewProposalModal from "../../components/sponsor/SponsorViewProposalModal";
+import SponsorRightPanel from "../../components/sponsor/SponsorRightPanel";
 
 const SponsorshipDashboardSponsorship: React.FC = () => {
   const { isDarkMode } = useTheme();
@@ -176,7 +175,7 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
                   </div>
                 )}
               </div>
-            </div> {/* ✅ FIXED: Missing closing div for padding wrapper added here! */}
+            </div> 
 
             {/* Footer */}
             <div className="w-full mt-auto">
@@ -185,63 +184,16 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
           </main>
 
           {/* --- RIGHT PANEL (Filter & Calendar) --- */}
-          {/* ✅ FIXED: Removed the duplicate nested container completely. */}
-          <aside
-            className={`
-              /* Mobile styles: Fixed overlay sliding in from the right */
-              fixed inset-y-0 right-0 z-50 w-80 shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col
-              ${isRightPanelOpen ? "translate-x-0" : "translate-x-full"}
-              
-              /* Desktop styles: Static block taking up the right side permanently */
-              lg:relative lg:transform-none lg:shadow-none lg:border-l lg:translate-x-0 lg:z-auto lg:flex-shrink-0 lg:w-80
-              
-              /* Colors */
-              ${isDarkMode ? "bg-slate-900 border-gray-700" : "bg-white border-gray-200"}
-            `}
-          >
-            {/* Mobile Close Button Header */}
-            <div className="flex items-center justify-between p-4 lg:hidden border-b border-gray-200 dark:border-gray-800 shrink-0">
-              <span className={`font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
-                Filters & Calendar
-              </span>
-              <button
-                onClick={() => setIsRightPanelOpen(false)}
-                className={`p-2 rounded-full transition-colors ${isDarkMode ? "hover:bg-slate-800 text-white" : "hover:bg-gray-100 text-slate-800"}`}
-              >
-                <X size={24} />
-              </button>
-            </div>
-
-            {/* Sidebar Content */}
-            <div id="sidebar-content" className="p-4 lg:p-0 flex flex-col gap-6 overflow-y-auto lg:overflow-visible">
-              {/* Filter Section */}
-              <div className="p-4 m-2">
-                <h3 className={`font-bold mb-3 ${isDarkMode ? "text-white" : "text-gray-800"}`}>
-                  Filter by Category
-                </h3>
-                <select
-                  value={filterCategory}
-                  onChange={(e) => setFilterCategory(e.target.value)}
-                  className={`w-full p-2.5 rounded-lg border focus:ring-2 focus:ring-[#04445F] outline-none transition-all ${
-                    isDarkMode 
-                      ? "bg-gray-800 border-gray-700 text-white" 
-                      : "bg-white border-gray-300 text-gray-800"
-                  }`}
-                >
-                  <option value="">All Categories</option>
-                  {categoryOptions.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className={`p-4 m-2`}>
-                <Calendar />
-              </div>
-            </div>
-          </aside>
+            <SponsorRightPanel
+            isDarkMode={isDarkMode}
+            isMobileOpen={isRightPanelOpen}
+            onClose={() => setIsRightPanelOpen(false)}
+            // Pass your specific filter options and state:
+            categories={categoryOptions}
+            filterCategory={filterCategory}
+            onCategoryChange={(value) => setFilterCategory(value)}
+          />
+                
         </div>
 
         {/* --- MODALS & OVERLAYS --- */}
