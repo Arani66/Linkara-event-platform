@@ -2,7 +2,8 @@ import React, { useState, useContext, useEffect } from 'react';
 import styled from 'styled-components';
 import { ChevronDown, Send, Plus, Trash2, TrendingUp, TrendingDown, Edit2, X, Eye } from 'lucide-react';
 import { ThemeContext } from '../../App';
-import SponsorsDisplayView from '../../components/SponsorsDisplayView';
+import AdminTopbar from '../../components/mainAdmin/AdminTopbar';
+import SponsorsDisplayView from '../../components/mainAdmin/SponsorsDisplayView';
 import { adminAPI, AdminSponsor } from '../../api/admin.api';
 
 // --- Types ---
@@ -1028,8 +1029,19 @@ const AdminSponsorsPage = () => {
     };
 
     return (
-        <DashboardContainer $isDarkMode={isDarkMode}>
-            {/* Header Section */}
+        <>
+            <AdminTopbar
+                searchText=""
+                setSearchText={() => {}}
+                showCreateButton={false}
+                onSearch={() => {}}
+                onHelp={() => {}}
+                onNotifications={() => {}}
+                onSettings={() => {}}
+            />
+
+            <DashboardContainer $isDarkMode={isDarkMode}>
+                {/* Header Section */}
             <HeaderSection $isDarkMode={isDarkMode}>
                 <HeaderTitleRow>
                     <TitleIcon>🤝</TitleIcon>
@@ -1272,7 +1284,8 @@ const AdminSponsorsPage = () => {
                     </PreviewCloseButton>
                 </PreviewModalOverlay>
             )}
-        </DashboardContainer>
+            </DashboardContainer>
+        </>
     );
 };
 
