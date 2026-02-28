@@ -5,7 +5,7 @@ import React, {
     useCallback,
     KeyboardEvent,
 } from "react";
-import { useTheme } from "../../../App";
+import { useTheme } from "../../App";
 import { ChatMessage, ChatStatus } from "./chatbot/types";
 import { getMockReply } from "./chatbot/mock";
 
@@ -111,7 +111,6 @@ const ChatbotWidget: React.FC = () => {
         const trimmed = inputText.trim();
         if (!trimmed || status !== "idle") return;
 
-        // Add user message
         const userMsg: ChatMessage = {
             id: generateId(),
             role: "user",
@@ -155,7 +154,9 @@ const ChatbotWidget: React.FC = () => {
     const popupBg = isDarkMode ? "bg-gray-900 text-gray-100" : "bg-white text-gray-900";
     const headerBg = isDarkMode ? "bg-gray-800" : "";
     const borderColor = isDarkMode ? "border-gray-700" : "border-gray-200";
-    const inputBg = isDarkMode ? "bg-gray-800 text-gray-100 placeholder-gray-500" : "bg-gray-50 text-gray-800 placeholder-gray-400";
+    const inputBg = isDarkMode
+        ? "bg-gray-800 text-gray-100 placeholder-gray-500"
+        : "bg-gray-50 text-gray-800 placeholder-gray-400";
 
     return (
         <>
@@ -184,7 +185,6 @@ const ChatbotWidget: React.FC = () => {
                     style={!isDarkMode ? { background: "#04445F" } : undefined}
                 >
                     <div className="flex items-center gap-2.5">
-                        {/* Animated pulse dot */}
                         <span className="relative flex h-3 w-3">
                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
                             <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500" />
@@ -199,7 +199,6 @@ const ChatbotWidget: React.FC = () => {
                         aria-label="Close chat"
                         className="w-7 h-7 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors"
                     >
-                        {/* X icon */}
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <line x1="18" y1="6" x2="6" y2="18" />
                             <line x1="6" y1="6" x2="18" y2="18" />
@@ -252,7 +251,7 @@ const ChatbotWidget: React.FC = () => {
                 <div className={`border-t ${borderColor}`} />
 
                 {/* Input area */}
-                <div className={`flex items-end gap-2 px-3 py-3 flex-shrink-0`}>
+                <div className="flex items-end gap-2 px-3 py-3 flex-shrink-0">
                     <textarea
                         ref={textareaRef}
                         value={inputText}
@@ -284,7 +283,6 @@ const ChatbotWidget: React.FC = () => {
             `}
                         style={{ background: "#04445F" }}
                     >
-                        {/* Send icon */}
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <line x1="22" y1="2" x2="11" y2="13" />
                             <polygon points="22 2 15 22 11 13 2 9 22 2" />
@@ -314,37 +312,23 @@ const ChatbotWidget: React.FC = () => {
         `}
                 style={{ background: "#04445F" }}
             >
-                {/* AI Robot head icon */}
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    width="28"
-                    height="28"
-                    viewBox="0 0 64 64"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
                     fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                     className="transition-transform duration-300"
                     style={{ transform: isOpen ? "scale(0.85)" : "scale(1)" }}
                 >
-                    {/* Antenna */}
-                    <line x1="32" y1="6" x2="32" y2="14" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
-                    <circle cx="32" cy="5" r="2.5" fill="white" />
-                    {/* Head */}
-                    <rect x="10" y="14" width="44" height="34" rx="7" ry="7" fill="white" fillOpacity="0.15" stroke="white" strokeWidth="2.5" />
-                    {/* Eyes */}
-                    <circle cx="22" cy="28" r="4" fill="white" />
-                    <circle cx="42" cy="28" r="4" fill="white" />
-                    <circle cx="23" cy="27" r="1.5" fill="#04445F" />
-                    <circle cx="43" cy="27" r="1.5" fill="#04445F" />
-                    {/* Mouth / grille */}
-                    <rect x="19" y="37" width="26" height="5" rx="2.5" fill="white" fillOpacity="0.4" stroke="white" strokeWidth="1.5" />
-                    <line x1="26" y1="37" x2="26" y2="42" stroke="white" strokeWidth="1.2" />
-                    <line x1="32" y1="37" x2="32" y2="42" stroke="white" strokeWidth="1.2" />
-                    <line x1="38" y1="37" x2="38" y2="42" stroke="white" strokeWidth="1.2" />
-                    {/* Ear nubs */}
-                    <rect x="5" y="24" width="5" height="10" rx="2" fill="white" fillOpacity="0.5" />
-                    <rect x="54" y="24" width="5" height="10" rx="2" fill="white" fillOpacity="0.5" />
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
 
-                {/* Unread badge (visible when closed and messages exist) */}
+                {/* Unread badge */}
                 {!isOpen && messages.length > 0 && (
                     <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] flex items-center justify-center font-bold">
                         {messages.filter((m) => m.role === "bot").length}
