@@ -123,12 +123,13 @@ router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   }
 });
 
-// ✅ Accept join request — fixed: removed community_members INSERT (table doesn't exist)
+// ✅ Accept join request — UPDATED: Re-added community_members INSERT for many-to-many architecture
 router.put('/:id/accept', authenticate, requireRole('community_admin'), requireApproval, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const community_id = req.user?.community_id;
 
+    // 1. Get the request details
     const requestResult = await db.query(
       'SELECT user_id, community_id, status FROM join_requests WHERE id = $1',
       [id]
@@ -140,23 +141,34 @@ router.put('/:id/accept', authenticate, requireRole('community_admin'), requireA
 
     const joinRequest = requestResult.rows[0];
 
+    // Security check: Only the admin of THIS community can accept
     if (joinRequest.community_id !== community_id) {
       return res.status(403).json({ error: 'Access denied' });
     }
 
+    // Don't accept a request that's already handled
     if (joinRequest.status !== 'pending') {
       return res.status(400).json({ error: 'This request has already been processed' });
     }
 
+    // 2. Start the Database Transaction
     await db.query('BEGIN');
     try {
-      // Update join request to approved
+      // Step A: Update the join request status
       await db.query(
         'UPDATE join_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
         ['approved', id]
       );
 
-      // Increment member count
+      // Step B: IMPORTANT! Insert the user into the community_members bridge table!
+      await db.query(
+        `INSERT INTO community_members (user_id, community_id) 
+         VALUES ($1, $2) 
+         ON CONFLICT DO NOTHING`, // Prevent crashing if they are somehow already in it
+        [joinRequest.user_id, community_id]
+      );
+
+      // Step C: Increment member count for community stats
       await db.query(
         'UPDATE communities SET member_count = member_count + 1 WHERE id = $1',
         [community_id]

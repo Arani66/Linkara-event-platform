@@ -328,8 +328,13 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
             </div>
           </div>
 
+        </div>
+
+        {/* RIGHT: Actions */}
+        <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
+          {/* Desktop Create */}
           {showCreateButton && (
-            <div className="hidden md:flex flex-shrink-0">
+            <div className="hidden md:flex flex-shrink-0 mr-4">
               <button
                 ref={createBtnRef}
                 onClick={onCreate || onCreateClick}
@@ -344,10 +349,6 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
               </button>
             </div>
           )}
-        </div>
-
-        {/* RIGHT: Actions */}
-        <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
           {/* Mobile Search */}
           <div className="sm:hidden relative" ref={searchRef}>
             <IconButton

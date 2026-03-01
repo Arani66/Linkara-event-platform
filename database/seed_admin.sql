@@ -44,6 +44,34 @@ SET
   role = 'community_admin',
   is_approved = true;
 
+-- Rotaract Admin
+INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, is_approved)
+VALUES (
+  'iitrot.admin@test.com',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  'IIT Rotaract Admin',
+  'Rotaract Admin',
+  'community_admin',
+  'IIT Rotaract Club',
+  true
+)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', role = 'community_admin', is_approved = true;
+
+-- Toastmasters Admin
+INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, is_approved)
+VALUES (
+  'iittoast.admin@test.com',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  'IIT Toastmasters Admin',
+  'Toastmasters Admin',
+  'community_admin',
+  'IIT Toastmasters',
+  true
+)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', role = 'community_admin', is_approved = true;  
+
 -- ============================================================
 -- 3. CREATE COMMUNITY FOR TEST ADMIN
 -- ============================================================

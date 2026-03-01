@@ -1,6 +1,6 @@
 import Filter from "../../components/Filter";
 import { useTheme } from "../../App";
-import SponsorTopBar from "../../components/sponsor/SponsorTopbar";
+import UserTopBar from "../../components/Users/UserTopbar";
 import Sidebar from "../../components/Sidebar";
 import RightPanel from "../../components/RightPanelwithFilter";
 import bankBanner from '../../assets/bankBanner.jpg';
@@ -9,7 +9,7 @@ import shopbanner from '../../assets/shopbanner.jpg';
 import { Images } from "lucide-react";
 import AutoCarousel from "../../components/Users/Slider";
 import EventCard from "../../components/EventCard";
-import ChatbotWidget from "./components/ChatbotWidget";
+
 function UserHomePage() {
   // You would typically get isDarkMode from a global context or state
   const { isDarkMode } = useTheme();
@@ -31,7 +31,7 @@ function UserHomePage() {
 
       <Sidebar />
       <div className='flex-1 flex flex-col'>
-        <SponsorTopBar />
+        <UserTopBar />
         <div className="flex flex-1 overflow-hidden">
           <div className={`flex-1 overflow-y-auto p-6 flex flex-col gap-6  ${isDarkMode ? "bg-gray-900 " : "bg-white"}`}>
             <AutoCarousel images={images} interval={3000} />
@@ -45,8 +45,6 @@ function UserHomePage() {
         </div>
       </div>
 
-      {/* AI Chatbot widget — fixed overlay, does not affect layout */}
-      <ChatbotWidget />
 
     </div>
 
