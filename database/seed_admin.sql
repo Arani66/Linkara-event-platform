@@ -52,7 +52,7 @@ SELECT
   'IEEE Student Branch',
   'Technology and innovation community',
   u.id,
-  2
+  0
 FROM users u
 WHERE u.email = 'testadmin@example.com'
 ON CONFLICT DO NOTHING;
