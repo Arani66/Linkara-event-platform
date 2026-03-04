@@ -80,7 +80,7 @@ SELECT
   'IEEE Student Branch',
   'Technology and innovation community',
   u.id,
-  2
+  0
 FROM users u
 WHERE u.email = 'testadmin@example.com'
 ON CONFLICT DO NOTHING;
@@ -108,6 +108,24 @@ VALUES (
 )
 ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
+
+-- Create community for communityadmin1
+INSERT INTO communities (name, description, admin_id, member_count)
+SELECT 
+  'Tech Community Club',
+  'Technology and innovation community',
+  u.id,
+  0
+FROM users u
+WHERE u.email = 'communityadmin1@example.com'
+ON CONFLICT DO NOTHING;
+
+-- Update communityadmin1's community_id
+UPDATE users 
+SET community_id = (
+  SELECT id FROM communities WHERE name = 'Tech Community Club'
+)
+WHERE email = 'communityadmin1@example.com';
 
 -- Pending Sponsor
 INSERT INTO users (email, password_hash, full_name, first_name, role, company_name, is_approved)

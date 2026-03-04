@@ -1,10 +1,7 @@
 import React, { useState } from "react";
 import { Calendar } from "lucide-react";
-import { Clock } from "lucide-react";
-import { Locate } from "lucide-react";
 import { ChevronDown } from "lucide-react";
 import { DollarSign } from "lucide-react";
-import { MailCheck } from "lucide-react";
 import { Image } from "lucide-react";
 import { Book } from "lucide-react";
 import { red } from "@mui/material/colors";
@@ -23,18 +20,6 @@ type DateFieldprops = {
   setDate: React.Dispatch<React.SetStateAction<Date>>;
 };
 
-type TimeFieldprops = {
-  Time: string;
-  setTime: React.Dispatch<React.SetStateAction<string>>;
-};
-type LocationFieldprops = {
-  Location: string;
-  setLocation: React.Dispatch<React.SetStateAction<string>>;
-};
-type AccessFieldprops = {
-  Access: string;
-  setAccess: React.Dispatch<React.SetStateAction<string>>;
-};
 type DescriptionFieldprops = {
   Des: string;
   setDes: React.Dispatch<React.SetStateAction<string>>;
@@ -61,10 +46,7 @@ type BudgetFieldProps = {
   budget: string;
   setBudget: React.Dispatch<React.SetStateAction<string>>;
 };
-type EmailFieldProps = {
-  email: string;
-  setEmail: React.Dispatch<React.SetStateAction<string>>;
-};
+
 type EventReachFieldProps = {
   reach: string;
   setReach: React.Dispatch<React.SetStateAction<string>>;
@@ -87,24 +69,7 @@ function EventReachField({ reach, setReach }: EventReachFieldProps) {
     </div>
   );
 }
-function EmailField({ email, setEmail }: EmailFieldProps) {
-  return (
-    <div className="gap-2 flex flex-col">
-      <p className="font-bold">EMAIL</p>
-      <div className="flex items-center">
-        <div className="iconholder">
-          <MailCheck color="white" size={18} className="" />
-        </div>
-        <input
-          type="email"
-          className="BoxField"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </div>
-    </div>
-  );
-}
+
 function BudgetField({ budget, setBudget }: BudgetFieldProps) {
   return (
     <div className="gap-2 flex flex-col">
@@ -243,7 +208,7 @@ function EventField({ Event, setEvent }: EventFieldprops) {
           <option value="">Select category</option>
           <option value="Music">Music</option>
           <option value="Sports">Sports</option>
-          <option value="Tech">Tech</option>
+          <option value="Technology">Tech</option>
           <option value="Dance">Dance</option>
           <option value="Entertainment">Entertainment</option>
         </select>
@@ -285,68 +250,7 @@ function DateField({ date, setDate }: DateFieldprops) {
     </div>
   );
 }
-function TimeField({ Time, setTime }: TimeFieldprops) {
-  return (
-    <div className="gap-2 flex flex-col">
-      <p className="font-bold">TIME</p>
-      <div className="flex items-center">
-        <div className="iconholder">
-          <Clock color="white" size={18} className="" />
-        </div>
-        <input
-          className="BoxField"
-          type="time"
-          value={Time}
-          onChange={(e) => setTime(e.target.value)}
-        />
-      </div>
-    </div>
-  );
-}
-function LocationField({ Location, setLocation }: LocationFieldprops) {
-  return (
-    <div className="gap-2 flex flex-col">
-      <p className="font-bold">LOCATION</p>
-      <div className="flex items-center">
-        <div className="iconholder">
-          <Locate color="white" size={18} className="" />
-        </div>
-        <input
-          className="BoxField"
-          type="text"
-          value={Location}
-          onChange={(e) => setLocation(e.target.value)}
-        />
-      </div>
-    </div>
-  );
-}
-function AccessField({ Access, setAccess }: AccessFieldprops) {
-  return (
-    <div className="gap-2 flex flex-reverse">
-      <label>
-        <input
-          type="radio"
-          name="category"
-          value="Public"
-          checked={Access === "Public"}
-          onChange={(e) => setAccess(e.target.value)}
-        />
-        PUBLIC
-      </label>
-      <label>
-        <input
-          type="radio"
-          name="category"
-          value="Private"
-          checked={Access === "Private"}
-          onChange={(e) => setAccess(e.target.value)}
-        />
-        PRIVATE
-      </label>
-    </div>
-  );
-}
+
 function DescriptionField({ Des, setDes }: DescriptionFieldprops) {
   return (
     <div className="gap-2 flex flex-col">
@@ -374,15 +278,11 @@ function CreateSponEvent({
 
   const [name, setName] = useState<string>("");
   const [date, setDate] = useState<Date>(new Date());
-  const [Time, setTime] = useState<string>("");
-  const [Location, setLocation] = useState<string>("");
-  const [Access, setAccess] = useState<string>("Public");
   const [Des, setDes] = useState<string>("");
   const [Event, setEvent] = useState<string>("");
   const [documents, setDocuments] = useState<(File | null)[]>([null, null]);
   const [image, setImage] = useState<(File | null)[]>([null, null]);
   const [budget, setBudget] = useState<string>("");
-  const [email, setEmail] = useState<string>("");
   const [reach, setReach] = useState<string>("");
 
   // UI States
@@ -396,15 +296,11 @@ function CreateSponEvent({
       setName(initialData.title || "");
       setDes(initialData.description || "");
       setEvent(initialData.category || "");
-      setLocation(initialData.location || "");
       setBudget(initialData.budget_required?.toString() || "");
       setDate(
         initialData.event_date ? new Date(initialData.event_date) : new Date(),
       );
-      setTime(initialData.event_time || "");
-      setEmail(initialData.contact_email || "");
       setReach(initialData.event_reach || "");
-      setAccess(initialData.visibility || "Public");
       // We leave images/pdfs empty so they don't get overwritten unless the user uploads a new one
       setImage([null, null]);
       setDocuments([null, null]);
@@ -413,13 +309,9 @@ function CreateSponEvent({
       setName("");
       setDes("");
       setEvent("");
-      setLocation("");
       setBudget("");
       setDate(new Date());
-      setTime("");
-      setEmail("");
       setReach("");
-      setAccess("Public");
       setImage([null, null]);
       setDocuments([null, null]);
     }
@@ -432,9 +324,9 @@ function CreateSponEvent({
     setFormError("");
 
     // The Bouncer: Check for empty required fields!
-    if (!name || !Event || !Location || !budget || !email) {
+    if (!name || !Event || !budget) {
       setFormError(
-        "Please fill in all required fields (Heading, Category, Location, Budget, and Email).",
+        "Please fill in all required fields (Heading, Category and Budget).",
       );
       return; // Stop the function right here! Don't talk to the backend.
     }
@@ -454,30 +346,25 @@ function CreateSponEvent({
     formData.append("title", name);
     formData.append("description", Des);
     formData.append("category", Event);
-    formData.append("location", Location);
     formData.append("budget_required", budget);
     formData.append("event_date", date.toISOString().split("T")[0]);
-    formData.append("contact_email", email);
     formData.append("event_reach", reach);
-    formData.append("visibility", Access);
-    if (Time) formData.append("event_time", Time);
 
-    // ✅ Add image file (first one only)
+    //  Add image file (first one only)
     if (image[0]) {
       formData.append("image", image[0]);
       console.log("📸 Adding image:", image[0].name);
     }
 
-    // ✅ Add PDF file (first one only)
+    //  Add PDF file (first one only)
     if (documents[0]) {
       formData.append("pdf", documents[0]);
       console.log("📄 Adding PDF:", documents[0].name);
     }
 
     try {
-      // ✅ SWITCH: Update if editing, Create if new!
+      //  SWITCH: Update if editing, Create if new!
       if (initialData?.id) {
-        // Assuming your API file has an update function setup!
         await sponsorshipAPI.updateWithFiles(initialData.id, formData);
       } else {
         await sponsorshipAPI.createWithFiles(formData);
@@ -488,7 +375,7 @@ function CreateSponEvent({
       setTimeout(() => {
         setShowSuccess(false);
         setIsSubmitting(false);
-        onSubmit(); // ✅ Call onSubmit to tell the parent to refresh the data!
+        onSubmit(); // Call onSubmit to tell the parent to refresh the data!
       }, 2000);
     } catch (error) {
       console.error("Failed to save event:", error);
@@ -517,26 +404,20 @@ function CreateSponEvent({
             <NameField name={name} setName={setName} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <DateField date={date} setDate={setDate} />
-              <TimeField Time={Time} setTime={setTime} />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <LocationField Location={Location} setLocation={setLocation} />
               <BudgetField budget={budget} setBudget={setBudget} />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <EmailField email={email} setEmail={setEmail} />
             </div>
 
             <div className="flex flex-col md:flex-row gap-8">
               <EventField Event={Event} setEvent={setEvent} />
-              <div className="flex flex-col gap-2">
-                <p className="font-bold">VISIBILITY</p>
-                <AccessField Access={Access} setAccess={setAccess} />
-              </div>
+              <EventReachField reach={reach} setReach={setReach} />
             </div>
 
             <DescriptionField Des={Des} setDes={setDes} />
-            <EventReachField reach={reach} setReach={setReach} />
+
             <ImageUpload image={image} setImage={setImage} />
             <DocumentUpload documents={documents} setDocuments={setDocuments} />
 
