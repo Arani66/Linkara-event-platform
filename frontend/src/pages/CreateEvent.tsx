@@ -122,6 +122,7 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
           {/* Hidden file input */}
           <input
             type="file"
+            name="image"
             accept="image/*"
             className="hidden"
             onChange={(e) => handleChange(index, e)}
@@ -175,6 +176,7 @@ export function DocumentUpload({
 
           <input
             type="file"
+            name="documents"
             accept=".pdf,.doc,.docx"
             className="hidden"
             onChange={(e) => handleChange(index, e)}
@@ -198,6 +200,7 @@ function EventField({Event,setEvent}:EventFieldprops){
         {/* Select Field */}
         <select
           value={Event}
+          name="category"
           onChange={(e) => setEvent(e.target.value)}
           className="CategorySelect"
         >
@@ -221,7 +224,7 @@ function NameField({name,setName}:NameFieldprops){
         <div className='gap-2 flex flex-col'>
             
             <p className='font-bold '>HEADING</p>
-            <input type='text' className='CurvedField' value={name} onChange={(e)=>setName(e.target.value)} />
+            <input type='text' name="heading" className='CurvedField' value={name} onChange={(e)=>setName(e.target.value)} />
         </div>
     )
 }
@@ -234,7 +237,7 @@ function DateField({date,setDate}:DateFieldprops){
             <div className='iconholder'>
             <Calendar color='white' size={18} className=''/>
             </div>
-            <input type='date' className="BoxField" value={date.toISOString().split("T")[0]} onChange={(e)=>setDate(new Date(e.target.value))} />
+            <input type='date' className="BoxField" name="event_date" value={date.toISOString().split("T")[0]} onChange={(e)=>setDate(new Date(e.target.value))} />
             </div>
             
 
@@ -249,7 +252,7 @@ function TimeField({Time,setTime}:TimeFieldprops){
             <div className='iconholder'>
             <Clock color='white' size={18} className=''/>
             </div>
-            <input className="BoxField" type='time' value={Time} onChange={(e)=>setTime(e.target.value)} />
+            <input className="BoxField" name="event_time" type='time' value={Time} onChange={(e)=>setTime(e.target.value)} />
             </div>
         </div>
     );
@@ -262,7 +265,7 @@ function LocationField({Location,setLocation}:LocationFieldprops){
             <div className='iconholder'>
             <Locate color='white' size={18} className=''/>
             </div>
-            <input className="BoxField" type='text' value={Location} onChange={(e)=>setLocation(e.target.value)} />
+            <input className="BoxField" name="location"  type='text' value={Location} onChange={(e)=>setLocation(e.target.value)} />
             </div>
         </div>
 
@@ -272,11 +275,11 @@ function AccessField({Access,setAccess}:AccessFieldprops){
     return(
         <div className='gap-2 flex flex-reverse'>
             <label >
-                <input type="radio" name="category" value="Public" checked={Access==='Public'} onChange={(e)=>setAccess(e.target.value)} />
+                <input type="radio" name="access_type" value="Public" checked={Access==='Public'} onChange={(e)=>setAccess(e.target.value)} />
                 PUBLIC
             </label>
              <label >
-                <input type="radio" name="category" value="Private" checked={Access==='Private'} onChange={(e)=>setAccess(e.target.value)} />
+                <input type="radio" name="access_type" value="Private" checked={Access==='Private'} onChange={(e)=>setAccess(e.target.value)} />
                 PRIVATE
             </label>
 
@@ -289,7 +292,7 @@ function DescriptionField({Des,setDes}:DescriptionFieldprops){
         <div className='gap-2 flex flex-col'>
             <p className='font-bold'>DESCRIPTION</p>
             
-            <textarea  value={Des} onChange={(e)=>setDes(e.target.value)} />
+            <textarea name="description"  value={Des} onChange={(e)=>setDes(e.target.value)} />
         </div>
     )
 }
@@ -305,6 +308,7 @@ type CreateEventProps={
   onCancel:()=>void;
 }
 function CreateEvent({isOpen,onSubmit,onCancel}:CreateEventProps) {
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const { isDarkMode } = useTheme();
     const [name,setName]=useState<string>('');
     const[date,setDate]=useState<Date>(new Date());
@@ -315,15 +319,56 @@ function CreateEvent({isOpen,onSubmit,onCancel}:CreateEventProps) {
     const[Event,setEvent]=useState<string>('');
     const[documents,setDocuments]=useState<(File | null)[]>([null, null]);
     const[image,setImage]=useState<(File|null)[]>([null, null]);
-    const[budget,setBudget]=useState<string>('');
-    const[deadline,setDead]=useState<Date>(new Date());
-    const[email,setEmail]=useState<string>('Enter the contact email here');
-    const[reach,setReach]=useState<string>('Enter the expected reach here');
-    const submitHandler=(e:React.FormEvent)=>{
-        e.preventDefault();
-        console.log("Form Submitted");
-        onCancel(); 
-        
+    const submitHandler = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    const formData = new FormData();
+
+    // Match backend field names EXACTLY
+    formData.append("heading", name);
+    formData.append("event_date", date.toISOString().split("T")[0]);
+    formData.append("event_time", Time);
+    formData.append("location", Location);
+    formData.append("access_type", Access);
+    formData.append("category", Event);
+    formData.append("description", Des);
+    formData.append("community_id", "1");
+
+    // Append images
+    image.forEach((img) => {
+      if (img) {
+        formData.append("image", img);
+      }
+    });
+
+    // Append documents
+    documents.forEach((doc) => {
+      if (doc) {
+        formData.append("documents", doc);
+      }
+    });
+    
+
+    try {
+      const response = await fetch("http://localhost:5001/api/events1", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create event");
+      }
+
+      const data = await response.json();
+      console.log("Event Created:", data);
+
+      onSubmit({ caption: name, label: '', link: '', image, documents });
+    } catch (error) {
+      console.error("Error creating event:", error);
+    }finally{
+      setIsSubmitting(false);
+    }
     };
     return(
       <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
@@ -356,7 +401,7 @@ function CreateEvent({isOpen,onSubmit,onCancel}:CreateEventProps) {
             </div>
             <LocationField Location={Location} setLocation={setLocation} />
             
-            <EmailField email={email} setEmail={setEmail} />
+            
             <AccessField Access={Access} setAccess={setAccess} />
             <EventField Event={Event} setEvent={setEvent} />
             <DescriptionField Des={Des} setDes={setDes} />

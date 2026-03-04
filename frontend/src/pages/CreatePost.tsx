@@ -72,6 +72,7 @@ export function DocumentUpload({
 
           <input
             type="file"
+            name="documents"
             accept=".pdf,.doc,.docx"
             className="hidden"
             onChange={(e) => handleChange(index, e)}
@@ -85,12 +86,12 @@ export function DocumentUpload({
 function LinkField({link,setLink}:LinkFieldProps){
   return(
       <div className='gap-2 flex flex-col'>
-            <p className='font-bold'>LOCATION</p>
+            <p className='font-bold'>LINK</p>
             <div className='flex items-center'>
             <div className='iconholder'>
             <LinkIcon color='white' size={18} className=''/>
             </div>
-               <input type='url' className="BoxField" value={link} onChange={(e)=>(setLink(e.target.value))}/>
+               <input type='url' name="link" className="BoxField" value={link} onChange={(e)=>(setLink(e.target.value))}/>
             </div>
         </div>
 
@@ -101,7 +102,7 @@ function CaptionField({caption,setCaption}:CaptionFieldProps){
 
     <div className='gap-2 flex flex-col'>
     <p className='font-bold'>CAPTION</p>
-    <textarea value={caption} onChange={(e)=>(setCaption(e.target.value))}/>
+    <textarea value={caption}  name="caption" onChange={(e)=>(setCaption(e.target.value))}/>
     </div>
   )
 }
@@ -109,12 +110,12 @@ function LabelField({label,setLabel}:LabelFieldProps){
   const { isDarkMode } = useTheme();
    return(
     <div className='gap-2 flex flex-col'>
-            <p className='font-bold'>LOCATION</p>
+            <p className='font-bold'>LABEL</p>
             <div className='flex items-center'>
             <div className='iconholder'>
             <TagIcon color='white' size={18} className=''/>
             </div>
-               <input type='Text' className="BoxField" value={label} onChange={(e)=>(setLabel(e.target.value))}/>
+               <input type='Text' name="label" className="BoxField" value={label} onChange={(e)=>(setLabel(e.target.value))}/>
             </div>
         </div>
     
@@ -161,6 +162,7 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
           {/* Hidden file input */}
           <input
             type="file"
+            name="image"
             accept="image/*"
             className="hidden"
             onChange={(e) => handleChange(index, e)}
@@ -187,28 +189,62 @@ type CreatePostProps={
 // ... (Keep your other imports)
 
 function CreatePost({ isOpen, onSubmit,onCancel }: CreatePostProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { isDarkMode } = useTheme();
   const [caption, setCaption] = useState<string>('');
   const [label, setLabel] = useState<string>('');
   const [link, setLink] = useState<string>('');
   const [image, setImage] = useState<(File | null)[]>([null]);
   const [documents, setDocuments] = useState<(File | null)[]>([null, null]);
+  
 
   // If the modal isn't open, don't render anything
   if (!isOpen) return null;
 
-  const submitHandler = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log("Form Submitted");
-    const formData = {
-    caption,
-    label,
-    link,
-    image,
-    documents,
-    };
-    onSubmit(formData);
+  const submitHandler = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setIsSubmitting(true);
+  const formData = new FormData();
+
+  // These must match backend exactly
+  formData.append("caption", caption);
+  formData.append("label", label);
+  formData.append("link", link);
+  formData.append("community_id", "1");
+
+  // Append images
+  image.forEach((img) => {
+    if (img) {
+      formData.append("image", img);
+    }
+  });
+
+  // Append documents
+  documents.forEach((doc) => {
+    if (doc) {
+      formData.append("documents", doc);
+    }
+  });
+
+  try {
+    const response = await fetch("http://localhost:5001/api/posts1", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to create post");
+    }
+
+    const data = await response.json();
+    console.log("Post Created:", data);
+    onSubmit({ caption, label, link, image, documents });
     
+  } catch (error) {
+    console.error("Error creating post:", error);
+  }finally{
+    setIsSubmitting(false);
+  }
   };
 
   // createPortal ensures the modal renders at the top level of the HTML body
@@ -257,9 +293,10 @@ function CreatePost({ isOpen, onSubmit,onCancel }: CreatePostProps) {
               </button>
               <button 
                 type="submit" 
+                disabled={isSubmitting}
                 className={`font-medium py-2 px-10 rounded-full transition-all shadow-lg hover:scale-105 active:scale-95 ${isDarkMode ? "bg-[#5be23d] text-black" : "bg-[#003d52] text-white"}`}
               >
-                Post
+                {isSubmitting ? "Posting..." : "Post"}
               </button>
             </div>
           </div>
