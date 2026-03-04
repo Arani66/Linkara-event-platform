@@ -84,3 +84,9 @@ agents_log/              # Default ADK log directory
 # python backend end
 # ================================
 
+# =============================
+# CI/CD & Docker
+# =============================
+.vercel/
+.act/
+
