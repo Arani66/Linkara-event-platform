@@ -183,17 +183,23 @@ type CreatePostProps={
     documents:(File|null)[];
   })=>void;
   onCancel:()=>void;
+  initialData?: {        
+    id?: number;
+    caption?: string;
+    label?: string;
+    link?: string;
+  };
 }
 
  // Import Portal
 // ... (Keep your other imports)
 
-function CreatePost({ isOpen, onSubmit,onCancel }: CreatePostProps) {
+function CreatePost({ isOpen, onSubmit,onCancel,initialData }: CreatePostProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { isDarkMode } = useTheme();
-  const [caption, setCaption] = useState<string>('');
-  const [label, setLabel] = useState<string>('');
-  const [link, setLink] = useState<string>('');
+  const [caption, setCaption] = useState<string>(initialData?.caption ||'');
+  const [label, setLabel] = useState<string>  (initialData?.label ||'');
+  const [link, setLink] = useState<string>(initialData?.link ||'');
   const [image, setImage] = useState<(File | null)[]>([null]);
   const [documents, setDocuments] = useState<(File | null)[]>([null, null]);
   
@@ -203,6 +209,23 @@ function CreatePost({ isOpen, onSubmit,onCancel }: CreatePostProps) {
 
   const submitHandler = async (e: React.FormEvent) => {
   e.preventDefault();
+
+  if (!caption.trim()) {
+    alert("Please enter a caption for the post");
+    return;
+  }
+  if (!label.trim()) {
+    alert("Please enter a label for the post");
+    return;
+  }
+  if (!link.trim()) {
+    alert("Please enter a link for the post");
+    return;
+  }
+  if (!image[0]) {
+    alert("Please upload an image for the post");
+    return;
+  }
   setIsSubmitting(true);
   const formData = new FormData();
 
@@ -227,26 +250,26 @@ function CreatePost({ isOpen, onSubmit,onCancel }: CreatePostProps) {
   });
 
   try {
-    const response = await fetch("http://localhost:5001/api/posts1", {
-      method: "POST",
-      body: formData,
-    });
+  const url = initialData?.id
+    ? `http://localhost:5001/api/posts1/${initialData.id}`
+    : "http://localhost:5001/api/posts1";
 
-    if (!response.ok) {
-      throw new Error("Failed to create post");
-    }
+  const method = initialData?.id ? "PUT" : "POST";
 
-    const data = await response.json();
-    console.log("Post Created:", data);
-    onSubmit({ caption, label, link, image, documents });
-    
-  } catch (error) {
-    console.error("Error creating post:", error);
-  }finally{
-    setIsSubmitting(false);
+  const response = await fetch(url, { method, body: formData });
+
+  if (!response.ok) throw new Error("Failed to save post");
+
+  const data = await response.json();
+  console.log("Post saved:", data);
+
+  onSubmit({ caption, label, link, image, documents });
+} catch (error) {
+  console.error("Error saving post:", error);
+} finally {
+  setIsSubmitting(false);
+}
   }
-  };
-
   // createPortal ensures the modal renders at the top level of the HTML body
   return createPortal(
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
@@ -270,7 +293,9 @@ function CreatePost({ isOpen, onSubmit,onCancel }: CreatePostProps) {
           <span className="text-xl">✕</span>
         </button>
 
-        <h2 className="text-2xl font-bold mb-6">Create Post</h2>
+        <h2 className="text-2xl font-bold mb-6">
+          {initialData?.id ? "Edit Post" : "Create Post"}
+        </h2>
 
         <form onSubmit={submitHandler}>
           <div className='flex flex-col gap-8'>
