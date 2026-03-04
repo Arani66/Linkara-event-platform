@@ -296,36 +296,65 @@ function DescriptionField({Des,setDes}:DescriptionFieldprops){
         </div>
     )
 }
-type CreateEventProps={
-  isOpen:boolean;
-  onSubmit:(data:{
-    caption:string;
-    label:string;
-    link:string;
-    image:(File|null)[];
-    documents:(File|null)[];
-  })=>void;
-  onCancel:()=>void;
+type CreateEventProps = {
+  isOpen: boolean;
+  onSubmit: (data: any) => void;
+  onCancel: () => void;
+  initialData?: {
+    id?: number;
+    heading?: string;
+    event_date?: string;
+    event_time?: string;
+    location?: string;
+    access_type?: string;
+    category?: string;
+    description?: string;
+  };
 }
-function CreateEvent({isOpen,onSubmit,onCancel}:CreateEventProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const { isDarkMode } = useTheme();
-    const [name,setName]=useState<string>('');
-    const[date,setDate]=useState<Date>(new Date());
-    const[Time,setTime]=useState<string>('');
-    const[Location,setLocation]=useState<string>('');
-    const[Access,setAccess]=useState<string>('Public');
-    const[Des,setDes]=useState<string>('Describe your event here ');
-    const[Event,setEvent]=useState<string>('');
-    const[documents,setDocuments]=useState<(File | null)[]>([null, null]);
-    const[image,setImage]=useState<(File|null)[]>([null, null]);
-    const submitHandler = async (e: React.FormEvent) => {
+
+// ✅ ONE single function declaration
+function CreateEvent({ isOpen, onSubmit, onCancel, initialData }: CreateEventProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isDarkMode } = useTheme();
+  const [name, setName] = useState<string>(initialData?.heading || '');
+  const [date, setDate] = useState<Date>(initialData?.event_date ? new Date(initialData.event_date) : new Date());
+  const [Time, setTime] = useState<string>(initialData?.event_time || '');
+  const [Location, setLocation] = useState<string>(initialData?.location || '');
+  const [Access, setAccess] = useState<string>(initialData?.access_type || 'Public');
+  const [Des, setDes] = useState<string>(initialData?.description || '');
+  const [Event, setEvent] = useState<string>(initialData?.category || '');
+  const [documents, setDocuments] = useState<(File | null)[]>([null, null]);
+  const [image, setImage] = useState<(File | null)[]>([null, null]);
+
+  const submitHandler = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!name.trim()) {
+    alert("Please enter a heading for the event");
+    return;
+    }
+    if (!Time) {
+      alert("Please select a time for the event");
+      return;
+    }
+    if (!Location.trim()) {
+      alert("Please enter a location for the event");
+      return;
+    }
+    if (!Event) {
+      alert("Please select a category for the event");
+      return;
+    }
+    if (!Access) {
+    alert("Please select Public or Private for the event");
+    return;
+    }
+    if (!Des.trim() || Des.trim() === "Describe your event here") {
+    alert("Please enter a description for the event");
+    return;
+    }
     setIsSubmitting(true);
 
     const formData = new FormData();
-
-    // Match backend field names EXACTLY
     formData.append("heading", name);
     formData.append("event_date", date.toISOString().split("T")[0]);
     formData.append("event_time", Time);
@@ -335,89 +364,82 @@ function CreateEvent({isOpen,onSubmit,onCancel}:CreateEventProps) {
     formData.append("description", Des);
     formData.append("community_id", "1");
 
-    // Append images
-    image.forEach((img) => {
-      if (img) {
-        formData.append("image", img);
-      }
-    });
-
-    // Append documents
-    documents.forEach((doc) => {
-      if (doc) {
-        formData.append("documents", doc);
-      }
-    });
-    
+    image.forEach((img) => { if (img) formData.append("image", img); });
+    documents.forEach((doc) => { if (doc) formData.append("documents", doc); });
 
     try {
-      const response = await fetch("http://localhost:5001/api/events1", {
-        method: "POST",
-        body: formData,
-      });
+      const url = initialData?.id
+        ? `http://localhost:5001/api/events1/${initialData.id}`
+        : "http://localhost:5001/api/events1";
 
+      const method = initialData?.id ? "PUT" : "POST";
+
+      const response = await fetch(url, { method, body: formData });
       if (!response.ok) {
-        throw new Error("Failed to create event");
+      const errorData = await response.text();
+      console.log("Backend error response:", errorData);
+      throw new Error("Failed to save event");
       }
+      if (!response.ok) throw new Error("Failed to save event");
 
       const data = await response.json();
-      console.log("Event Created:", data);
+      console.log("Event saved:", data);
 
       onSubmit({ caption: name, label: '', link: '', image, documents });
     } catch (error) {
-      console.error("Error creating event:", error);
-    }finally{
+      console.error("Error saving event:", error);
+    } finally {
       setIsSubmitting(false);
     }
-    };
-    return(
-      <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+  };
+
+  return (
+    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className={`relative 
-  w-[95%] md:w-[80%] lg:w-[70%] 
-  max-w-5xl 
-  max-h-[90vh] md:max-h-[85vh]
-  overflow-y-auto 
-  rounded-xl shadow-2xl 
-  p-4 md:p-8
-  animate-in fade-in zoom-in duration-200 
-  ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
+        w-[95%] md:w-[80%] lg:w-[70%] 
+        max-w-5xl 
+        max-h-[90vh] md:max-h-[85vh]
+        overflow-y-auto 
+        rounded-xl shadow-2xl 
+        p-4 md:p-8
+        animate-in fade-in zoom-in duration-200 
+        ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
         
-        {/* Close Button */}
-        <button 
-          onClick={onCancel}
-          className="absolute top-4 right-4 text-gray-500 hover:text-black"
-        >
+        <button onClick={onCancel} className="absolute top-4 right-4 text-gray-500 hover:text-black">
           ✕
         </button>
 
-        <h2 className="text-2xl font-bold mb-6">Create Event</h2>
+        <h2 className="text-2xl font-bold mb-6">
+          {initialData?.id ? "Edit Event" : "Create Event"}
+        </h2>
 
         <form onSubmit={submitHandler}>
           <div className='flex flex-col gap-8'>
             <NameField name={name} setName={setName} />
             <div className="grid grid-cols-2 gap-4">
-               <DateField date={date} setDate={setDate} />
-               <TimeField Time={Time} setTime={setTime} />
+              <DateField date={date} setDate={setDate} />
+              <TimeField Time={Time} setTime={setTime} />
             </div>
             <LocationField Location={Location} setLocation={setLocation} />
-            
-            
             <AccessField Access={Access} setAccess={setAccess} />
             <EventField Event={Event} setEvent={setEvent} />
             <DescriptionField Des={Des} setDes={setDes} />
-            
-            
             <DocumentUpload documents={documents} setDocuments={setDocuments} />
             <ImageUpload image={image} setImage={setImage} />
             
             <div className='flex flex-col md:flex-row md:justify-end gap-4 mt-8'>
-              <button type="button" onClick={onCancel} className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Cancel</button>
-              <button type="submit" className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>Post</button>
+              <button type="button" onClick={onCancel} className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>
+                Cancel
+              </button>
+              <button type="submit" disabled={isSubmitting} className={`font-medium py-2 px-10 rounded-full transition-colors ${isDarkMode ? "bg-[#5be23d] text-white" : "bg-[#003d52] text-white"}`}>
+                {isSubmitting ? "Saving..." : initialData?.id ? "Update" : "Post"}
+              </button>
             </div>
           </div>
         </form>
       </div>
     </div>
-    )
+  );
 }
+
 export default CreateEvent;
