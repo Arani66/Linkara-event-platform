@@ -135,6 +135,10 @@ const CommunityAdminDashboard: React.FC = () => {
          id: e.id,
          eventName: e.heading, 
          description: e.description,
+         eventDate: e.event_date,   // ✅ new
+         eventTime: e.event_time,   // ✅ new
+         location: e.location,      // ✅ new
+         gcategory: e.category, 
          image: e.image_urls?.[0] ? `${API_BASE_URL}/${e.image_urls[0]}` : undefined,
          isPublic: e.access_type === 'Public',        // ✅ convert string → boolean
          createdAt: e.created_at,
