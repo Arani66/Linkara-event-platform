@@ -79,18 +79,20 @@ router.get('/members', authenticate, async (req: AuthRequest, res: Response) => 
   }
 });
 
-// ✅ FIXED: Get current user's community feed (CLEANED - removed old columns)
+// Get current user's community feed (events + posts)
 router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const community_id = req.user?.community_id;
-
+    const community_id = Number(req.user?.community_id);
+    console.log("=== FEED DEBUG ===");
+    console.log("community_id:", community_id);
+    console.log("community_id type:", typeof community_id);
+    console.log("user:", req.user);
     if (!community_id) {
       return res.status(400).json({ error: 'Community ID required' });
     }
 
     const { search, type } = req.query;
     const searchString = typeof search === 'string' ? search : undefined;
-    const typeString = typeof type === 'string' ? type : undefined;
 
     const isMember = req.user?.community_id === community_id;
     const isAdmin = req.user?.isAdmin;
@@ -99,19 +101,30 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ error: 'You must be a member to view this community feed' });
     }
 
-    // ✅ FIXED: Only select columns that exist in new schema
-    let eventsQuery = `SELECT id, title, description, image_url, is_public, created_at FROM events WHERE community_id = $1`;
-    let postsQuery = `SELECT id, caption, description, image_url, created_at FROM posts WHERE community_id = $1`;
+    // Use new tables and columns
+    let eventsQuery = `
+      SELECT id,heading, event_date, event_time, location, access_type, category, description, image_urls, document_urls, created_at
+      FROM events1 
+      WHERE community_id = $1
+    `;
+    let postsQuery = `
+      SELECT id,caption, label, link, image_urls, document_urls, created_at
+      FROM posts1 
+      WHERE community_id = $1
+    `;
 
     const params: any[] = [community_id];
+
     if (searchString) {
-      eventsQuery += ` AND title ILIKE $2`;
+      eventsQuery += ` AND heading ILIKE $2`;
       postsQuery += ` AND caption ILIKE $2`;
       params.push(`%${searchString}%`);
     }
 
     const eventsResult = await db.query(eventsQuery + ' ORDER BY created_at DESC', params);
     const postsResult = await db.query(postsQuery + ' ORDER BY created_at DESC', params);
+    console.log("Posts result:", postsResult.rows);   // ✅ add this
+    console.log("Events result:", eventsResult.rows); // ✅ add this
 
     return res.json({
       success: true,
@@ -125,7 +138,6 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
     return res.status(500).json({ error: 'Failed to fetch community feed' });
   }
 });
-
 // Get specific community stats
 router.get('/:id/stats', authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -173,25 +185,32 @@ router.get('/:id/members', authenticate, async (req: AuthRequest, res: Response)
 router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const community_id = parseInt(req.params.id);
-    const { search, type } = req.query;
+    const { search } = req.query;
     const searchString = typeof search === 'string' ? search : undefined;
-    const typeString = typeof type === 'string' ? type : undefined;
 
     const isMember = req.user?.community_id === community_id;
     const isAdmin = req.user?.isAdmin;
-    
+
     if (!isMember && !isAdmin) {
       return res.status(403).json({ error: 'Access denied' });
     }
 
-    // ✅ FIXED: Only select columns that exist in new schema
-    let eventsQuery = `SELECT id, title, description, image_url, is_public, created_at FROM events WHERE community_id = $1`;
-    let postsQuery = `SELECT id, caption, description, image_url, created_at FROM posts WHERE community_id = $1`;
-    
+    // Use new tables and columns
+    let eventsQuery = `
+      SELECT id,heading, event_date, event_time, location, access_type, category, description, image_urls, document_urls, created_at
+      FROM events1 
+      WHERE community_id = $1
+    `;
+    let postsQuery = `
+      SELECT id,caption, label, link, image_urls, document_urls, created_at
+      FROM posts1 
+      WHERE community_id = $1
+    `;
+
     const params: any[] = [community_id];
 
     if (searchString) {
-      eventsQuery += ` AND title ILIKE $2`;
+      eventsQuery += ` AND heading ILIKE $2`;
       postsQuery += ` AND caption ILIKE $2`;
       params.push(`%${searchString}%`);
     }
@@ -201,13 +220,13 @@ router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) =>
 
     return res.json({
       success: true,
-      data: { 
-        events: eventsResult.rows, 
-        posts: postsResult.rows 
+      data: {
+        events: eventsResult.rows,
+        posts: postsResult.rows,
       }
     });
   } catch (error) {
-    console.error('Get feed error:', error);
+    console.error('Get feed by ID error:', error);
     return res.status(500).json({ error: 'Failed to fetch community feed' });
   }
 });
