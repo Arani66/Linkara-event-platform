@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { MoreVertical, Clock } from "lucide-react";
+import { MoreVertical, Clock, CalendarIcon, MapPin, Tag } from "lucide-react";
 import VisibilityBadge from "./VisibilityBadge";
 import { useTheme } from "../App";
 
@@ -7,6 +7,10 @@ export interface EventCardProps {
   id: number;
   eventName: string;
   description: string;
+  eventDate?: string;  
+  eventTime?: string;   
+  location?: string;    
+  category?: string;    
   tags?: string[];
   image?: string;
   isPublic: boolean;
@@ -19,6 +23,10 @@ const NewEventCard: React.FC<EventCardProps> = ({
   id,
   eventName,
   description,
+  eventDate,
+  eventTime,
+  location,
+  category,
   tags = [],
   image,
   isPublic,
@@ -125,21 +133,42 @@ const NewEventCard: React.FC<EventCardProps> = ({
       )}
 
       {/* Event Content */}
+      
       <div className="p-5">
-        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>{eventName}</h3>
-        <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
-          {description}
-        </p>
-        {tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-4">
-            {tags.map((tag, idx) => (
-              <span key={idx} className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}>
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+        <h3 className={`text-xl font-bold mb-2 ${textColor}`}>{eventName}</h3>
+
+        {/* ✅ NEW: Event details row */}
+        <div className={`flex flex-wrap gap-4 mb-3 text-sm font-medium ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+          {eventDate && (
+            <span className={`flex items-center gap-2 pt-1 pb-1 pr-3 pl-0 ${isDarkMode ? "text-[#0a8ab5]" : "text-[#04445f]"}`}>
+              <CalendarIcon size={12} />
+              {new Date(eventDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            </span>
+          )}
+          {eventTime && (
+            <span className={`flex items-center gap-2 px-3 py-1 ${isDarkMode ? "text-[#0a8ab5]" : "text-[#04445f]"}`}>
+              <Clock size={12} />
+              {eventTime}
+            </span>
+          )}
+          {location && (
+            <span className={`flex items-center gap-2 px-3 py-1 ${isDarkMode ? "text-[#0a8ab5]" : "text-[#04445f]"}`}>
+              <MapPin size={12} />
+              {location}
+            </span>
+          )}
+          {category && (
+            <span className={`flex items-center gap-2 px-3 py-1 ${isDarkMode ? "text-[#0a8ab5]" : "text-[#04445f]"}`}>
+              <Tag size={12} />
+              {category}
+            </span>
+          )}
+        </div>
+
+  <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
+    {description}
+  </p>
+</div>
 
       {/* Footer */}
       <div className={`px-5 py-3 border-t ${isDarkMode ? "border-gray-700" : "border-gray-300"}`}>
