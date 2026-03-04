@@ -27,6 +27,10 @@ type Event = {
   image?: string;
   isPublic: boolean;
   createdAt?: string;
+  eventDate?: string;   
+  eventTime?: string;   
+  location?: string;    
+  category?: string;
 };
 
 type Post = {
@@ -35,6 +39,8 @@ type Post = {
   description: string;
   image?: string;
   createdAt?: string;
+  label?: string;       
+  link?: string;        
 };
 
 type JoinRequest = {
@@ -209,6 +215,24 @@ const CommunityAdminDashboard: React.FC = () => {
   const handleEditEvent = (id: number) => {
     setEditingItem({ type: 'event', id });
     handleSetActiveForm('event');
+  };
+
+  const handleDeletePost = async (id: number) => {
+  try {
+    await fetch(`http://localhost:5001/api/posts1/${id}`, { method: "DELETE" });
+    await fetchDashboardData(); // ✅ refresh feed
+  } catch (err) {
+    console.error("Failed to delete post:", err);
+  }
+  };
+
+  const handleDeleteEvent = async (id: number) => {
+    try {
+      await fetch(`http://localhost:5001/api/events1/${id}`, { method: "DELETE" });
+      await fetchDashboardData(); // ✅ refresh feed
+    } catch (err) {
+      console.error("Failed to delete event:", err);
+    }
   };
 
   
@@ -434,12 +458,14 @@ const filteredPosts = posts.filter((p) =>
                               <EventPostCard
                                 {...item}
                                 onEdit={() => handleEditPost(item.id)}
+                                onDelete={() => handleDeletePost(item.id)} 
                                 
                               />
                             ) : (
                               <NewEventCard
                                 {...item}
                                 onEdit={() => handleEditEvent(item.id)}
+                                onDelete={() => handleDeleteEvent(item.id)}
                                 
                               />
                             )}
@@ -493,6 +519,12 @@ const filteredPosts = posts.filter((p) =>
                 }}
                 onCancel={() => handleSetActiveForm(null)}
                 isOpen={activeForm === "post"}
+                initialData={currentPost ? {          // ✅ pass existing post data
+                  id: currentPost.id,
+                  caption: currentPost.heading,
+                  label: currentPost.label,
+                  link: currentPost.link,
+                } : undefined}
                
               />
            
@@ -507,6 +539,16 @@ const filteredPosts = posts.filter((p) =>
                 }}
                 onCancel={() => handleSetActiveForm(null)}
                 isOpen={activeForm === "event"}
+                initialData={currentEvent ? {         // ✅ pass existing event data
+                id: currentEvent.id,
+                heading: currentEvent.eventName,
+                event_date: currentEvent.eventDate,
+                event_time: currentEvent.eventTime,
+                location: currentEvent.location,
+                access_type: currentEvent.isPublic ? 'Public' : 'Private',
+                category: currentEvent.category,
+                description: currentEvent.description,
+              } : undefined}
                 
               />
             
