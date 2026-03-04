@@ -9,7 +9,7 @@ import shopbanner from '../../assets/shopbanner.jpg';
 import { Images } from "lucide-react";
 import AutoCarousel from "../../components/Users/Slider";
 import EventCard from "../../components/EventCard";
-import ChatbotWidget from "./components/ChatbotWidget";
+
 function UserHomePage() {
   // You would typically get isDarkMode from a global context or state
   const { isDarkMode } = useTheme();
@@ -45,8 +45,6 @@ function UserHomePage() {
         </div>
       </div>
 
-      {/* AI Chatbot widget — fixed overlay, does not affect layout */}
-      <ChatbotWidget />
 
     </div>
 

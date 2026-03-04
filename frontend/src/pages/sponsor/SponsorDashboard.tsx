@@ -4,6 +4,7 @@ import { ChevronDown, Send } from 'lucide-react';
 import SponsorTopBar from '../../components/sponsor/SponsorTopbar';
 import SponsorSidebar from '../../components/sponsor/SponsorSidebar';
 import { adminAPI, AdminSponsor } from '../../api/admin.api';
+import ChatbotWidget from '../../components/sponsor/ChatbotWidget';
 
 // --- Types ---
 interface Sponsor {
@@ -371,7 +372,7 @@ const SendProposalButton = styled.button`
 // --- Component ---
 const SponsorDashboard = () => {
     const [expandedCard, setExpandedCard] = useState<string | null>(null);
-    
+
     // Default dummy data (IDs match database)
     const defaultSponsors: Sponsor[] = [
         {
@@ -440,7 +441,7 @@ const SponsorDashboard = () => {
                 setLoading(true);
                 setError(null);
                 const data = await adminAPI.getSponsors();
-                
+
                 // Transform API data to UI format
                 const transformedData: Sponsor[] = data.map((sponsor: AdminSponsor) => ({
                     id: sponsor.id.toString(),
@@ -519,118 +520,121 @@ const SponsorDashboard = () => {
 
                         {/* Leaderboard Cards */}
                         {!loading && !error && (
-                        <LeaderboardGrid>
-                            {leaderboardSponsors.map((sponsor) => (
-                                <LeaderboardCard key={sponsor.id} $tier={sponsor.tier}>
-                                    {/* Tier Badge */}
-                                    <BadgeContainer>
-                                        <TierBadge $tier={sponsor.tier}>
-                                            {sponsor.tier}
-                                        </TierBadge>
-                                    </BadgeContainer>
+                            <LeaderboardGrid>
+                                {leaderboardSponsors.map((sponsor) => (
+                                    <LeaderboardCard key={sponsor.id} $tier={sponsor.tier}>
+                                        {/* Tier Badge */}
+                                        <BadgeContainer>
+                                            <TierBadge $tier={sponsor.tier}>
+                                                {sponsor.tier}
+                                            </TierBadge>
+                                        </BadgeContainer>
 
-                                    {/* Rank Badge */}
-                                    <RankBadge>
-                                        {sponsor.rank}
-                                    </RankBadge>
+                                        {/* Rank Badge */}
+                                        <RankBadge>
+                                            {sponsor.rank}
+                                        </RankBadge>
 
-                                    {/* Logo and Info */}
-                                    <CardContent>
-                                        <LargeLogo>{sponsor.logo}</LargeLogo>
-                                        <SponsorName>{sponsor.name}</SponsorName>
-                                        <SponsorCategory>{sponsor.category}</SponsorCategory>
+                                        {/* Logo and Info */}
+                                        <CardContent>
+                                            <LargeLogo>{sponsor.logo}</LargeLogo>
+                                            <SponsorName>{sponsor.name}</SponsorName>
+                                            <SponsorCategory>{sponsor.category}</SponsorCategory>
 
-                                        {/* Stats */}
-                                        <StatsContainer>
-                                            <StatRow>
-                                                <StatLabel>Total sponsored</StatLabel>
-                                                <StatValue>{sponsor.totalSponsored}</StatValue>
-                                            </StatRow>
-                                            <StatRow>
-                                                <StatLabel>Events</StatLabel>
-                                                <StatValue>{sponsor.events}</StatValue>
-                                            </StatRow>
-                                            <StatRow>
-                                                <StatLabel>People reached</StatLabel>
-                                                <StatValue>{sponsor.peopleReached}</StatValue>
-                                            </StatRow>
-                                        </StatsContainer>
+                                            {/* Stats */}
+                                            <StatsContainer>
+                                                <StatRow>
+                                                    <StatLabel>Total sponsored</StatLabel>
+                                                    <StatValue>{sponsor.totalSponsored}</StatValue>
+                                                </StatRow>
+                                                <StatRow>
+                                                    <StatLabel>Events</StatLabel>
+                                                    <StatValue>{sponsor.events}</StatValue>
+                                                </StatRow>
+                                                <StatRow>
+                                                    <StatLabel>People reached</StatLabel>
+                                                    <StatValue>{sponsor.peopleReached}</StatValue>
+                                                </StatRow>
+                                            </StatsContainer>
 
-                                        {/* More Info Button */}
-                                        <MoreInfoButton
-                                            onClick={() =>
-                                                setExpandedCard(expandedCard === sponsor.id ? null : sponsor.id)
-                                            }
-                                        >
-                                            More info
-                                            <RotateIcon $expanded={expandedCard === sponsor.id}>
-                                                <ChevronDown size={16} />
-                                            </RotateIcon>
-                                        </MoreInfoButton>
-                                    </CardContent>
-                                </LeaderboardCard>
-                            ))}
-                        </LeaderboardGrid>
+                                            {/* More Info Button */}
+                                            <MoreInfoButton
+                                                onClick={() =>
+                                                    setExpandedCard(expandedCard === sponsor.id ? null : sponsor.id)
+                                                }
+                                            >
+                                                More info
+                                                <RotateIcon $expanded={expandedCard === sponsor.id}>
+                                                    <ChevronDown size={16} />
+                                                </RotateIcon>
+                                            </MoreInfoButton>
+                                        </CardContent>
+                                    </LeaderboardCard>
+                                ))}
+                            </LeaderboardGrid>
                         )}
 
                         {/* All Sponsors Section */}
                         {!loading && !error && (
-                        <AllSponsorsSection>
-                            <SectionHeader>
-                                <SectionTitleIcon>🎁</SectionTitleIcon>
-                                <SectionTitle>All Sponsors</SectionTitle>
-                            </SectionHeader>
+                            <AllSponsorsSection>
+                                <SectionHeader>
+                                    <SectionTitleIcon>🎁</SectionTitleIcon>
+                                    <SectionTitle>All Sponsors</SectionTitle>
+                                </SectionHeader>
 
-                            <SponsorsList>
-                                {allSponsors.map((sponsor) => (
-                                    <SponsorRowCard key={sponsor.id}>
-                                        <RowContent>
-                                            {/* Logo and Info */}
-                                            <SponsorInfoGroup>
-                                                <LogoCircle>
-                                                    {sponsor.logo}
-                                                </LogoCircle>
-                                                <NameTierGroup>
-                                                    <NameRow>
-                                                        <RowSponsorName>{sponsor.name}</RowSponsorName>
-                                                        <RowTierBadge $tier={sponsor.tier}>
-                                                            {sponsor.tier}
-                                                        </RowTierBadge>
-                                                    </NameRow>
-                                                    <SponsorCategory style={{ margin: 0 }}>{sponsor.category}</SponsorCategory>
-                                                </NameTierGroup>
-                                            </SponsorInfoGroup>
+                                <SponsorsList>
+                                    {allSponsors.map((sponsor) => (
+                                        <SponsorRowCard key={sponsor.id}>
+                                            <RowContent>
+                                                {/* Logo and Info */}
+                                                <SponsorInfoGroup>
+                                                    <LogoCircle>
+                                                        {sponsor.logo}
+                                                    </LogoCircle>
+                                                    <NameTierGroup>
+                                                        <NameRow>
+                                                            <RowSponsorName>{sponsor.name}</RowSponsorName>
+                                                            <RowTierBadge $tier={sponsor.tier}>
+                                                                {sponsor.tier}
+                                                            </RowTierBadge>
+                                                        </NameRow>
+                                                        <SponsorCategory style={{ margin: 0 }}>{sponsor.category}</SponsorCategory>
+                                                    </NameTierGroup>
+                                                </SponsorInfoGroup>
 
-                                            {/* Stats */}
-                                            <StatsGroup>
-                                                <StatItem>
-                                                    <StatItemLabel>Sponsored</StatItemLabel>
-                                                    <StatValue>{sponsor.totalSponsored}</StatValue>
-                                                </StatItem>
-                                                <StatItem>
-                                                    <StatItemLabel>Events</StatItemLabel>
-                                                    <StatValue>{sponsor.events}</StatValue>
-                                                </StatItem>
-                                                <StatItem>
-                                                    <StatItemLabel>Reach</StatItemLabel>
-                                                    <StatValue>{sponsor.peopleReached}</StatValue>
-                                                </StatItem>
+                                                {/* Stats */}
+                                                <StatsGroup>
+                                                    <StatItem>
+                                                        <StatItemLabel>Sponsored</StatItemLabel>
+                                                        <StatValue>{sponsor.totalSponsored}</StatValue>
+                                                    </StatItem>
+                                                    <StatItem>
+                                                        <StatItemLabel>Events</StatItemLabel>
+                                                        <StatValue>{sponsor.events}</StatValue>
+                                                    </StatItem>
+                                                    <StatItem>
+                                                        <StatItemLabel>Reach</StatItemLabel>
+                                                        <StatValue>{sponsor.peopleReached}</StatValue>
+                                                    </StatItem>
 
-                                                {/* Send Proposal Button */}
-                                                <SendProposalButton>
-                                                    <Send size={16} />
-                                                    Send Proposal
-                                                </SendProposalButton>
-                                            </StatsGroup>
-                                        </RowContent>
-                                    </SponsorRowCard>
-                                ))}
-                            </SponsorsList>
-                        </AllSponsorsSection>
+                                                    {/* Send Proposal Button */}
+                                                    <SendProposalButton>
+                                                        <Send size={16} />
+                                                        Send Proposal
+                                                    </SendProposalButton>
+                                                </StatsGroup>
+                                            </RowContent>
+                                        </SponsorRowCard>
+                                    ))}
+                                </SponsorsList>
+                            </AllSponsorsSection>
                         )}
                     </DashboardContainer>
                 </div>
             </div>
+
+            {/* AI Chatbot widget — fixed overlay, sponsor-only */}
+            <ChatbotWidget />
         </div>
     );
 };
