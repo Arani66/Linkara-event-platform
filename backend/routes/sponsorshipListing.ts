@@ -7,6 +7,8 @@ import axios from 'axios';
 
 const router = Router();
 
+const AI_BACKEND_URL = process.env.NODE_BACKEND_URL || 'http://localhost:8000';
+
 // Get all active sponsorship listings (public)
 router.get('/', async (req, res: Response) => {
   try {
@@ -136,7 +138,7 @@ router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, 
     try {
       const embeddingText = `${title} ${description || ''} ${category || ''} ${location || ''}`.trim();
       
-      await axios.post('http://localhost:8000/api/embed-listing', {
+      await axios.post(`${AI_BACKEND_URL}/api/embed-listing`, {
         listing_id: newListing.id,
         text: embeddingText
       }, {
@@ -256,7 +258,7 @@ router.put('/:id', authenticate, upload.single('image'), async (req: AuthRequest
         const updatedListing = result.rows[0];
         const embeddingText = `${updatedListing.title} ${updatedListing.description || ''} ${updatedListing.category || ''} ${updatedListing.location || ''}`.trim();
         
-        await axios.post('http://localhost:8000/api/embed-listing', {
+        await axios.post(`${AI_BACKEND_URL}/api/embed-listing`, {
           listing_id: updatedListing.id,
           text: embeddingText
         }, {

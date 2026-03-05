@@ -5,7 +5,15 @@
       "destination": "https://sdgp-cfo4.onrender.com/api/:path*"
     },
     {
-      "source": "/((?!api).*)",
+      "source": "/ai/:path*",
+      "destination": "https://sdgp-1.onrender.com/:path*"
+    },
+    {
+      "source": "/uploads/:path*",
+      "destination": "https://sdgp-cfo4.onrender.com/uploads/:path*"
+    },
+    {
+      "source": "/((?!api|ai|uploads).*)",
       "destination": "/index.html"
     }
   ]
