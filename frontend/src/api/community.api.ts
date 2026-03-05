@@ -1,4 +1,3 @@
-// src/api/community.api.ts
 import apiClient from './client';
 
 export interface Community {
