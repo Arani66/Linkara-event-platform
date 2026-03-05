@@ -6,6 +6,8 @@ import axios from 'axios';
 
 const router = Router();
 
+const AI_BACKEND_URL = process.env.NODE_BACKEND_URL || 'http://localhost:8000';
+
 // GET all active sponsorships (Filtered by role)
 router.get(
   '/',
@@ -14,15 +16,11 @@ router.get(
     try {
       const userRole = req.user?.role;
       const userId = req.user?.id;
-      // ✅ ADDED: Check if they are a system/platform admin!
       const isPlatformAdmin = req.user?.isAdmin || userRole === 'platform_admin'; 
-
-      //console.log(`🔍 DEBUG: User ${userId} with role ${userRole} fetching sponsorships`);
 
       let query = '';
       let values: any[] = [];
       
-      // ✅ IF SPONSOR OR PLATFORM ADMIN: Show everything!
       if (userRole === 'sponsor' || isPlatformAdmin) {
         query = `
           SELECT so.*, c.name as community_name
@@ -33,7 +31,6 @@ router.get(
         `;
         values = [];
       } 
-      // ✅ IF COMMUNITY ADMIN: Only show their specific club's sponsorships
       else if (userRole === 'community_admin') {
         query = `
           SELECT so.*, c.name as community_name
@@ -51,11 +48,7 @@ router.get(
       }
       
       const result = await db.query(query, values);
-
-      return res.json({
-        success: true,
-        data: result.rows,
-      });
+      return res.json({ success: true, data: result.rows });
 
     } catch (error) {
       console.error('Get sponsorships error:', error);
@@ -64,9 +57,7 @@ router.get(
   }
 );
 
-// ============================================================
 // GET single sponsorship opportunity by ID
-// ============================================================
 router.get(
   '/:id',
   authenticate,
@@ -91,9 +82,7 @@ router.get(
   }
 );
 
-// ============================================================
 // POST create new sponsorship opportunity
-// ============================================================
 router.post(
   '/',
   authenticate,
@@ -109,7 +98,6 @@ router.post(
         return res.status(401).json({ error: 'Unauthorized' });
       }
 
-      // ✅ FIXED: Find which community this admin manages
       const communityResult = await db.query(
         'SELECT id FROM communities WHERE admin_id = $1 LIMIT 1',
         [userId]
@@ -122,20 +110,15 @@ router.post(
       }
 
       const community_id = communityResult.rows[0].id;
-      //console.log(`✅ User ${userId} creating sponsorship for community ${community_id}`);
 
       const {
         title, description, category, budget_required,
         event_date, event_reach
       } = req.body;
 
-      // Get file paths (Using .path to get the subfolders, and replacing Windows backslashes)
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
       const image_url = files?.image?.[0] ? `/${files.image[0].path.replace(/\\/g, '/')}` : null;
       const pdf_url = files?.pdf?.[0] ? `/${files.pdf[0].path.replace(/\\/g, '/')}` : null;
-
-      //console.log('📸 Uploaded image:', image_url);
-      //console.log('📄 Uploaded PDF:', pdf_url);
 
       if (!title) {
         return res.status(400).json({ error: 'Title is required' });
@@ -144,28 +127,24 @@ router.post(
       const query = `
         INSERT INTO sponsorship_opportunities 
         (community_id, title, description, category, budget_required, 
-         event_date, event_reach, 
-         pdf_url, image_url, is_active) 
+         event_date, event_reach, pdf_url, image_url, is_active) 
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true) 
         RETURNING *;
       `;
 
       const values = [
         community_id, title, description, category, budget_required,
-        event_date || null, 
-        event_reach, pdf_url, image_url
+        event_date || null, event_reach, pdf_url, image_url
       ];
 
       const result = await db.query(query, values);
       const newOpportunity = result.rows[0];
 
-      //console.log('✅ Sponsorship opportunity created:', newOpportunity.id);
-
       // Generate embedding
       try {
         const embeddingText = `${title} ${description || ''} ${category || ''}`.trim();
 
-        await axios.post('http://localhost:8000/api/embed-listing', {
+        await axios.post(`${AI_BACKEND_URL}/api/embed-listing`, {
           listing_id: newOpportunity.id,
           text: embeddingText,
           api_key: process.env.INTERNAL_API_KEY,
@@ -189,9 +168,7 @@ router.post(
   }
 );
 
-// ============================================================
 // PUT update sponsorship opportunity
-// ============================================================
 router.put(
   '/:id',
   authenticate,
@@ -204,7 +181,6 @@ router.put(
       const { id } = req.params;
       const userId = req.user?.id;
 
-      // ✅ FIXED: Check if user is admin of the community that owns this opportunity
       const checkResult = await db.query(`
         SELECT so.community_id, c.admin_id 
         FROM sponsorship_opportunities so
@@ -220,14 +196,12 @@ router.put(
       const isPlatformAdmin = req.user?.isAdmin;
 
       if (!isOwner && !isPlatformAdmin) {
-        console.log(`❌ Access denied: User ${userId} tried to edit opportunity ${id}`);
         return res.status(403).json({ error: 'Access denied' });
       }
 
       const {
         title, description, category, budget_required,
-        event_date, event_reach,
-        is_active, pdf_url, image_url
+        event_date, event_reach, is_active
       } = req.body;
 
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
@@ -256,18 +230,16 @@ router.put(
         params
       );
 
-      //console.log('✅ Sponsorship opportunity updated:', result.rows[0].id);
-
-      // ✅ Regenerate embedding if content fields changed
+      // Regenerate embedding if content fields changed
       if (title !== undefined || description !== undefined || category !== undefined) {
         try {
           const updated = result.rows[0];
           const embeddingText = `${updated.title} ${updated.description || ''} ${updated.category || ''}`.trim();
 
-          await axios.post('http://localhost:8000/api/embed-listing', {
+          await axios.post(`${AI_BACKEND_URL}/api/embed-listing`, {
             listing_id: updated.id,
             text: embeddingText,
-            api_key: process.env.INTERNAL_API_KEY || 'your-internal-api-key',
+            api_key: process.env.INTERNAL_API_KEY,
           }, { timeout: 10000 });
 
           console.log(`✅ Embedding updated for opportunity ${updated.id}`);
@@ -289,9 +261,7 @@ router.put(
   }
 );
 
-// ============================================================
 // DELETE (soft delete) sponsorship opportunity
-// ============================================================
 router.delete(
   '/:id',
   authenticate,
@@ -300,7 +270,6 @@ router.delete(
       const { id } = req.params;
       const userId = req.user?.id;
 
-      // ✅ FIXED: Same ownership check
       const checkResult = await db.query(`
         SELECT so.community_id, c.admin_id 
         FROM sponsorship_opportunities so
