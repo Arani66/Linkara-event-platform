@@ -68,25 +68,13 @@ router.get('/members', authenticate, async (req: AuthRequest, res: Response) => 
   }
 });
 
-<<<<<<< HEAD
 // Get current user's community feed (events + posts)
-router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const community_id = Number(req.user?.community_id);
-    console.log("=== FEED DEBUG ===");
-    console.log("community_id:", community_id);
-    console.log("community_id type:", typeof community_id);
-    console.log("user:", req.user);
-    if (!community_id) {
-      return res.status(400).json({ error: 'Community ID required' });
-=======
-// Get current user's community feed
 router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-    // ✅ Get user's first community from community_members table
+    // Get user's first community from community_members table
     const userCommunityResult = await db.query(`
       SELECT community_id FROM community_members WHERE user_id = $1
       UNION
@@ -96,29 +84,20 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
 
     if (userCommunityResult.rows.length === 0) {
       return res.status(400).json({ error: 'You are not a member of any community' });
->>>>>>> main
     }
 
     const community_id = userCommunityResult.rows[0].community_id;
     const { search } = req.query;
     const searchString = typeof search === 'string' ? search : undefined;
 
-<<<<<<< HEAD
-    const isMember = req.user?.community_id === community_id;
-    const isAdmin = req.user?.isAdmin;
-
-    if (!isMember && !isAdmin) {
-      return res.status(403).json({ error: 'You must be a member to view this community feed' });
-    }
-
     // Use new tables and columns
     let eventsQuery = `
-      SELECT id,heading, event_date, event_time, location, access_type, category, description, image_urls, document_urls, created_at
+      SELECT id, heading, event_date, event_time, location, access_type, category, description, image_urls, document_urls, created_at
       FROM events1 
       WHERE community_id = $1
     `;
     let postsQuery = `
-      SELECT id,caption, label, link, image_urls, document_urls, created_at
+      SELECT id, caption, label, link, image_urls, document_urls, created_at
       FROM posts1 
       WHERE community_id = $1
     `;
@@ -127,27 +106,12 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
 
     if (searchString) {
       eventsQuery += ` AND heading ILIKE $2`;
-      postsQuery += ` AND caption ILIKE $2`;
-=======
-    let eventsQuery = `SELECT id, title, description, image_url, is_public, created_at FROM events WHERE community_id = $1`;
-    let postsQuery  = `SELECT id, caption, description, image_url, created_at FROM posts WHERE community_id = $1`;
-    const params: any[] = [community_id];
-
-    if (searchString) {
-      eventsQuery += ` AND title ILIKE $2`;
       postsQuery  += ` AND caption ILIKE $2`;
->>>>>>> main
       params.push(`%${searchString}%`);
     }
 
     const eventsResult = await db.query(eventsQuery + ' ORDER BY created_at DESC', params);
-<<<<<<< HEAD
-    const postsResult = await db.query(postsQuery + ' ORDER BY created_at DESC', params);
-    console.log("Posts result:", postsResult.rows);   // ✅ add this
-    console.log("Events result:", eventsResult.rows); // ✅ add this
-=======
     const postsResult  = await db.query(postsQuery  + ' ORDER BY created_at DESC', params);
->>>>>>> main
 
     return res.json({ success: true, data: { events: eventsResult.rows, posts: postsResult.rows } });
   } catch (error) {
@@ -155,6 +119,7 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
     return res.status(500).json({ error: 'Failed to fetch community feed' });
   }
 });
+
 // Get specific community stats
 router.get('/:id/stats', authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -199,38 +164,10 @@ router.get('/:id/members', authenticate, async (req: AuthRequest, res: Response)
   }
 });
 
+// Get specific community feed by ID
 router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const community_id = parseInt(req.params.id);
-<<<<<<< HEAD
-    const { search } = req.query;
-    const searchString = typeof search === 'string' ? search : undefined;
-
-    const isMember = req.user?.community_id === community_id;
-    const isAdmin = req.user?.isAdmin;
-
-    if (!isMember && !isAdmin) {
-      return res.status(403).json({ error: 'Access denied' });
-    }
-
-    // Use new tables and columns
-    let eventsQuery = `
-      SELECT id,heading, event_date, event_time, location, access_type, category, description, image_urls, document_urls, created_at
-      FROM events1 
-      WHERE community_id = $1
-    `;
-    let postsQuery = `
-      SELECT id,caption, label, link, image_urls, document_urls, created_at
-      FROM posts1 
-      WHERE community_id = $1
-    `;
-
-    const params: any[] = [community_id];
-
-    if (searchString) {
-      eventsQuery += ` AND heading ILIKE $2`;
-      postsQuery += ` AND caption ILIKE $2`;
-=======
     const userId = req.user?.id;
     const { search } = req.query;
     const searchString = typeof search === 'string' ? search : undefined;
@@ -239,7 +176,7 @@ router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) =>
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    // ✅ FIXED: Check if user is a member OR is the community admin OR is platform admin
+    // Check if user is a member OR is the community admin OR is platform admin
     const membershipCheck = await db.query(`
       SELECT 1 FROM community_members 
       WHERE user_id = $1 AND community_id = $2
@@ -252,39 +189,33 @@ router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) =>
     const hasAccess = membershipCheck.rows.length > 0 || isPlatformAdmin;
 
     if (!hasAccess) {
-      console.log(`❌ Access denied: User ${userId} tried to access community ${community_id}`);
-      console.log(`Membership check result:`, membershipCheck.rows);
       return res.status(403).json({ error: 'Access denied' });
     }
 
-    let eventsQuery = `SELECT id, title, description, image_url, is_public, created_at FROM events WHERE community_id = $1`;
-    let postsQuery  = `SELECT id, caption, description, image_url, created_at FROM posts WHERE community_id = $1`;
+    // Use new tables and columns
+    let eventsQuery = `
+      SELECT id, heading, event_date, event_time, location, access_type, category, description, image_urls, document_urls, created_at
+      FROM events1 
+      WHERE community_id = $1
+    `;
+    let postsQuery = `
+      SELECT id, caption, label, link, image_urls, document_urls, created_at
+      FROM posts1 
+      WHERE community_id = $1
+    `;
+
     const params: any[] = [community_id];
 
     if (searchString) {
-      eventsQuery += ` AND title ILIKE $2`;
+      eventsQuery += ` AND heading ILIKE $2`;
       postsQuery  += ` AND caption ILIKE $2`;
->>>>>>> main
       params.push(`%${searchString}%`);
     }
 
     const eventsResult = await db.query(eventsQuery + ' ORDER BY created_at DESC', params);
     const postsResult  = await db.query(postsQuery  + ' ORDER BY created_at DESC', params);
 
-<<<<<<< HEAD
-    return res.json({
-      success: true,
-      data: {
-        events: eventsResult.rows,
-        posts: postsResult.rows,
-      }
-    });
-=======
-    //console.log(`✅ Feed access granted for user ${userId} to community ${community_id}`);
-    //console.log(`Found ${eventsResult.rows.length} events, ${postsResult.rows.length} posts`);
-
     return res.json({ success: true, data: { events: eventsResult.rows, posts: postsResult.rows } });
->>>>>>> main
   } catch (error) {
     console.error('Get feed by ID error:', error);
     return res.status(500).json({ error: 'Failed to fetch community feed' });
@@ -349,9 +280,9 @@ router.put('/:id', authenticate, upload.single('logo'), async (req: AuthRequest,
     const params: any[] = [];
     let paramIndex = 1;
 
-    if (name)                    { updates.push(`name = $${paramIndex}`);        params.push(name);        paramIndex++; }
+    if (name)                      { updates.push(`name = $${paramIndex}`);        params.push(name);        paramIndex++; }
     if (description !== undefined) { updates.push(`description = $${paramIndex}`); params.push(description); paramIndex++; }
-    if (logo_url)                { updates.push(`logo_url = $${paramIndex}`);    params.push(logo_url);    paramIndex++; }
+    if (logo_url)                  { updates.push(`logo_url = $${paramIndex}`);    params.push(logo_url);    paramIndex++; }
     updates.push(`updated_at = CURRENT_TIMESTAMP`);
     params.push(id);
 
@@ -378,9 +309,7 @@ router.delete('/:id', authenticate, requireAdmin, async (req: AuthRequest, res: 
   }
 });
 
-// ==========================================
 // DELETE: User leaves a community
-// ==========================================
 router.delete('/:id/leave', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.id;
@@ -388,31 +317,13 @@ router.delete('/:id/leave', authenticate, async (req: AuthRequest, res: Response
 
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-    // Start a SQL Transaction so if one step fails, they all roll back safely
     await db.query('BEGIN');
-    
-    // 1. Remove them from the junction table
-    await db.query(
-      'DELETE FROM community_members WHERE user_id = $1 AND community_id = $2',
-      [userId, communityId]
-    );
-    
-    // 2. Delete their original join request so they can easily rejoin later if they want
-    await db.query(
-      'DELETE FROM join_requests WHERE user_id = $1 AND community_id = $2',
-      [userId, communityId]
-    );
-
-    // 3. Decrement the community's total member count
-    await db.query(
-      'UPDATE communities SET member_count = GREATEST(member_count - 1, 0) WHERE id = $1',
-      [communityId]
-    );
-
+    await db.query('DELETE FROM community_members WHERE user_id = $1 AND community_id = $2', [userId, communityId]);
+    await db.query('DELETE FROM join_requests WHERE user_id = $1 AND community_id = $2', [userId, communityId]);
+    await db.query('UPDATE communities SET member_count = GREATEST(member_count - 1, 0) WHERE id = $1', [communityId]);
     await db.query('COMMIT');
 
     return res.json({ success: true, message: 'Successfully left the community' });
-
   } catch (error) {
     await db.query('ROLLBACK');
     console.error('Error leaving community:', error);
@@ -421,35 +332,17 @@ router.delete('/:id/leave', authenticate, async (req: AuthRequest, res: Response
 });
 
 // DELETE: Admin removes a member
-// ==========================================
 router.delete('/members/:userId', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    // Note: We use the admin's community ID from their token/array
-    const community_id = req.user?.community_ids?.[0] || req.user?.community_id; 
-    const { userId } = req.params; // The ID of the person getting kicked!
+    const community_id = req.user?.community_ids?.[0] || req.user?.community_id;
+    const { userId } = req.params;
 
     if (!community_id) return res.status(400).json({ error: 'Community ID required' });
 
     await db.query('BEGIN');
-    
-    // 1. Remove them from the junction table
-    await db.query(
-      'DELETE FROM community_members WHERE user_id = $1 AND community_id = $2',
-      [userId, community_id]
-    );
-    
-    // 2. Delete their original join request (so they can test re-joining)
-    await db.query(
-      'DELETE FROM join_requests WHERE user_id = $1 AND community_id = $2',
-      [userId, community_id]
-    );
-
-    // 3. Decrement the community's total member count
-    await db.query(
-      'UPDATE communities SET member_count = GREATEST(member_count - 1, 0) WHERE id = $1',
-      [community_id]
-    );
-
+    await db.query('DELETE FROM community_members WHERE user_id = $1 AND community_id = $2', [userId, community_id]);
+    await db.query('DELETE FROM join_requests WHERE user_id = $1 AND community_id = $2', [userId, community_id]);
+    await db.query('UPDATE communities SET member_count = GREATEST(member_count - 1, 0) WHERE id = $1', [community_id]);
     await db.query('COMMIT');
 
     return res.json({ success: true, message: 'Member removed successfully' });
