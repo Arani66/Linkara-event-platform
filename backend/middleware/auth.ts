@@ -12,6 +12,7 @@ export interface AuthRequest extends Request {
     role: 'volunteer' | 'sponsor' | 'community_admin' | 'platform_admin';
     is_approved: boolean;
     community_id?: number;
+    community_ids?: number[];
     isAdmin?: boolean;
   };
 }
@@ -30,9 +31,16 @@ export const authenticate = async (
     const token = authHeader.substring(7);
     const decoded = jwt.verify(token, JWT_SECRET) as { userId: number; email: string };
 
-    // ✅ FIX: Fetch user with community_id in one query
+// ✅ FIX: Dynamically fetch community_id from the new junction table or communities table!
     const result = await db.query(
-      `SELECT id, email, role, is_approved, is_admin, community_id FROM users WHERE id = $1`,
+      `SELECT 
+        u.id, u.email, u.role, u.is_approved, u.is_admin,
+        COALESCE(
+          (SELECT id FROM communities WHERE admin_id = u.id LIMIT 1),
+          (SELECT community_id FROM community_members WHERE user_id = u.id LIMIT 1)
+        ) as community_id
+      FROM users u 
+      WHERE u.id = $1`,
       [decoded.userId]
     );
 

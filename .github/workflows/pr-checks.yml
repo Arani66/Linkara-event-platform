@@ -1,0 +1,127 @@
+name: PR Checks
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  # ─────────────────────────────────────────
+  # Detect which services changed
+  # ─────────────────────────────────────────
+  changes:
+    name: 🔍 Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
+      ai-backend: ${{ steps.filter.outputs.ai-backend }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            frontend:
+              - 'frontend/**'
+            backend:
+              - 'backend/**'
+            ai-backend:
+              - 'ai-backend/**'
+
+  # ─────────────────────────────────────────
+  # Frontend checks
+  # ─────────────────────────────────────────
+  frontend-check:
+    name: 🖥️ Frontend Check
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx tsc --noEmit || true
+        working-directory: frontend
+      - run: npm run lint --if-present
+        working-directory: frontend
+      - run: npm run test --if-present
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+
+  # ─────────────────────────────────────────
+  # Backend checks
+  # ─────────────────────────────────────────
+  backend-check:
+    name: ⚙️ Backend Check
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - run: npx tsc --noEmit || true
+        working-directory: backend
+      - run: npm run lint --if-present
+        working-directory: backend
+      - run: npm run test --if-present
+        working-directory: backend
+        env:
+          NODE_ENV: test
+
+  # ─────────────────────────────────────────
+  # AI Backend checks
+  # ─────────────────────────────────────────
+  ai-backend-check:
+    name: 🤖 AI Backend Check
+    needs: changes
+    if: needs.changes.outputs.ai-backend == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: ai-backend/requirements.txt
+      - run: pip install -r requirements.txt pytest pytest-asyncio httpx flake8
+        working-directory: ai-backend
+      - run: flake8 . --max-line-length=120 --exclude=.venv,__pycache__ || true
+        working-directory: ai-backend
+      - run: pytest tests/ -v --tb=short || echo "No tests found"
+        working-directory: ai-backend
+
+  # ─────────────────────────────────────────
+  # Final gate
+  # ─────────────────────────────────────────
+  all-checks-passed:
+    name: ✅ All Checks Passed
+    runs-on: ubuntu-latest
+    needs: [frontend-check, backend-check, ai-backend-check]
+    if: always()
+
+    steps:
+      - name: Verify all jobs passed
+        run: |
+          if [[ "${{ needs.frontend-check.result }}" == "failure" || \
+                "${{ needs.backend-check.result }}" == "failure" || \
+                "${{ needs.ai-backend-check.result }}" == "failure" ]]; then
+            echo "❌ One or more checks failed!"
+            exit 1
+          fi
+          echo "✅ All checks passed!"

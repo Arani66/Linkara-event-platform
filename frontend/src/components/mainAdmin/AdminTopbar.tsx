@@ -16,7 +16,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { useTheme } from "../../App";
-import NotificationDropdown from "../NotificationDropdown";
+import NotificationDropdown from "../community/notification/NotificationDropdown";
 import type { JoinRequest } from "../../types/notification";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -41,7 +41,10 @@ interface AdminTopbarProps {
   onSidebarToggle?: () => void;
 }
 
-const ProfileDropdown: React.FC<{ isDarkMode: boolean; onLogout: () => void }> = ({ isDarkMode, onLogout }) => (
+const ProfileDropdown: React.FC<{
+  isDarkMode: boolean;
+  onLogout: () => void;
+}> = ({ isDarkMode, onLogout }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -88,7 +91,14 @@ const MobileMenu: React.FC<{
   onRightPanelClick: () => void;
   onHelpClick: () => void;
   onLogout: () => void;
-}> = ({ isDarkMode, showCreateButton, onCreateClick, onRightPanelClick, onHelpClick, onLogout }) => (
+}> = ({
+  isDarkMode,
+  showCreateButton,
+  onCreateClick,
+  onRightPanelClick,
+  onHelpClick,
+  onLogout,
+}) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -217,13 +227,16 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
 
-    const [userInfo, setUserInfo] = useState({ name: 'Admin User', role: 'Administrator' });
+    const [userInfo, setUserInfo] = useState({
+      name: "Admin User",
+      role: "Administrator",
+    });
 
     useEffect(() => {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
       setUserInfo({
-        name: user.full_name || 'Admin User',
-        role: user.role || 'Administrator',
+        name: user.full_name || "Admin User",
+        role: user.role || "Administrator",
       });
     }, []);
 
@@ -245,9 +258,9 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
     }, []);
 
     const handleLogout = () => {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      navigate('/login');
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      navigate("/login");
     };
 
     const unreadCount = notifications.length;
@@ -315,8 +328,13 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
             </div>
           </div>
 
+        </div>
+
+        {/* RIGHT: Actions */}
+        <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
+          {/* Desktop Create */}
           {showCreateButton && (
-            <div className="hidden md:flex flex-shrink-0">
+            <div className="hidden md:flex flex-shrink-0 mr-4">
               <button
                 ref={createBtnRef}
                 onClick={onCreate || onCreateClick}
@@ -331,10 +349,6 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
               </button>
             </div>
           )}
-        </div>
-
-        {/* RIGHT: Actions */}
-        <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
           {/* Mobile Search */}
           <div className="sm:hidden relative" ref={searchRef}>
             <IconButton
@@ -366,7 +380,9 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
                       onChange={(e) => setSearchText(e.target.value)}
                       autoFocus
                       className={`ml-3 w-full h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
-                        isDarkMode ? "text-gray-200 placeholder-gray-500" : "text-[#04445F]"
+                        isDarkMode
+                          ? "text-gray-200 placeholder-gray-500"
+                          : "text-[#04445F]"
                       }`}
                     />
                     <button
@@ -440,7 +456,12 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
                 <CircleUser size={24} className="lg:w-7 lg:h-7" />
               </button>
               <AnimatePresence>
-                {profileOpen && <ProfileDropdown isDarkMode={isDarkMode} onLogout={handleLogout} />}
+                {profileOpen && (
+                  <ProfileDropdown
+                    isDarkMode={isDarkMode}
+                    onLogout={handleLogout}
+                  />
+                )}
               </AnimatePresence>
             </div>
           </div>

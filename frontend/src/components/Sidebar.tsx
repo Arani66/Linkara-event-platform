@@ -5,7 +5,7 @@ import {
   Home,
   Building2,
   BadgeDollarSign,
-  FileText,
+  Users,
   LogOut,
   ChevronFirst,
   ChevronLast,
@@ -26,10 +26,10 @@ interface SidebarProps {
 }
 
 const menuItems: MenuItem[] = [
-  { label: "Home", path: "/", icon: Home },
-  { label: "Sponsors", path: "/sponsors", icon: Building2 },
-  { label: "Sponsorship", path: "/sponsorship", icon: BadgeDollarSign },
-  { label: "Proposal", path: "/proposal", icon: FileText },
+  { label: "Home", path: "/user/home", icon: Home },
+  { label: "Communities", path: "/user/communities", icon: Users },
+  { label: "Sponsors", path: "/user/sponsors", icon: Building2 },
+  //{ label: "Sponsorship", path: "/user/sponsorship", icon: BadgeDollarSign },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ onWidthChange }) => {
@@ -56,6 +56,11 @@ const Sidebar: React.FC<SidebarProps> = ({ onWidthChange }) => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  const handleLogout = () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  window.location.href = '/login';
+  };
   const bgColor = isDarkMode ? "bg-gray-900" : "bg-white";
   const textColor = isDarkMode ? "text-gray-200" : "text-[#04445F]";
   const hoverBg = isDarkMode ? "hover:bg-gray-800" : "hover:bg-primary";
@@ -165,6 +170,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onWidthChange }) => {
         {/* LOGOUT */}
         <div className="px-2 py-4">
           <button
+            onClick={handleLogout}
             className={`group relative flex items-center h-12 w-full rounded-full px-3 transition-all duration-300 ${
               showFull ? "justify-start" : "justify-center"
             } text-red-400 hover:bg-red-500 hover:text-white`}

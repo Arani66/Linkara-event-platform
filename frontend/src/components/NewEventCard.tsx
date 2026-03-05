@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { MoreVertical, Clock } from "lucide-react";
+import { MoreVertical, Clock, CalendarIcon, MapPin, Tag } from "lucide-react";
 import VisibilityBadge from "./VisibilityBadge";
 import { useTheme } from "../App";
 
@@ -7,6 +7,10 @@ export interface EventCardProps {
   id: number;
   eventName: string;
   description: string;
+  eventDate?: string;  
+  eventTime?: string;   
+  location?: string;    
+  category?: string;    
   tags?: string[];
   image?: string;
   isPublic: boolean;
@@ -19,6 +23,10 @@ const NewEventCard: React.FC<EventCardProps> = ({
   id,
   eventName,
   description,
+  eventDate,
+  eventTime,
+  location,
+  category,
   tags = [],
   image,
   isPublic,
@@ -78,46 +86,52 @@ const NewEventCard: React.FC<EventCardProps> = ({
       {/* Visibility Badge - Top Left */}
       <VisibilityBadge isPublic={isPublic} />
 
-      {/* Three Dot Menu - Top Right */}
-      <div className="absolute top-3 right-3 z-10">
-        <button
-          onClick={() => setMenuOpen((prev) => !prev)}
-          className={`p-2 rounded-full backdrop-blur-sm transition-all ${
-            isDarkMode
-              ? "bg-gray-700/80 hover:bg-gray-600"
-              : "bg-white/80 hover:bg-gray-200"
-          } shadow-lg`}
-        >
-          <MoreVertical className={`h-5 w-5 ${isDarkMode ? "text-white" : "text-gray-800"}`} />
-        </button>
-
-        {menuOpen && (
-          <div
-            ref={menuRef}
-            className={`absolute right-0 mt-2 w-40 rounded-lg border ${menuBorder} ${menuBg} shadow-xl overflow-hidden`}
+{/* Three Dot Menu - Top Right (ONLY visible if onEdit or onDelete is provided) */}
+      {(onEdit || onDelete) && (
+        <div className="absolute top-3 right-3 z-10">
+          <button
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className={`p-2 rounded-full backdrop-blur-sm transition-all ${
+              isDarkMode
+                ? "bg-gray-700/80 hover:bg-gray-600"
+                : "bg-white/80 hover:bg-gray-200"
+            } shadow-lg`}
           >
-            <button
-              onClick={() => { onEdit?.(id); setMenuOpen(false); }}
-              className={`w-full px-4 py-2.5 text-left text-sm font-medium ${menuHover} ${textColor} transition-colors`}
+            <MoreVertical className={`h-5 w-5 ${isDarkMode ? "text-white" : "text-gray-800"}`} />
+          </button>
+
+          {menuOpen && (
+            <div
+              ref={menuRef}
+              className={`absolute right-0 mt-2 w-40 rounded-lg border ${menuBorder} ${menuBg} shadow-xl overflow-hidden`}
             >
-              Edit
-            </button>
-            <button
-              onClick={() => {
-                if (confirm('Are you sure you want to delete this event?')) {
-                  onDelete?.(id);
-                }
-                setMenuOpen(false);
-              }}
-              className={`w-full px-4 py-2.5 text-left text-sm font-medium text-red-600 ${
-                isDarkMode ? "hover:bg-red-900/20" : "hover:bg-red-50"
-              } transition-colors`}
-            >
-              Delete
-            </button>
-          </div>
-        )}
-      </div>
+              {onEdit && (
+                <button
+                  onClick={() => { onEdit(id); setMenuOpen(false); }}
+                  className={`w-full px-4 py-2.5 text-left text-sm font-medium ${menuHover} ${textColor} transition-colors`}
+                >
+                  Edit
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  onClick={() => {
+                    if (confirm('Are you sure you want to delete this event?')) {
+                      onDelete(id);
+                    }
+                    setMenuOpen(false);
+                  }}
+                  className={`w-full px-4 py-2.5 text-left text-sm font-medium text-red-600 ${
+                    isDarkMode ? "hover:bg-red-900/20" : "hover:bg-red-50"
+                  } transition-colors`}
+                >
+                  Delete
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Event Image */}
       {image && (
@@ -125,21 +139,42 @@ const NewEventCard: React.FC<EventCardProps> = ({
       )}
 
       {/* Event Content */}
+      
       <div className="p-5">
-        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>{eventName}</h3>
-        <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
-          {description}
-        </p>
-        {tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-4">
-            {tags.map((tag, idx) => (
-              <span key={idx} className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}>
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+        <h3 className={`text-xl font-bold mb-2 ${textColor}`}>{eventName}</h3>
+
+        {/* ✅ NEW: Event details row */}
+        <div className={`flex flex-wrap gap-4 mb-3 text-sm font-medium ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+          {eventDate && (
+            <span className={`flex items-center gap-2 pt-1 pb-1 pr-3 pl-0 ${isDarkMode ? "text-[#0a8ab5]" : "text-[#04445f]"}`}>
+              <CalendarIcon size={12} />
+              {new Date(eventDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            </span>
+          )}
+          {eventTime && (
+            <span className={`flex items-center gap-2 px-3 py-1 ${isDarkMode ? "text-[#0a8ab5]" : "text-[#04445f]"}`}>
+              <Clock size={12} />
+              {eventTime}
+            </span>
+          )}
+          {location && (
+            <span className={`flex items-center gap-2 px-3 py-1 ${isDarkMode ? "text-[#0a8ab5]" : "text-[#04445f]"}`}>
+              <MapPin size={12} />
+              {location}
+            </span>
+          )}
+          {category && (
+            <span className={`flex items-center gap-2 px-3 py-1 ${isDarkMode ? "text-[#0a8ab5]" : "text-[#04445f]"}`}>
+              <Tag size={12} />
+              {category}
+            </span>
+          )}
+        </div>
+
+  <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
+    {description}
+  </p>
+</div>
 
       {/* Footer */}
       <div className={`px-5 py-3 border-t ${isDarkMode ? "border-gray-700" : "border-gray-300"}`}>

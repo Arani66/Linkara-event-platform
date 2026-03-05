@@ -107,3 +107,6 @@ New table to track role approval requests:
 - Approved users get their requested role assigned to their account
 - Rejected requests remain in the database but are hidden from the pending list
 - The admin user is pre-configured and cannot be changed through the UI
+
+
+-hjkljl

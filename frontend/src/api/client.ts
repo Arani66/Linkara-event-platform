@@ -1,7 +1,7 @@
 // src/api/client.ts
 import axios, { AxiosError, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 // Create axios instance
 const apiClient = axios.create({
@@ -33,6 +33,14 @@ apiClient.interceptors.response.use(
     return response.data;
   },
   (error: AxiosError<any>) => {
+    console.error('[API ERROR]', {
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      message: error.message,
+      data: error.response?.data,
+      isNetworkError: !error.response
+    });
+
     // Handle 401 Unauthorized - redirect to login
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
@@ -55,8 +63,18 @@ apiClient.interceptors.response.use(
       console.error('Server error:', error.response.data?.error);
     }
     
-    // Return error for handling in component
-    return Promise.reject(error.response?.data || { error: error.message });
+    // Create consistent error object for all error types
+    const errorObj = {
+      message: error.response?.data?.error || error.response?.data?.message || error.message || 'Network Error',
+      status: error.response?.status,
+      data: error.response?.data,
+      isNetworkError: !error.response
+    };
+
+    console.error('[API REJECTION]', errorObj);
+    
+    // Return consistent error object
+    return Promise.reject(errorObj);
   }
 );
 

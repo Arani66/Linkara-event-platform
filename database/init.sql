@@ -19,7 +19,7 @@ DROP TABLE IF EXISTS sponsorship_opportunities CASCADE;
 -- EXISTING TABLES (KEPT AS-IS)
 -- ============================================================
 
--- 1. Users table (EXISTING - Enhanced with new fields)
+-- 1. Users table (Updated for Many-to-Many Communities)
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS users (
   interests JSONB,
   is_admin BOOLEAN DEFAULT false,
   is_approved BOOLEAN DEFAULT false,
-  community_id INTEGER,
+  -- ❌ REMOVED: community_id INTEGER (Moved to junction table below!)
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
@@ -99,6 +99,19 @@ CREATE INDEX idx_communities_admin ON communities(admin_id);
 ALTER TABLE users ADD CONSTRAINT fk_users_community 
   FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE SET NULL;
 
+-- ==========================================
+-- JUNCTION TABLE: Users <-> Communities
+-- ==========================================
+CREATE TABLE IF NOT EXISTS community_members (
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  community_id INTEGER REFERENCES communities(id) ON DELETE CASCADE,
+  joined_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  PRIMARY KEY (user_id, community_id) -- A user can only join the same community once
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_members_user_id ON community_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_community_members_community_id ON community_members(community_id);  
+
 -- 5. Join requests table
 CREATE TABLE IF NOT EXISTS join_requests (
   id SERIAL PRIMARY KEY,
@@ -122,8 +135,11 @@ CREATE TABLE IF NOT EXISTS sponsors (
   min_budget DECIMAL(15, 2),
   max_budget DECIMAL(15, 2),
   past_categories JSONB,
-  location TEXT, -- ✅ ADD THIS LINE
+  location TEXT,
   tier TEXT DEFAULT 'basic',
+  total_sponsored_amount DECIMAL(15, 2) DEFAULT 0,
+  events INTEGER DEFAULT 0,
+  people_reached TEXT DEFAULT '0',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
@@ -254,6 +270,11 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX idx_notifications_user ON notifications(user_id);
 CREATE INDEX idx_notifications_read ON notifications(is_read);
 
+-- ============================================================
+-- In init.sql, replace your existing table 12 block with this.
+-- Adds embedding vector column + pgvector index.
+-- ============================================================
+
 --12. Sponsorship Opportunities table 
 CREATE TABLE IF NOT EXISTS sponsorship_opportunities (
   id SERIAL PRIMARY KEY,
@@ -264,16 +285,31 @@ CREATE TABLE IF NOT EXISTS sponsorship_opportunities (
   location TEXT,
   budget_required DECIMAL(15, 2),
   event_date DATE,
+  event_time TIME,             
   deadline DATE,
+  contact_email TEXT,          
+  event_reach TEXT,            
+  pdf_url TEXT,                
   image_url TEXT,
   is_active BOOLEAN DEFAULT true,
   visibility TEXT CHECK (visibility IN ('Public', 'Private')) DEFAULT 'Public',
+  embedding vector(768),       -- ✅ ADDED for semantic search
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
 CREATE INDEX idx_sponsorship_opportunities_community ON sponsorship_opportunities(community_id);
 CREATE INDEX idx_sponsorship_opportunities_category ON sponsorship_opportunities(category);
+
+-- ✅ ADDED: pgvector index for semantic similarity search
+CREATE INDEX idx_sponsorship_opportunities_embedding
+ON sponsorship_opportunities USING ivfflat (embedding vector_cosine_ops)
+WITH (lists = 100);
+
+-- ✅ ADDED: If your DB already exists, run this migration instead:
+-- ALTER TABLE sponsorship_opportunities ADD COLUMN IF NOT EXISTS embedding vector(768);
+-- CREATE INDEX IF NOT EXISTS idx_sponsorship_opportunities_embedding
+--   ON sponsorship_opportunities USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
 
 
 -- ============================================================

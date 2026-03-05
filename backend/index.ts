@@ -8,20 +8,23 @@ import authRoutes from './routes/auth';
 import communityRoutes from './routes/community';
 import proposalRoutes from './routes/proposal';
 import joinRequestRoutes from './routes/joinRequest';
-import eventRoutes from './routes/event';
-import postRoutes from './routes/post';
 import meetingRoutes from './routes/meeting';
 import sponsorRoutes from './routes/sponsor';
 import notificationRoutes from './routes/notification';
 import adminRoutes from './routes/admin';
 import sponsorshipRoutes from './routes/sponsorships';
+import postsRoute from "./routes/posts1";
+import eventsRoute from "./routes/events1";
 import sponsorshipListingRoutes from './routes/sponsorshipListing';
 
 dotenv.config();
 const app = express();
 
+// ✅ CORS Configuration - Allow all origins for development
 app.use(cors({
-  origin: 'http://localhost:5000',
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
 app.use(express.json());
@@ -32,8 +35,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/communities', communityRoutes);
 app.use('/api/proposals', proposalRoutes);
 app.use('/api/join-requests', joinRequestRoutes);
-app.use('/api/events', eventRoutes);
-app.use('/api/posts', postRoutes);
+app.use("/api/posts1", postsRoute);
+app.use("/api/events1", eventsRoute);
 app.use('/api/meetings', meetingRoutes);
 app.use('/api/sponsors', sponsorRoutes);
 app.use('/api/notifications', notificationRoutes);
