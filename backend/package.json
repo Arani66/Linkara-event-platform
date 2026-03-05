@@ -18,7 +18,8 @@
     "jsonwebtoken": "^9.0.0",
     "multer": "^2.0.2",
     "nodemailer": "^7.0.12",
-    "pg": "^8.11.0"
+    "pg": "^8.11.0",
+    "sdgp-monorepo": "file:.."
   },
   "devDependencies": {
     "@types/bcrypt": "^5.0.0",

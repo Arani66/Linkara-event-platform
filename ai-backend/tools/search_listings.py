@@ -1,4 +1,4 @@
-# Search sponsorship_listing table
+# Search sponsorship_opportunities table
 from database.connection import fetch_all, fetch_one, execute_query
 from config.settings import settings
 from google import genai
@@ -9,7 +9,6 @@ import requests
 # Initialize Gemini client for embeddings
 client = genai.Client(api_key=settings.GOOGLE_API_KEY)
 
-import requests
 from config.settings import settings
 
 def get_embedding(text: str) -> list:
@@ -17,20 +16,13 @@ def get_embedding(text: str) -> list:
     try:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key={settings.GOOGLE_API_KEY}"
         
-        headers = {
-            "Content-Type": "application/json"
-        }
+        headers = {"Content-Type": "application/json"}
         
-        # ✅ REMOVE the "config" field - not needed!
         data = {
             "content": {
-                "parts": [
-                    {
-                        "text": text
-                    }
-                ]
+                "parts": [{"text": text}]
             },
-            "outputDimensionality": 768  # ✅ ADD THIS!
+            "outputDimensionality": 768
         }
         
         response = requests.post(url, json=data, headers=headers, timeout=10)
@@ -49,6 +41,7 @@ def get_embedding(text: str) -> list:
     except Exception as e:
         print(f"Embedding exception: {e}")
         return None
+
     
 def search_all_listings(
     category: str = None,
@@ -58,7 +51,7 @@ def search_all_listings(
     keywords: str = None
 ) -> str:
     """
-    Search sponsorship listings with filters.
+    Search sponsorship opportunities with filters.
     Used when sponsor asks: 'What events are available to sponsor?'
     """
     try:
@@ -71,10 +64,13 @@ def search_all_listings(
                 sl.location,
                 sl.budget_required,
                 sl.event_date,
-                sl.deadline,
+                sl.event_time,
+                sl.contact_email,
+                sl.event_reach,
+                sl.visibility,
                 c.name as community_name,
                 u.email as admin_email
-            FROM sponsorship_listing sl
+            FROM sponsorship_opportunities sl
             JOIN communities c ON sl.community_id = c.id
             JOIN users u ON c.admin_id = u.id
             WHERE sl.is_active = true
@@ -82,7 +78,6 @@ def search_all_listings(
         
         params = {}
         
-        # Apply filters
         if category:
             query += " AND LOWER(sl.category) ILIKE :category"
             params['category'] = f"%{category.lower()}%"
@@ -114,7 +109,7 @@ def search_all_listings(
         if not results:
             return json.dumps({
                 "found": False,
-                "message": "No sponsorship listings found matching your criteria.",
+                "message": "No sponsorship opportunities found matching your criteria.",
                 "listings": []
             })
         
@@ -130,7 +125,9 @@ def search_all_listings(
                     "location": r['location'],
                     "budget_required": float(r['budget_required']) if r['budget_required'] else None,
                     "event_date": str(r['event_date']) if r['event_date'] else None,
-                    "deadline": str(r['deadline']) if r['deadline'] else None,
+                    "event_time": str(r['event_time']) if r['event_time'] else None,
+                    "contact_email": r['contact_email'],
+                    "event_reach": r['event_reach'],
                     "community_name": r['community_name'],
                     "admin_email": r['admin_email']
                 }
@@ -144,19 +141,16 @@ def search_all_listings(
 
 def vector_search_listings(query_text: str, limit: int = 5) -> str:
     """
-    Semantic vector search for listings.
+    Semantic vector search for opportunities.
     Used for: 'Find something matching my interests'
-    or: 'Find events similar to IEEE proposal I got'
+    Falls back to keyword search if embedding fails.
     """
     try:
-        # Generate embedding for the query
         query_embedding = get_embedding(query_text)
         
         if not query_embedding:
-            # Fallback to keyword search
             return search_all_listings(keywords=query_text)
         
-        # Convert to PostgreSQL vector format
         embedding_str = "[" + ",".join(map(str, query_embedding)) + "]"
         
         query = """
@@ -168,11 +162,14 @@ def vector_search_listings(query_text: str, limit: int = 5) -> str:
                 sl.location,
                 sl.budget_required,
                 sl.event_date,
-                sl.deadline,
+                sl.event_time,
+                sl.contact_email,
+                sl.event_reach,
+                sl.visibility,
                 c.name as community_name,
                 u.email as admin_email,
                 1 - (sl.embedding <=> :embedding::vector) as similarity
-            FROM sponsorship_listing sl
+            FROM sponsorship_opportunities sl
             JOIN communities c ON sl.community_id = c.id
             JOIN users u ON c.admin_id = u.id
             WHERE sl.is_active = true
@@ -189,7 +186,7 @@ def vector_search_listings(query_text: str, limit: int = 5) -> str:
         if not results:
             return json.dumps({
                 "found": False,
-                "message": "No similar listings found.",
+                "message": "No similar opportunities found.",
                 "listings": []
             })
         
@@ -206,7 +203,9 @@ def vector_search_listings(query_text: str, limit: int = 5) -> str:
                     "location": r['location'],
                     "budget_required": float(r['budget_required']) if r['budget_required'] else None,
                     "event_date": str(r['event_date']) if r['event_date'] else None,
-                    "deadline": str(r['deadline']) if r['deadline'] else None,
+                    "event_time": str(r['event_time']) if r['event_time'] else None,
+                    "contact_email": r['contact_email'],
+                    "event_reach": r['event_reach'],
                     "community_name": r['community_name'],
                     "admin_email": r['admin_email'],
                     "similarity_score": round(float(r['similarity']), 3)
@@ -221,8 +220,8 @@ def vector_search_listings(query_text: str, limit: int = 5) -> str:
 
 def get_listing_by_id(listing_id: int) -> str:
     """
-    Get full details of a specific listing.
-    Used for: 'Who is organizing this?' or 'Tell me more about listing #3'
+    Get full details of a specific opportunity.
+    Used for: 'Tell me more about listing #3'
     """
     try:
         query = """
@@ -232,7 +231,7 @@ def get_listing_by_id(listing_id: int) -> str:
                 c.description as community_description,
                 u.email as admin_email,
                 u.full_name as admin_name
-            FROM sponsorship_listing sl
+            FROM sponsorship_opportunities sl
             JOIN communities c ON sl.community_id = c.id
             JOIN users u ON c.admin_id = u.id
             WHERE sl.id = :listing_id
@@ -244,7 +243,7 @@ def get_listing_by_id(listing_id: int) -> str:
         if not result:
             return json.dumps({
                 "found": False,
-                "message": f"No listing found with ID {listing_id}"
+                "message": f"No opportunity found with ID {listing_id}"
             })
         
         return json.dumps({
@@ -257,7 +256,10 @@ def get_listing_by_id(listing_id: int) -> str:
                 "location": result['location'],
                 "budget_required": float(result['budget_required']) if result['budget_required'] else None,
                 "event_date": str(result['event_date']) if result['event_date'] else None,
-                "deadline": str(result['deadline']) if result['deadline'] else None,
+                "event_time": str(result['event_time']) if result['event_time'] else None,
+                "contact_email": result['contact_email'],
+                "event_reach": result['event_reach'],
+                "visibility": result['visibility'],
                 "community_name": result['community_name'],
                 "community_description": result['community_description'],
                 "admin_name": result['admin_name'],
@@ -266,4 +268,4 @@ def get_listing_by_id(listing_id: int) -> str:
         })
     
     except Exception as e:
-        return json.dumps({"error": f"Failed to get listing: {str(e)}"})
+        return json.dumps({"error": f"Failed to get opportunity: {str(e)}"})

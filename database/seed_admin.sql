@@ -44,6 +44,34 @@ SET
   role = 'community_admin',
   is_approved = true;
 
+-- Rotaract Admin
+INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, is_approved)
+VALUES (
+  'iitrot.admin@test.com',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  'IIT Rotaract Admin',
+  'Rotaract Admin',
+  'community_admin',
+  'IIT Rotaract Club',
+  true
+)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', role = 'community_admin', is_approved = true;
+
+-- Toastmasters Admin
+INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, is_approved)
+VALUES (
+  'iittoast.admin@test.com',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  'IIT Toastmasters Admin',
+  'Toastmasters Admin',
+  'community_admin',
+  'IIT Toastmasters',
+  true
+)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', role = 'community_admin', is_approved = true;  
+
 -- ============================================================
 -- 3. CREATE COMMUNITY FOR TEST ADMIN
 -- ============================================================
@@ -52,7 +80,7 @@ SELECT
   'IEEE Student Branch',
   'Technology and innovation community',
   u.id,
-  2
+  0
 FROM users u
 WHERE u.email = 'testadmin@example.com'
 ON CONFLICT DO NOTHING;
@@ -73,13 +101,31 @@ VALUES (
   '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
   'John Smith',
   'John',
-  NULL,
+  'community_admin',
   'Tech Community Club',
   'Community registration certificate #12345',
-  false
+  true
 )
 ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
+
+-- Create community for communityadmin1
+INSERT INTO communities (name, description, admin_id, member_count)
+SELECT 
+  'Tech Community Club',
+  'Technology and innovation community',
+  u.id,
+  0
+FROM users u
+WHERE u.email = 'communityadmin1@example.com'
+ON CONFLICT DO NOTHING;
+
+-- Update communityadmin1's community_id
+UPDATE users 
+SET community_id = (
+  SELECT id FROM communities WHERE name = 'Tech Community Club'
+)
+WHERE email = 'communityadmin1@example.com';
 
 -- Pending Sponsor
 INSERT INTO users (email, password_hash, full_name, first_name, role, company_name, is_approved)

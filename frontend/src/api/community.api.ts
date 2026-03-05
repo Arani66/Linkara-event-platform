@@ -78,10 +78,20 @@ export const communityAPI = {
     return response.data;
   },
 
+<<<<<<< HEAD
   // Updated getFeed to map to new EventItem/PostItem
   getFeed: async (
   id?: number,
   filters?: {
+=======
+  // ✅ NEW: Remove a member from community
+  removeMember: async (userId: number): Promise<void> => {
+    await apiClient.delete(`/communities/members/${userId}`);
+  },
+
+  // Get community feed (events + posts)
+  getFeed: async (id?: number, filters?: {
+>>>>>>> main
     search?: string;
     type?: 'all' | 'events' | 'posts';
   }
@@ -129,6 +139,27 @@ export const communityAPI = {
       created_at: p.created_at,
     })) || [];
 
+<<<<<<< HEAD
   return { events, posts };
 },
 };
+=======
+    const response = await apiClient.put(`/communities/${id}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  // Delete community (admin only)
+  delete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/communities/${id}`);
+  },
+
+  // Leave a community (users)
+  leaveCommunity: async (communityId: number) => {
+    // We pass the communityId into the URL just like we did in the backend route
+    const response = await apiClient.delete(`/communities/${communityId}/leave`);
+    return response.data;
+  },
+};
+>>>>>>> main

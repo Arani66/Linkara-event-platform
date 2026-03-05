@@ -86,46 +86,52 @@ const NewEventCard: React.FC<EventCardProps> = ({
       {/* Visibility Badge - Top Left */}
       <VisibilityBadge isPublic={isPublic} />
 
-      {/* Three Dot Menu - Top Right */}
-      <div className="absolute top-3 right-3 z-10">
-        <button
-          onClick={() => setMenuOpen((prev) => !prev)}
-          className={`p-2 rounded-full backdrop-blur-sm transition-all ${
-            isDarkMode
-              ? "bg-gray-700/80 hover:bg-gray-600"
-              : "bg-white/80 hover:bg-gray-200"
-          } shadow-lg`}
-        >
-          <MoreVertical className={`h-5 w-5 ${isDarkMode ? "text-white" : "text-gray-800"}`} />
-        </button>
-
-        {menuOpen && (
-          <div
-            ref={menuRef}
-            className={`absolute right-0 mt-2 w-40 rounded-lg border ${menuBorder} ${menuBg} shadow-xl overflow-hidden`}
+{/* Three Dot Menu - Top Right (ONLY visible if onEdit or onDelete is provided) */}
+      {(onEdit || onDelete) && (
+        <div className="absolute top-3 right-3 z-10">
+          <button
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className={`p-2 rounded-full backdrop-blur-sm transition-all ${
+              isDarkMode
+                ? "bg-gray-700/80 hover:bg-gray-600"
+                : "bg-white/80 hover:bg-gray-200"
+            } shadow-lg`}
           >
-            <button
-              onClick={() => { onEdit?.(id); setMenuOpen(false); }}
-              className={`w-full px-4 py-2.5 text-left text-sm font-medium ${menuHover} ${textColor} transition-colors`}
+            <MoreVertical className={`h-5 w-5 ${isDarkMode ? "text-white" : "text-gray-800"}`} />
+          </button>
+
+          {menuOpen && (
+            <div
+              ref={menuRef}
+              className={`absolute right-0 mt-2 w-40 rounded-lg border ${menuBorder} ${menuBg} shadow-xl overflow-hidden`}
             >
-              Edit
-            </button>
-            <button
-              onClick={() => {
-                if (confirm('Are you sure you want to delete this event?')) {
-                  onDelete?.(id);
-                }
-                setMenuOpen(false);
-              }}
-              className={`w-full px-4 py-2.5 text-left text-sm font-medium text-red-600 ${
-                isDarkMode ? "hover:bg-red-900/20" : "hover:bg-red-50"
-              } transition-colors`}
-            >
-              Delete
-            </button>
-          </div>
-        )}
-      </div>
+              {onEdit && (
+                <button
+                  onClick={() => { onEdit(id); setMenuOpen(false); }}
+                  className={`w-full px-4 py-2.5 text-left text-sm font-medium ${menuHover} ${textColor} transition-colors`}
+                >
+                  Edit
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  onClick={() => {
+                    if (confirm('Are you sure you want to delete this event?')) {
+                      onDelete(id);
+                    }
+                    setMenuOpen(false);
+                  }}
+                  className={`w-full px-4 py-2.5 text-left text-sm font-medium text-red-600 ${
+                    isDarkMode ? "hover:bg-red-900/20" : "hover:bg-red-50"
+                  } transition-colors`}
+                >
+                  Delete
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Event Image */}
       {image && (
