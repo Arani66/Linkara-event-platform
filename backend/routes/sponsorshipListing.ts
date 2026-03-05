@@ -140,7 +140,8 @@ router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, 
       
       await axios.post(`${AI_BACKEND_URL}/api/embed-listing`, {
         listing_id: newListing.id,
-        text: embeddingText
+        text: embeddingText,
+        api_key: process.env.INTERNAL_API_KEY
       }, {
         timeout: 10000 // 10 second timeout
       });
@@ -260,7 +261,8 @@ router.put('/:id', authenticate, upload.single('image'), async (req: AuthRequest
         
         await axios.post(`${AI_BACKEND_URL}/api/embed-listing`, {
           listing_id: updatedListing.id,
-          text: embeddingText
+          text: embeddingText,
+          api_key: process.env.INTERNAL_API_KEY
         }, {
           timeout: 10000
         });
