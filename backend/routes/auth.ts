@@ -105,6 +105,30 @@ router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) =
           interests ? JSON.stringify(interests) : null
         ]
       );
+
+      // NEW: Create notifications for all admin users about the new approval request
+      try {
+        // Fetch all admin users
+        const adminResult = await db.query('SELECT id FROM users WHERE is_admin = true');
+        const adminIds = adminResult.rows.map(row => row.id);
+
+        // Create notification for each admin
+        for (const adminId of adminIds) {
+          const roleLabel = role === 'sponsor' ? 'Sponsor' : 'Community Admin';
+          const title = `New ${roleLabel} Registration`;
+          const message = `${user.full_name || user.email} has requested to register as a ${roleLabel}. Review and approve in the approvals section.`;
+          
+          await db.query(
+            `INSERT INTO notifications (user_id, title, message, type, is_read, created_at)
+             VALUES ($1, $2, $3, $4, false, NOW())`,
+            [adminId, title, message, 'approval_request']
+          );
+        }
+        console.log(`[AUTH] Created notifications for ${adminIds.length} admins`);
+      } catch (notificationErr) {
+        console.error('[AUTH] Failed to create notifications:', notificationErr);
+        // Don't fail the registration if notifications fail
+      }
     }
 
     const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });

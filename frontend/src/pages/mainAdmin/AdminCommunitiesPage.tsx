@@ -20,6 +20,8 @@ interface AdminCommunitiesPageProps {
   onNotifications: () => void;
   onSettings: () => void;
   communityFallbackLogo: string;
+  notifications?: { id: number; name: string; email: string; role?: string }[];
+  onNotificationClick?: (id: number) => void;
 }
 
 const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
@@ -33,6 +35,8 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
   onNotifications,
   onSettings,
   communityFallbackLogo,
+  notifications = [],
+  onNotificationClick,
 }) => {
   const { isDarkMode } = useTheme();
   const [selectedCommunity, setSelectedCommunity] = useState<string | null>(null);
@@ -47,6 +51,8 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
         onHelp={onHelp}
         onNotifications={onNotifications}
         onSettings={onSettings}
+        notifications={notifications}
+        onNotificationClick={onNotificationClick}
       />
 
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import AdminTopbar from '../../components/mainAdmin/AdminTopbar';
 import { useTheme } from '../../App';
 
@@ -32,6 +32,10 @@ interface AdminApprovalsPageProps {
   onHelp: () => void
   onNotifications: () => void
   onSettings: () => void
+  unreadApprovalCount?: number
+  notifications?: { id: number; name: string; email: string; role?: string }[]
+  onNotificationClick?: (id: number) => void
+  highlightRequestId?: number | null
 }
 
 const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
@@ -49,8 +53,20 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
   onHelp,
   onNotifications,
   onSettings,
+  unreadApprovalCount = 0,
+  notifications = [],
+  onNotificationClick,
+  highlightRequestId = null,
 }) => {
   const { isDarkMode } = useTheme();
+  const requestRefs = useRef<Record<number, HTMLDivElement | null>>({});
+
+  // Scroll to and highlight a specific request when highlightRequestId changes
+  useEffect(() => {
+    if (highlightRequestId != null && requestRefs.current[highlightRequestId]) {
+      requestRefs.current[highlightRequestId]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [highlightRequestId]);
 
   return (
     <>
@@ -62,12 +78,21 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
         onHelp={onHelp}
         onNotifications={onNotifications}
         onSettings={onSettings}
+        notifications={notifications}
+        onNotificationClick={onNotificationClick}
       />
 
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <div className="w-full space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
-            <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pending Approvals</h2>
+            <div className="flex items-center gap-3">
+              <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pending Approvals</h2>
+              {unreadApprovalCount > 0 && (
+                <span className="inline-flex items-center justify-center px-3 py-1 text-sm font-bold text-white bg-red-500 rounded-full">
+                  {unreadApprovalCount} New
+                </span>
+              )}
+            </div>
             {!loading && requests.length > 0 && (
               <button
                 onClick={onExport}
@@ -87,7 +112,15 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
           {!loading && filteredRequests.length > 0 && (
             <div className="space-y-4">
               {filteredRequests.map((request) => (
-                <div key={request.id} className={`rounded-xl border p-6 shadow-sm ${isDarkMode ? 'border-slate-700 bg-slate-900' : 'border-gray-200 bg-white'}`}>
+                <div
+                  key={request.id}
+                  ref={el => { requestRefs.current[request.id] = el; }}
+                  className={`rounded-xl border p-6 shadow-sm transition-all duration-500 ${
+                    highlightRequestId === request.id
+                      ? 'ring-2 ring-blue-500 border-blue-500 bg-blue-50 dark:bg-blue-950/30'
+                      : isDarkMode ? 'border-slate-700 bg-slate-900' : 'border-gray-200 bg-white'
+                  }`}
+                >
                   <div className="flex flex-col gap-4">
                     {/* Header */}
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -153,6 +186,20 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                             <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-purple-900/30' : 'bg-purple-50'}`}>
                               <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-purple-300' : 'text-purple-900'}`}>Proof of Community</div>
                               <div className={`break-words ${isDarkMode ? 'text-purple-200' : 'text-purple-800'}`}>{request.proof_of_community}</div>
+                              <a
+                                href={request.proof_of_community}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                download
+                                className={`inline-flex items-center gap-2 mt-2 px-4 py-2 text-sm font-medium rounded-lg transition ${
+                                  isDarkMode
+                                    ? 'bg-purple-700 hover:bg-purple-600 text-white'
+                                    : 'bg-purple-600 hover:bg-purple-700 text-white'
+                                }`}
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
+                                Download Proof
+                              </a>
                             </div>
                           )}
                         </div>

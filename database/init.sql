@@ -140,6 +140,7 @@ CREATE TABLE IF NOT EXISTS sponsors (
   total_sponsored_amount DECIMAL(15, 2) DEFAULT 0,
   events INTEGER DEFAULT 0,
   people_reached TEXT DEFAULT '0',
+  logo_url TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );

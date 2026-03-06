@@ -2,9 +2,13 @@ import { Router, Request, Response } from "express";
 import db from "../db";
 import jwt from "jsonwebtoken";
 import { sendApprovalEmail, sendRejectionEmail } from "../email";
+import { upload } from "../middleware/upload";
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || "dev_secret_change_me";
+
+// Auto-migrate: ensure logo_url column exists
+db.query("ALTER TABLE sponsors ADD COLUMN IF NOT EXISTS logo_url TEXT").catch(() => {});
 
 // Middleware to verify admin
 async function verifyAdmin(req: Request, res: Response, next: Function) {
@@ -425,6 +429,94 @@ router.get("/communities", verifyAdmin, async (req: Request, res: Response) => {
 // SPONSORS MANAGEMENT
 // ============================================================
 
+// ✅ PUBLIC: Seed default sponsors if they don't exist
+router.post("/sponsors-public/seed", async (req: Request, res: Response) => {
+  try {
+    // First, remove duplicate sponsors (keep the one with the lowest id for each company_name)
+    await db.query(`
+      DELETE FROM sponsors
+      WHERE id NOT IN (
+        SELECT MIN(id) FROM sponsors GROUP BY LOWER(company_name)
+      )
+    `);
+
+    const defaults = [
+      { company_name: 'WS02', tier: 'gold', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
+      { company_name: 'Virtusa', tier: 'silver', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
+      { company_name: 'HNB Bank', tier: 'bronze', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
+      { company_name: 'Nolimit', tier: 'bronze', total_sponsored_amount: 450000, events: 12, people_reached: '350K' },
+      { company_name: 'Abans', tier: 'gold', total_sponsored_amount: 450000, events: 12, people_reached: '350K' },
+    ];
+
+    let seeded = 0;
+    for (const d of defaults) {
+      const exists = await db.query('SELECT id FROM sponsors WHERE LOWER(company_name) = LOWER($1)', [d.company_name]);
+      if (exists.rows.length === 0) {
+        await db.query(
+          `INSERT INTO sponsors (user_id, company_name, tier, total_sponsored_amount, events, people_reached)
+           VALUES (1, $1, $2, $3, $4, $5)`,
+          [d.company_name, d.tier, d.total_sponsored_amount, d.events, d.people_reached]
+        );
+        seeded++;
+      }
+    }
+
+    return res.json({ success: true, seeded });
+  } catch (error) {
+    console.error('[SPONSORS_SEED] Error:', (error as any).message);
+    return res.status(500).json({ error: 'Failed to seed sponsors' });
+  }
+});
+
+// ✅ PUBLIC: Create a new sponsor (with optional logo upload)
+router.post("/sponsors-public", upload.single('logo'), async (req: Request, res: Response) => {
+  try {
+    const { company_name, tier, total_sponsored_amount, events, people_reached } = req.body;
+
+    if (!company_name) {
+      return res.status(400).json({ error: 'company_name is required' });
+    }
+
+    const logo_url = req.file ? `/uploads/logos/${req.file.filename}` : null;
+
+    const result = await db.query(
+      `INSERT INTO sponsors (user_id, company_name, tier, total_sponsored_amount, events, people_reached, logo_url)
+       VALUES (1, $1, $2, $3, $4, $5, $6)
+       RETURNING *`,
+      [
+        company_name,
+        (tier || 'bronze').toLowerCase(),
+        total_sponsored_amount || 0,
+        events || 0,
+        people_reached || '0',
+        logo_url
+      ]
+    );
+
+    return res.json({ success: true, data: result.rows[0] });
+  } catch (error) {
+    console.error('[SPONSOR_CREATE] Error:', (error as any).message);
+    return res.status(500).json({ error: 'Failed to create sponsor' });
+  }
+});
+
+// ✅ PUBLIC: Delete a sponsor
+router.delete("/sponsors-public/:id", async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const result = await db.query('DELETE FROM sponsors WHERE id = $1 RETURNING id', [id]);
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Sponsor not found' });
+    }
+
+    return res.json({ success: true, message: 'Sponsor deleted successfully' });
+  } catch (error) {
+    console.error('[SPONSOR_DELETE] Error:', (error as any).message);
+    return res.status(500).json({ error: 'Failed to delete sponsor' });
+  }
+});
+
 // ✅ PUBLIC: Get all sponsors (no auth required - for testing)
 router.get("/sponsors-public", async (req: Request, res: Response) => {
   try {
@@ -440,7 +532,8 @@ router.get("/sponsors-public", async (req: Request, res: Response) => {
         tier, 
         total_sponsored_amount,
         events,
-        people_reached
+        people_reached,
+        logo_url
       FROM sponsors
       ORDER BY total_sponsored_amount DESC, company_name ASC
     `);
@@ -485,7 +578,8 @@ router.get("/sponsors", verifyAdmin, async (req: Request, res: Response) => {
         tier, 
         total_sponsored_amount,
         events,
-        people_reached
+        people_reached,
+        logo_url
       FROM sponsors
       ORDER BY total_sponsored_amount DESC, company_name ASC
     `);

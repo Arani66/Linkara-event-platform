@@ -21,6 +21,7 @@ import AdminSponsorsPage from './AdminSponsorsPage'
 import AdminCommunitiesPage from './AdminCommunitiesPage'
 import { ThemeContext } from '../../App'
 import { useNavigate } from 'react-router-dom'
+import { notificationAPI, type Notification } from '../../api/notification.api'
 
 type ApprovalRequest = {
   id: number
@@ -135,6 +136,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [error, setError] = useState<string | null>(null)
   const [processing, setProcessing] = useState<number | null>(null)
   const [useMockApprovals, setUseMockApprovals] = useState(false)
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [unreadApprovalCount, setUnreadApprovalCount] = useState(0)
+  const [highlightRequestId, setHighlightRequestId] = useState<number | null>(null)
 
   const [events, setEvents] = useState<any[]>([
     {
@@ -202,8 +206,26 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   useEffect(() => {
     fetchRequests()
+    fetchNotifications()
     setFilteredEvents(events)
   }, [])
+
+  // Fetch notifications for admin
+  async function fetchNotifications() {
+    try {
+      const allNotifications = await notificationAPI.getAll({ is_read: false })
+      setNotifications(allNotifications)
+      
+      // Count unread approval request notifications
+      const approvalCount = allNotifications.filter(
+        n => n.type === 'approval_request' && !n.is_read
+      ).length
+      setUnreadApprovalCount(approvalCount)
+    } catch (err) {
+      console.error('Failed to fetch notifications:', err)
+      setUnreadApprovalCount(0)
+    }
+  }
 
   // Search handlers
   const handleApprovalSearch = (query: string) => {
@@ -262,8 +284,20 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   }
 
   const handleNotifications = () => {
-    alert('Notifications panel - coming soon!\nYou currently have no new notifications.')
-    // TODO: Show notifications panel
+    if (unreadApprovalCount > 0) {
+      alert(`You have ${unreadApprovalCount} new approval request${unreadApprovalCount > 1 ? 's' : ''}!`)
+      setActiveTab('approvals')
+    } else {
+      alert('No new notifications')
+    }
+  }
+
+  // When clicking a specific notification item, navigate to approvals tab and highlight that request
+  const handleNotificationClick = (requestId: number) => {
+    setActiveTab('approvals')
+    setHighlightRequestId(requestId)
+    // Clear highlight after animation
+    setTimeout(() => setHighlightRequestId(null), 3000)
   }
 
   const handleSettings = () => {
@@ -401,6 +435,14 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     }
   }
 
+  // Convert approval requests to notification format for TopBar bell icon
+  const approvalNotifications = requests.map(req => ({
+    id: req.id,
+    name: req.first_name || 'New User',
+    email: req.email,
+    role: req.requested_role
+  }))
+
   const approvalsContent = (
     <AdminApprovalsPage
       requests={requests}
@@ -417,6 +459,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       onHelp={handleHelp}
       onNotifications={handleNotifications}
       onSettings={handleSettings}
+      unreadApprovalCount={unreadApprovalCount}
+      notifications={approvalNotifications}
+      onNotificationClick={handleNotificationClick}
+      highlightRequestId={highlightRequestId}
     />
   )
 
@@ -433,12 +479,17 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       onEventDelete={(id) => setEvents(events.filter(e => e.id !== id))}
       onRightPanelOpen={setIsRightPanelOpen}
       isRightPanelOpen={isRightPanelOpen}
+      notifications={approvalNotifications}
+      onNotificationClick={handleNotificationClick}
     />
   )
 
   const sponsorsContent = (
     <>
-      <AdminSponsorsPage />
+      <AdminSponsorsPage
+        notifications={approvalNotifications}
+        onNotificationClick={handleNotificationClick}
+      />
     </>
   )
 
@@ -454,6 +505,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       onNotifications={handleNotifications}
       onSettings={handleSettings}
       communityFallbackLogo={communityFallbackLogo}
+      notifications={approvalNotifications}
+      onNotificationClick={handleNotificationClick}
     />
   )
 

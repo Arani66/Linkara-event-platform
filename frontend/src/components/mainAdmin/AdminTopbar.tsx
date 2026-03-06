@@ -16,8 +16,8 @@ import {
   LogOut,
 } from "lucide-react";
 import { useTheme } from "../../App";
-import NotificationDropdown from "../community/notification/NotificationDropdown";
-import type { JoinRequest } from "../../types/notification";
+import AdminNotificationDropdown from "./AdminNotificationDropdown";
+import type { AdminApprovalNotification } from "./AdminNotificationItem";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 
@@ -29,9 +29,8 @@ interface AdminTopbarProps {
   onCreateClick?: () => void;
   onCreate?: () => void;
   createBtnRef?: React.Ref<HTMLButtonElement>;
-  notifications?: JoinRequest[];
-  onAccept?: (id: number) => void;
-  onReject?: (id: number) => void;
+  notifications?: AdminApprovalNotification[];
+  onNotificationClick?: (id: number) => void;
   onHelp?: () => void;
   onNotifications?: () => void;
   onSettings?: () => void;
@@ -203,8 +202,7 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
       onCreate,
       createBtnRef,
       notifications = [],
-      onAccept,
-      onReject,
+      onNotificationClick,
       onHelp,
       onNotifications,
       onSettings,
@@ -319,9 +317,10 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
                   setSearchText(e.target.value);
                   onSearch?.(e.target.value);
                 }}
+                style={isDarkMode ? { WebkitTextFillColor: '#ffffff', color: '#ffffff' } : {}}
                 className={`ml-2 md:ml-3 w-full h-7 md:h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
                   isDarkMode
-                    ? "text-gray-200 placeholder-gray-500"
+                    ? "text-white placeholder-gray-400"
                     : "text-[#04445F]"
                 }`}
               />
@@ -414,11 +413,10 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
               />
               <AnimatePresence>
                 {notifOpen && (
-                  <NotificationDropdown
+                  <AdminNotificationDropdown
                     requests={notifications}
-                    onAccept={onAccept}
-                    onReject={onReject}
                     onClose={() => setNotifOpen(false)}
+                    onItemClick={onNotificationClick}
                   />
                 )}
               </AnimatePresence>

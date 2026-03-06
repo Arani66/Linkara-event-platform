@@ -22,13 +22,13 @@ const storage = multer.diskStorage({
     
     if (file.fieldname === 'pdf' || routePath.includes('proposal')) {
       folder += 'proposals';
-    } else if (routePath.includes('events')) {  // ✅ Changed 'event' to 'events'
+    } else if (routePath.includes('events')) {
       folder += 'events';
-    } else if (routePath.includes('posts')) {   // ✅ Changed 'post' to 'posts'
+    } else if (routePath.includes('posts')) {
       folder += 'posts';
-    } else if (routePath.includes('logo') || routePath.includes('communities')) {
+    } else if (file.fieldname === 'logo' || routePath.includes('logo') || routePath.includes('communities')) {
       folder += 'logos';
-    } else if (routePath.includes('sponsorship-listing')) { // ✅ ADD THIS
+    } else if (routePath.includes('sponsorship-listing')) {
       folder += 'listings';
     }
     
