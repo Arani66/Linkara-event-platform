@@ -231,6 +231,26 @@ const UserDashboardCommunities2: React.FC = () => {
                 )}
               </div>
 
+              {/* MOBILE COMMUNITIES CHIP LIST (Visible only on < lg screens) */}
+              <div 
+                className="lg:hidden flex overflow-x-auto gap-2 pb-4 mb-2"
+                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }} // Hides ugly scrollbars on mobile
+              >
+                {/* For webkit browsers to hide scrollbar */}
+                <style>{`
+                  .lg\\:hidden::-webkit-scrollbar { display: none; }
+                `}</style>
+
+                {myCommunities.map((card) => (
+                  <CommunityCard
+                    key={`mobile-${card.id}`}
+                    {...card}
+                    isChip={true} // Forces it into your chip style!
+                    isActive={card.id === currentCommunityId}
+                  />
+                ))}
+              </div>
+
               {/* TAB NAVIGATION */}
               <div
                 className={`rounded-2xl overflow-hidden border mb-6 shadow-sm ${isDarkMode ? "border-gray-700 bg-gray-900" : "border-gray-200 bg-white"}`}
@@ -310,7 +330,7 @@ const UserDashboardCommunities2: React.FC = () => {
             </h2>
             <div className="flex flex-col gap-3">
               {" "}
-              {/* ✅ Changed gap-4 to gap-3 for tighter spacing */}
+              {/*  Changed gap-4 to gap-3 for tighter spacing */}
               {myCommunities.map((card) => (
                 <CommunityCard
                   key={card.id}
