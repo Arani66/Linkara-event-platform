@@ -165,7 +165,7 @@ router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) =>
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    // ✅ FIXED: Check if user is a member OR is the community admin OR is platform admin
+    //  FIXED: Check if user is a member OR is the community admin OR is platform admin
     const membershipCheck = await db.query(`
       SELECT 1 FROM community_members 
       WHERE user_id = $1 AND community_id = $2
@@ -345,6 +345,9 @@ router.delete('/members/:userId', authenticate, async (req: AuthRequest, res: Re
 
     if (!community_id) return res.status(400).json({ error: 'Community ID required' });
 
+    const communityResult = await db.query('SELECT name FROM communities WHERE id = $1', [community_id]);
+    const communityName = communityResult.rows.length > 0 ? communityResult.rows[0].name : 'the community';
+
     await db.query('BEGIN');
     
     // 1. Remove them from the junction table
@@ -365,6 +368,13 @@ router.delete('/members/:userId', authenticate, async (req: AuthRequest, res: Re
       [community_id]
     );
 
+    // Send the "You've been removed" notification to the user
+    await db.query(
+      `INSERT INTO notifications (user_id, type, message) 
+       VALUES ($1, 'SYSTEM', $2)`,
+      [userId, `You are no longer a member of ${communityName}.`]
+    );
+
     await db.query('COMMIT');
 
     return res.json({ success: true, message: 'Member removed successfully' });
@@ -372,6 +382,7 @@ router.delete('/members/:userId', authenticate, async (req: AuthRequest, res: Re
     await db.query('ROLLBACK');
     console.error('Remove member error:', error);
     return res.status(500).json({ error: 'Failed to remove member' });
+    
   }
 });
 
