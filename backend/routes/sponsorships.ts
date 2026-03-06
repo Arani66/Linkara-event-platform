@@ -6,7 +6,8 @@ import axios from 'axios';
 
 const router = Router();
 
-// GET all active sponsorships (Filtered by role)
+const AI_BACKEND_URL = process.env.NODE_BACKEND_URL || 'http://localhost:8000';
+
 // GET all active sponsorships (Filtered by role)
 router.get(
   '/',
@@ -14,41 +15,40 @@ router.get(
   async (req: AuthRequest, res: Response) => {
     try {
       const userRole = req.user?.role;
-      const userId = req.user?.id; // ✅ Grab the user ID instead!
+      const userId = req.user?.id;
+      const isPlatformAdmin = req.user?.isAdmin || userRole === 'platform_admin'; 
 
       let query = '';
       let values: any[] = [];
       
-      if (userRole === 'community_admin') {
-        // ✅ FIXED: Removed 'const' so the query actually saves!
-        // ✅ UPGRADED: Supports Many-to-Many by grabbing all their clubs from the DB
+      if (userRole === 'sponsor' || isPlatformAdmin) {
         query = `
-          SELECT * FROM sponsorship_opportunities 
-          WHERE is_active = true 
-          AND community_id IN (
-            SELECT community_id FROM community_members WHERE user_id = $1
-            UNION
+          SELECT so.*, c.name as community_name
+          FROM sponsorship_opportunities so
+          LEFT JOIN communities c ON so.community_id = c.id
+          WHERE so.is_active = true 
+          ORDER BY so.created_at DESC;
+        `;
+        values = [];
+      } 
+      else if (userRole === 'community_admin') {
+        query = `
+          SELECT so.*, c.name as community_name
+          FROM sponsorship_opportunities so
+          LEFT JOIN communities c ON so.community_id = c.id
+          WHERE so.is_active = true 
+          AND so.community_id IN (
             SELECT id FROM communities WHERE admin_id = $1
           )
-          ORDER BY created_at DESC;
+          ORDER BY so.created_at DESC;
         `;
         values = [userId];
       } else {
-        // Sponsors get to see ALL active sponsorships
-        query = `
-          SELECT * FROM sponsorship_opportunities 
-          WHERE is_active = true 
-          ORDER BY created_at DESC;
-        `;
-        values = [];
+        return res.json({ success: true, data: [] });
       }
       
       const result = await db.query(query, values);
-
-      return res.json({
-        success: true,
-        data: result.rows,
-      });
+      return res.json({ success: true, data: result.rows });
 
     } catch (error) {
       console.error('Get sponsorships error:', error);
@@ -57,9 +57,7 @@ router.get(
   }
 );
 
-// ============================================================
 // GET single sponsorship opportunity by ID
-// ============================================================
 router.get(
   '/:id',
   authenticate,
@@ -84,25 +82,43 @@ router.get(
   }
 );
 
-// ============================================================
 // POST create new sponsorship opportunity
-// ============================================================
 router.post(
   '/',
   authenticate,
+  upload.fields([
+    { name: 'image', maxCount: 1 },
+    { name: 'pdf', maxCount: 1 }
+  ]),
   async (req: AuthRequest, res: Response) => {
     try {
-      const community_id = req.user?.community_id;
-
-      if (!community_id) {
-        return res.status(400).json({ error: 'Missing community ID.' });
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: 'Unauthorized' });
       }
 
+      const communityResult = await db.query(
+        'SELECT id FROM communities WHERE admin_id = $1 LIMIT 1',
+        [userId]
+      );
+
+      if (communityResult.rows.length === 0) {
+        return res.status(403).json({ 
+          error: 'You must be a community admin to create sponsorship opportunities' 
+        });
+      }
+
+      const community_id = communityResult.rows[0].id;
+
       const {
-        title, description, category, location, budget_required,
-        event_date, event_time, contact_email,
-        event_reach, visibility, pdf_url, image_url
+        title, description, category, budget_required,
+        event_date, event_reach
       } = req.body;
+
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+      const image_url = files?.image?.[0] ? `/${files.image[0].path.replace(/\\/g, '/')}` : null;
+      const pdf_url = files?.pdf?.[0] ? `/${files.pdf[0].path.replace(/\\/g, '/')}` : null;
 
       if (!title) {
         return res.status(400).json({ error: 'Title is required' });
@@ -110,29 +126,25 @@ router.post(
 
       const query = `
         INSERT INTO sponsorship_opportunities 
-        (community_id, title, description, category, location, budget_required, 
-         event_date, event_time, contact_email, event_reach, 
-         pdf_url, image_url, visibility, is_active) 
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, true) 
+        (community_id, title, description, category, budget_required, 
+         event_date, event_reach, pdf_url, image_url, is_active) 
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true) 
         RETURNING *;
       `;
 
       const values = [
-        community_id, title, description, category, location, budget_required,
-        event_date || null, event_time || null, contact_email,
-        event_reach, pdf_url, image_url, visibility || 'Public'
+        community_id, title, description, category, budget_required,
+        event_date || null, event_reach, pdf_url, image_url
       ];
 
       const result = await db.query(query, values);
       const newOpportunity = result.rows[0];
 
-      console.log('✅ Sponsorship opportunity created:', newOpportunity.id);
-
-      // ✅ Generate and store embedding via AI backend
+      // Generate embedding
       try {
-        const embeddingText = `${title} ${description || ''} ${category || ''} ${location || ''}`.trim();
+        const embeddingText = `${title} ${description || ''} ${category || ''}`.trim();
 
-        await axios.post('http://localhost:8000/api/embed-listing', {
+        await axios.post(`${AI_BACKEND_URL}/api/embed-listing`, {
           listing_id: newOpportunity.id,
           text: embeddingText,
           api_key: process.env.INTERNAL_API_KEY,
@@ -140,7 +152,6 @@ router.post(
 
         console.log(`✅ Embedding generated for opportunity ${newOpportunity.id}`);
       } catch (embeddingError) {
-        // Don't fail the request if embedding fails
         console.error('⚠️ Failed to generate embedding:', embeddingError);
       }
 
@@ -157,36 +168,45 @@ router.post(
   }
 );
 
-// ============================================================
 // PUT update sponsorship opportunity
-// ============================================================
 router.put(
   '/:id',
   authenticate,
+  upload.fields([
+    { name: 'image', maxCount: 1 },
+    { name: 'pdf', maxCount: 1 }
+  ]),
   async (req: AuthRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const community_id = req.user?.community_id;
+      const userId = req.user?.id;
 
-      // Check ownership
-      const checkResult = await db.query(
-        'SELECT community_id FROM sponsorship_opportunities WHERE id = $1',
-        [id]
-      );
+      const checkResult = await db.query(`
+        SELECT so.community_id, c.admin_id 
+        FROM sponsorship_opportunities so
+        JOIN communities c ON so.community_id = c.id
+        WHERE so.id = $1
+      `, [id]);
 
       if (checkResult.rows.length === 0) {
         return res.status(404).json({ error: 'Sponsorship opportunity not found' });
       }
 
-      if (checkResult.rows[0].community_id !== community_id && !req.user?.isAdmin) {
+      const isOwner = checkResult.rows[0].admin_id === userId;
+      const isPlatformAdmin = req.user?.isAdmin;
+
+      if (!isOwner && !isPlatformAdmin) {
         return res.status(403).json({ error: 'Access denied' });
       }
 
       const {
-        title, description, category, location, budget_required,
-        event_date, event_time, contact_email, event_reach,
-        visibility, is_active, pdf_url, image_url
+        title, description, category, budget_required,
+        event_date, event_reach, is_active
       } = req.body;
+
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+      const uploaded_image_url = files?.image?.[0] ? `/${files.image[0].path.replace(/\\/g, '/')}` : undefined;
+      const uploaded_pdf_url = files?.pdf?.[0] ? `/${files.pdf[0].path.replace(/\\/g, '/')}` : undefined;
 
       const updates: string[] = [];
       const params: any[] = [];
@@ -195,16 +215,12 @@ router.put(
       if (title !== undefined)           { updates.push(`title = $${paramIndex}`);           params.push(title);              paramIndex++; }
       if (description !== undefined)     { updates.push(`description = $${paramIndex}`);     params.push(description);        paramIndex++; }
       if (category !== undefined)        { updates.push(`category = $${paramIndex}`);        params.push(category);           paramIndex++; }
-      if (location !== undefined)        { updates.push(`location = $${paramIndex}`);        params.push(location);           paramIndex++; }
       if (budget_required !== undefined) { updates.push(`budget_required = $${paramIndex}`); params.push(budget_required);    paramIndex++; }
       if (event_date !== undefined)      { updates.push(`event_date = $${paramIndex}`);      params.push(event_date || null); paramIndex++; }
-      if (event_time !== undefined)      { updates.push(`event_time = $${paramIndex}`);      params.push(event_time || null); paramIndex++; }
-      if (contact_email !== undefined)   { updates.push(`contact_email = $${paramIndex}`);   params.push(contact_email);      paramIndex++; }
       if (event_reach !== undefined)     { updates.push(`event_reach = $${paramIndex}`);     params.push(event_reach);        paramIndex++; }
-      if (visibility !== undefined)      { updates.push(`visibility = $${paramIndex}`);      params.push(visibility);         paramIndex++; }
       if (is_active !== undefined)       { updates.push(`is_active = $${paramIndex}`);       params.push(is_active);          paramIndex++; }
-      if (image_url !== undefined)       { updates.push(`image_url = $${paramIndex}`);       params.push(image_url);          paramIndex++; }
-      if (pdf_url !== undefined)         { updates.push(`pdf_url = $${paramIndex}`);         params.push(pdf_url);            paramIndex++; }
+      if (uploaded_image_url !== undefined) { updates.push(`image_url = $${paramIndex}`); params.push(uploaded_image_url); paramIndex++; }
+      if (uploaded_pdf_url !== undefined)   { updates.push(`pdf_url = $${paramIndex}`);   params.push(uploaded_pdf_url);   paramIndex++; }
 
       updates.push(`updated_at = CURRENT_TIMESTAMP`);
       params.push(id);
@@ -214,18 +230,16 @@ router.put(
         params
       );
 
-      console.log('✅ Sponsorship opportunity updated:', result.rows[0].id);
-
-      // ✅ Regenerate embedding if content fields changed
-      if (title !== undefined || description !== undefined || category !== undefined || location !== undefined) {
+      // Regenerate embedding if content fields changed
+      if (title !== undefined || description !== undefined || category !== undefined) {
         try {
           const updated = result.rows[0];
-          const embeddingText = `${updated.title} ${updated.description || ''} ${updated.category || ''} ${updated.location || ''}`.trim();
+          const embeddingText = `${updated.title} ${updated.description || ''} ${updated.category || ''}`.trim();
 
-          await axios.post('http://localhost:8000/api/embed-listing', {
+          await axios.post(`${AI_BACKEND_URL}/api/embed-listing`, {
             listing_id: updated.id,
             text: embeddingText,
-            api_key: process.env.INTERNAL_API_KEY || 'your-internal-api-key',
+            api_key: process.env.INTERNAL_API_KEY,
           }, { timeout: 10000 });
 
           console.log(`✅ Embedding updated for opportunity ${updated.id}`);
@@ -247,27 +261,30 @@ router.put(
   }
 );
 
-// ============================================================
 // DELETE (soft delete) sponsorship opportunity
-// ============================================================
 router.delete(
   '/:id',
   authenticate,
   async (req: AuthRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const community_id = req.user?.community_id;
+      const userId = req.user?.id;
 
-      const checkResult = await db.query(
-        'SELECT community_id FROM sponsorship_opportunities WHERE id = $1',
-        [id]
-      );
+      const checkResult = await db.query(`
+        SELECT so.community_id, c.admin_id 
+        FROM sponsorship_opportunities so
+        JOIN communities c ON so.community_id = c.id
+        WHERE so.id = $1
+      `, [id]);
 
       if (checkResult.rows.length === 0) {
         return res.status(404).json({ error: 'Sponsorship opportunity not found' });
       }
 
-      if (checkResult.rows[0].community_id !== community_id && !req.user?.isAdmin) {
+      const isOwner = checkResult.rows[0].admin_id === userId;
+      const isPlatformAdmin = req.user?.isAdmin;
+
+      if (!isOwner && !isPlatformAdmin) {
         return res.status(403).json({ error: 'Access denied' });
       }
 

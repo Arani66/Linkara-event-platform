@@ -1,0 +1,53 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.py[cod]
+
+# Virtual environments
+.venv/
+.venv311/
+venv/
+env/
+
+# Environment files
+.env
+.env.*
+.env.local
+
+# Testing
+.pytest_cache/
+tests/
+*.test.py
+
+# Type checking
+.mypy_cache/
+
+# Logs
+*.log
+agents_log/
+
+# ADK
+.adk/
+
+# Editor
+.vscode/
+.idea/
+.DS_Store
+
+# Git
+.git
+.gitignore
+
+# Docker itself
+Dockerfile
+.dockerignore
+
+# Google credentials
+*credentials.json
+*google_credentials.json
+config/google_credentials.json
+
+# Uploads
+uploads/

@@ -2,8 +2,8 @@ import React, { useState, useRef, useEffect } from "react";
 import CommunitySidebar from "../../components/community/CommunitySidebar";
 import CommunityTopBar from "../../components/community/CommunityTopbar";
 import CommunityRightPanel from "../../components/community/CommunityRightPanel";
-import CreatePostForm from "../../components/CreatePostForm";
-import CreateEventForm from "../../components/CreateEventForm";
+import CreatePost from "../CreatePost";
+import CreateEvent from "../CreateEvent";
 import EventPostCard from "../../components/EventPostCard";
 import NewEventCard from "../../components/NewEventCard";
 import MembersRemove from "../../components/community/MembersRemove";
@@ -16,8 +16,6 @@ import {
 } from "lucide-react";
 import { communityAPI } from "../../api/community.api";
 import { joinRequestAPI } from "../../api/joinRequest.api";
-import { eventAPI } from "../../api/event.api";
-import { postAPI } from "../../api/post.api";
 import { useNavigate, useLocation } from "react-router-dom";
 
 /* ---------- Types ---------- */
@@ -28,6 +26,10 @@ type Event = {
   image?: string;
   isPublic: boolean;
   createdAt?: string;
+  eventDate?: string;
+  eventTime?: string;
+  location?: string;
+  category?: string;
 };
 
 type Post = {
@@ -36,6 +38,8 @@ type Post = {
   description: string;
   image?: string;
   createdAt?: string;
+  label?: string;
+  link?: string;
 };
 
 type JoinRequest = {
@@ -101,48 +105,64 @@ const CommunityAdminDashboard: React.FC = () => {
     }
   };
 
+  /* ---------- Fetch Dashboard Data ---------- */
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const API_BASE_URL = 'http://localhost:5001';
+
+      // 1️⃣ Fetch community stats
+      const stats = await communityAPI.getStats();
+      setMemberCount(stats.member_count);
+
+      // 2️⃣ Fetch community feed (events + posts)
+      const feed = await communityAPI.getFeed(undefined, {
+        type: activeTab === "all" ? "all" : activeTab === "posts" ? "posts" : "events",
+      });
+
+      // 3️⃣ Transform events
+      const transformedEvents = feed.events.map((e: any) => ({
+        id: e.id,
+        eventName: e.heading,
+        description: e.description,
+        eventDate: e.event_date,
+        eventTime: e.event_time,
+        location: e.location,
+        category: e.category,
+        image: e.image_urls?.[0] ? `${API_BASE_URL}/${e.image_urls[0]}` : undefined,
+        isPublic: e.access_type === 'Public',
+        createdAt: e.created_at,
+      }));
+
+      // 4️⃣ Transform posts
+      const transformedPosts = feed.posts.map((p: any) => ({
+        id: p.id,
+        heading: p.caption,
+        description: p.caption,
+        image: p.image_urls?.[0] ? `${API_BASE_URL}/${p.image_urls[0]}` : undefined,
+        createdAt: p.created_at,
+      }));
+
+      setEvents(transformedEvents);
+      setPosts(transformedPosts);
+
+      // 5️⃣ Fetch join requests
+      const requests = await joinRequestAPI.getAll();
+      setJoinRequests(requests);
+    } catch (err: any) {
+      console.error('Failed to fetch dashboard data:', err);
+      setError(err.error || 'Failed to load dashboard data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   /* ---------- API Integration ---------- */
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true);
-        setError("");
-        const API_BASE_URL = 'http://localhost:5001';
-
-        const stats = await communityAPI.getStats();
-        setMemberCount(stats.member_count);
-
-        const feed = await communityAPI.getFeed();
-
-        setEvents(feed.events.map((e: any) => ({
-          id: e.id,
-          eventName: e.title,
-          description: e.description,
-          image: e.image_url ? `${API_BASE_URL}${e.image_url}` : undefined,
-          isPublic: e.is_public,
-          createdAt: e.created_at,
-        })));
-
-        setPosts(feed.posts.map((p: any) => ({
-          id: p.id,
-          heading: p.caption,
-          description: p.description || p.caption,
-          image: p.image_url ? `${API_BASE_URL}${p.image_url}` : undefined,
-          createdAt: p.created_at,
-        })));
-
-        const requests = await joinRequestAPI.getAll();
-        setJoinRequests(requests);
-      } catch (err: any) {
-        console.error('Failed to fetch dashboard data:', err);
-        setError(err.error || 'Failed to load dashboard data');
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchDashboardData();
-  }, []);
+  }, [activeTab]);
 
   /* ---------- Handlers ---------- */
   const handleAcceptRequest = async (id: number) => {
@@ -164,96 +184,34 @@ const CommunityAdminDashboard: React.FC = () => {
     }
   };
 
-  const handleCreatePost = async (data: any) => {
-    try {
-      const API_BASE_URL = 'http://localhost:5001';
-      if (editingItem && editingItem.type === 'post') {
-        const response = await postAPI.update(editingItem.id, {
-          caption: data.heading,
-          description: data.description,
-          image: data.image,
-        });
-        setPosts(posts.map(p => p.id === editingItem.id ? {
-          id: response.id,
-          heading: response.caption,
-          description: response.description || response.caption,
-          image: response.image_url ? `${API_BASE_URL}${response.image_url}` : undefined,
-          createdAt: response.created_at,
-        } : p));
-      } else {
-        const response = await postAPI.create({
-          caption: data.heading,
-          description: data.description,
-          image: data.image,
-        });
-        setPosts([{
-          id: response.id,
-          heading: response.caption,
-          description: response.description || response.caption,
-          image: response.image_url ? `${API_BASE_URL}${response.image_url}` : undefined,
-          createdAt: response.created_at,
-        }, ...posts]);
-      }
-      handleSetActiveForm(null);
-    } catch (err: any) {
-      alert(err.response?.data?.error || err.message || 'Failed to save post');
-    }
-  };
-
-  const handleCreateEvent = async (data: any) => {
-    try {
-      const API_BASE_URL = 'http://localhost:5001';
-      const eventData = {
-        title: data.eventName,
-        description: data.description,
-        is_public: data.isPublic,
-        image: data.image,
-      };
-      if (editingItem && editingItem.type === 'event') {
-        const response = await eventAPI.update(editingItem.id, eventData);
-        setEvents(events.map(e => e.id === editingItem.id ? {
-          id: response.id,
-          eventName: response.title,
-          description: response.description,
-          isPublic: response.is_public,
-          image: response.image_url ? `${API_BASE_URL}${response.image_url}` : undefined,
-          createdAt: response.created_at,
-        } : e));
-      } else {
-        const response = await eventAPI.create(eventData);
-        setEvents([{
-          id: response.id,
-          eventName: response.title,
-          description: response.description,
-          isPublic: response.is_public,
-          image: response.image_url ? `${API_BASE_URL}${response.image_url}` : undefined,
-          createdAt: response.created_at,
-        }, ...events]);
-      }
-      handleSetActiveForm(null);
-    } catch (err: any) {
-      alert(err.response?.data?.error || err.message || 'Failed to save event');
-    }
-  };
-
   const handleEditPost  = (id: number) => { setEditingItem({ type: 'post', id }); handleSetActiveForm('post'); };
   const handleEditEvent = (id: number) => { setEditingItem({ type: 'event', id }); handleSetActiveForm('event'); };
 
   const handleDeletePost = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this post?')) return;
-    try { await postAPI.delete(id); setPosts(posts.filter(p => p.id !== id)); }
-    catch (err: any) { alert(err.error || 'Failed to delete post'); }
+    try {
+      await fetch(`http://localhost:5001/api/posts1/${id}`, { method: "DELETE" });
+      await fetchDashboardData();
+    } catch (err) {
+      console.error("Failed to delete post:", err);
+    }
   };
 
   const handleDeleteEvent = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this event?')) return;
-    try { await eventAPI.delete(id); setEvents(events.filter(e => e.id !== id)); }
-    catch (err: any) { alert(err.error || 'Failed to delete event'); }
+    try {
+      await fetch(`http://localhost:5001/api/events1/${id}`, { method: "DELETE" });
+      await fetchDashboardData();
+    } catch (err) {
+      console.error("Failed to delete event:", err);
+    }
   };
 
   /* ---------- Filter Logic ---------- */
-  const filteredEvents = events.filter(e => e.eventName.toLowerCase().includes(searchText.toLowerCase()));
-  const filteredPosts  = posts.filter(p => p.heading.toLowerCase().includes(searchText.toLowerCase()));
+  const filteredEvents = events.filter((e) =>
+    (e.eventName ?? '').toLowerCase().includes(searchText.toLowerCase())
+  );
+  const filteredPosts = posts.filter((p) =>
+    (p.heading ?? '').toLowerCase().includes(searchText.toLowerCase())
+  );
 
   const currentPost  = editingItem?.type === 'post'  ? posts.find(p => p.id === editingItem.id)  : null;
   const currentEvent = editingItem?.type === 'event' ? events.find(e => e.id === editingItem.id) : null;
@@ -424,9 +382,11 @@ const CommunityAdminDashboard: React.FC = () => {
                       </button>
                     ))}
 
-                    {/* ✅ Members pill replaced with MembersRemove component */}
                     <div className="ml-auto">
-                      <MembersRemove memberCount={memberCount} />
+                      <MembersRemove
+                        memberCount={memberCount}
+                        onMemberRemoved={() => setMemberCount((prev) => Math.max(0, prev - 1))}
+                      />
                     </div>
                   </div>
                 </div>
@@ -453,32 +413,40 @@ const CommunityAdminDashboard: React.FC = () => {
       {/* MODALS */}
       <AnimatePresence>
         {activeForm === "post" && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => handleSetActiveForm(null)} className="absolute inset-0 bg-black/40 backdrop-blur-md" />
-            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }} onClick={e => e.stopPropagation()} className="relative z-10">
-              <CreatePostForm
-                onSubmit={handleCreatePost}
-                onCancel={() => handleSetActiveForm(null)}
-                initialData={currentPost ? { heading: currentPost.heading, description: currentPost.description } : undefined}
-              />
-            </motion.div>
-          </div>
+          <CreatePost
+            onSubmit={async () => {
+              await fetchDashboardData();
+              handleSetActiveForm(null);
+            }}
+            onCancel={() => handleSetActiveForm(null)}
+            isOpen={activeForm === "post"}
+            initialData={currentPost ? {
+              id: currentPost.id,
+              caption: currentPost.heading,
+              label: currentPost.label,
+              link: currentPost.link,
+            } : undefined}
+          />
         )}
         {activeForm === "event" && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => handleSetActiveForm(null)} className="absolute inset-0 bg-black/40 backdrop-blur-md" />
-            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }} onClick={e => e.stopPropagation()} className="relative z-10">
-              <CreateEventForm
-                onSubmit={handleCreateEvent}
-                onCancel={() => handleSetActiveForm(null)}
-                initialData={currentEvent ? { eventName: currentEvent.eventName, description: currentEvent.description, isPublic: currentEvent.isPublic } : undefined}
-              />
-            </motion.div>
-          </div>
+          <CreateEvent
+            onSubmit={async () => {
+              await fetchDashboardData();
+              handleSetActiveForm(null);
+            }}
+            onCancel={() => handleSetActiveForm(null)}
+            isOpen={activeForm === "event"}
+            initialData={currentEvent ? {
+              id: currentEvent.id,
+              heading: currentEvent.eventName,
+              event_date: currentEvent.eventDate,
+              event_time: currentEvent.eventTime,
+              location: currentEvent.location,
+              access_type: currentEvent.isPublic ? 'Public' : 'Private',
+              category: currentEvent.category,
+              description: currentEvent.description,
+            } : undefined}
+          />
         )}
       </AnimatePresence>
     </div>

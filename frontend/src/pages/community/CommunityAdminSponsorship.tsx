@@ -10,8 +10,9 @@ import Calendar from "../../components/Calendar";
 import Filter from "../../components/Filter";
 import { Filter as FilterIcon, X } from "lucide-react";
 import { sponsorshipAPI } from "../../api/sponsorships.api";
-import ViewProposalModal from "../sponsor/SponsorViewProposalModal";
+import ViewProposalModal from "../../components/sponsor/SponsorViewProposalModal";
 import { useMemo } from "react";
+import CommunityRightPanel from "../../components/community/CommunityRightPanel";
 
 // Import the Create Sponsorship Event form component
 import CreateSponsorEvent from "../CreateSponsorEvent";
@@ -34,18 +35,23 @@ const CommunityAdminSponsorship: React.FC = () => {
 
   // 2. Dynamically grab all unique categories from your fetched data
   const categoryOptions = useMemo(() => {
-    return [...new Set(sponsorships.map(s => s.category).filter(Boolean))].sort();
+    return [
+      ...new Set(sponsorships.map((s) => s.category).filter(Boolean)),
+    ].sort();
   }, [sponsorships]);
 
   // 3. Create a filtered list that respects BOTH the search bar and the category filter
   const filteredSponsorships = useMemo(() => {
     return sponsorships.filter((spon) => {
-      const matchesSearch = searchText === "" || spon.title.toLowerCase().includes(searchText.toLowerCase());
-      const matchesCategory = filterCategory === "" || spon.category === filterCategory;
-      
+      const matchesSearch =
+        searchText === "" ||
+        spon.title.toLowerCase().includes(searchText.toLowerCase());
+      const matchesCategory =
+        filterCategory === "" || spon.category === filterCategory;
+
       return matchesSearch && matchesCategory;
     });
-  }, [sponsorships, searchText, filterCategory]);  
+  }, [sponsorships, searchText, filterCategory]);
 
   // Pulled fetch function out so we can call it after a new event is created
   const fetchSponsorships = async () => {
@@ -65,17 +71,32 @@ const CommunityAdminSponsorship: React.FC = () => {
     fetchSponsorships();
   }, []);
 
+  // new state to hold the data we want to edit
+  const [editingSponsorship, setEditingSponsorship] =
+    useState<SponsorshipProps | null>(null);
+
+  // 3. The REAL Edit Function
   const handleEdit = (id: number) => {
-    console.log("Edit clicked for event ID:", id);
-    alert(`Edit functionality for Event ID: ${id} coming soon!`);
+    // Find the exact sponsorship the user clicked
+    const target = sponsorships.find((s) => s.id === id);
+    if (target) {
+      setEditingSponsorship(target); // Save its data to state
+      setIsCreateModalOpen(true); // Open your existing Create form!
+    }
   };
 
+  // 2. The REAL Delete Function
   const handleDelete = async (id: number) => {
     try {
+      // Tell the backend to delete it for EVERYONE
+      await sponsorshipAPI.delete(id);
+
+      // Remove it from the UI instantly
       setSponsorships((prev) => prev.filter((event) => event.id !== id));
-      console.log("Deleted event ID:", id);
+      console.log("Permanently deleted event ID:", id);
     } catch (error) {
       console.error("Error deleting event:", error);
+      alert("Failed to delete the sponsorship. Please try again.");
     }
   };
 
@@ -92,8 +113,11 @@ const CommunityAdminSponsorship: React.FC = () => {
   const indexOfLastCard = currentPage * cardsPerPage;
   const indexOfFirstCard = indexOfLastCard - cardsPerPage;
 
-// Switch to use filteredSponsorships
-  const currentCards = filteredSponsorships.slice(indexOfFirstCard, indexOfLastCard);
+  // Switch to use filteredSponsorships
+  const currentCards = filteredSponsorships.slice(
+    indexOfFirstCard,
+    indexOfLastCard,
+  );
   const totalPages = Math.ceil(filteredSponsorships.length / cardsPerPage);
 
   useEffect(() => {
@@ -145,18 +169,43 @@ const CommunityAdminSponsorship: React.FC = () => {
 
               <div className="flex flex-col lg:flex-row gap-8 items-start w-full">
                 <div className="flex-1 w-full">
-                  <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
-                    {currentCards.map((card) => (
-                      <SponOppCard
-                        key={card.id}
-                        {...card}
-                        onClick={() => setSelectedOpportunity(card)}
-                        onEdit={card.id ? handleEdit : undefined}
-                        onDelete={card.id ? handleDelete : undefined}
-                        // NEED TO PUT API LOGIC HERE
+                  {filteredSponsorships.length === 0 ? (
+                    <div
+                      className={`flex flex-col items-center justify-center py-24 rounded-2xl border-2 border-dashed ${
+                        isDarkMode
+                          ? "border-slate-800 bg-slate-900/50"
+                          : "border-gray-200 bg-gray-50/50"
+                      }`}
+                    >
+                      <FilterIcon
+                        size={48}
+                        className={`mb-4 opacity-20 ${isDarkMode ? "text-slate-400" : "text-gray-400"}`}
                       />
-                    ))}
-                  </div>
+                      <h3
+                        className={`text-lg font-bold mb-2 ${isDarkMode ? "text-slate-300" : "text-gray-700"}`}
+                      >
+                        No opportunities found
+                      </h3>
+                      <p
+                        className={`text-sm italic text-center max-w-sm ${isDarkMode ? "text-slate-500" : "text-gray-500"}`}
+                      >
+                        You don't have any sponsorship opportunities matching
+                        these filters. Try adjusting them or create a new one!
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
+                      {currentCards.map((card) => (
+                        <SponOppCard
+                          key={card.id}
+                          {...card}
+                          onClick={() => setSelectedOpportunity(card)}
+                          onEdit={card.id ? handleEdit : undefined}
+                          onDelete={card.id ? handleDelete : undefined}
+                        />
+                      ))}
+                    </div>
+                  )}
 
                   {totalPages > 1 && (
                     <div className="flex items-center justify-center gap-6 mt-12 mb-8">
@@ -199,69 +248,15 @@ const CommunityAdminSponsorship: React.FC = () => {
           </main>
 
           {/* Right Sidebar Panel (Filter & Calendar) */}
-          <aside
-            className={`
-              /* Mobile: Fixed sliding panel */
-              fixed inset-y-0 right-0 z-50 w-80 shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col
-              ${isRightPanelOpen ? "translate-x-0" : "translate-x-full"}
-              
-              /* Desktop: Static structural panel */
-              lg:relative lg:transform-none lg:shadow-none lg:border-l lg:translate-x-0 lg:z-auto lg:flex-shrink-0 lg:w-80
-              
-              /* Theme Colors */
-              ${isDarkMode ? "bg-slate-900 border-gray-700" : "bg-white border-gray-200"}
-            `}
-          >
-            {/* Content lives directly inside <aside> */}
-
-            {/* Mobile Header */}
-            <div className="flex items-center justify-between p-4 lg:hidden border-b border-gray-200 dark:border-gray-800">
-              <span
-                className={`font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
-              >
-                Filters & Calendar
-              </span>
-              <button
-                onClick={() => setIsRightPanelOpen(false)}
-                className={`p-2 rounded-full transition-colors ${isDarkMode ? "hover:bg-slate-800 text-white" : "hover:bg-gray-100 text-slate-800"}`}
-              >
-                <X size={24} />
-              </button>
-            </div>
-
-            {/* Sidebar Content Area */}
-            <div
-              id="sidebar-content" className="p-4 lg:p-0 flex flex-col gap-6 overflow-y-auto lg:overflow-visible"
-            >
-            {/* Filter Section */}
-              <div className="p-4 m-2">
-                <h3 className={`font-bold mb-3 ${isDarkMode ? "text-white" : "text-gray-800"}`}>
-                  Filter by Category
-                </h3>
-                <select
-                  value={filterCategory}
-                  onChange={(e) => setFilterCategory(e.target.value)}
-                  className={`w-full p-2.5 rounded-lg border focus:ring-2 focus:ring-[#04445F] outline-none transition-all ${
-                    isDarkMode 
-                      ? "bg-gray-800 border-gray-700 text-white" 
-                      : "bg-white border-gray-300 text-gray-800"
-                  }`}
-                >
-                  <option value="">All Categories</option>
-                  {categoryOptions.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Calendar Section */}
-              <div className={`p-4 m-2`}>
-                <Calendar />
-              </div>
-            </div>
-          </aside>
+          <CommunityRightPanel
+            isDarkMode={isDarkMode}
+            isMobileOpen={isRightPanelOpen}
+            onClose={() => setIsRightPanelOpen(false)}
+            // Pass your specific filter options and state:
+            categories={categoryOptions}
+            filterCategory={filterCategory}
+            onCategoryChange={(value) => setFilterCategory(value)}
+          />
         </div>
 
         {selectedOpportunity && (
@@ -271,12 +266,17 @@ const CommunityAdminSponsorship: React.FC = () => {
           />
         )}
 
-        {/* Render your Create Form  */}
+        {/* Render Create Form  */}
         <CreateSponsorEvent
           isOpen={isCreateModalOpen}
-          onCancel={() => setIsCreateModalOpen(false)}
+          initialData={editingSponsorship}
+          onCancel={() => {
+            setIsCreateModalOpen(false);
+            setEditingSponsorship(null);
+          }}
           onSubmit={() => {
             setIsCreateModalOpen(false);
+            setEditingSponsorship(null);
             fetchSponsorships(); // Refresh the list automatically after creating!
           }}
         />

@@ -8,7 +8,6 @@ interface FilterCalendarPanelProps {
   isMobileOpen?: boolean;
   onClose?: () => void;
   onDateClick?: (date: Date) => void;
-  // Controlled filter props
   communities?: string[];
   categories?: string[];
   filterCommunity?: string;
@@ -100,22 +99,24 @@ const PanelContent: React.FC<PanelContentProps> = ({ isDarkMode, onDateClick, fi
   const labelColor    = isDarkMode ? "text-slate-400"   : "text-slate-500";
 
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-3 p-3">
 
-      {/* Filter section — always shown, shows disabled state when no data */}
-      <div className={`rounded-xl border p-4 ${sectionBg} ${sectionBorder}`}>
+      {/* Filter section */}
+      <div className={`rounded-xl border p-3 ${sectionBg} ${sectionBorder}`}>
         <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${labelColor}`}>
           Filters
         </p>
         <SponsorFilter {...filterProps} />
       </div>
 
-      {/* Calendar section */}
-      <div className={`rounded-xl border p-4 ${sectionBg} ${sectionBorder}`}>
-        <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${labelColor}`}>
+      {/* Calendar section — full width, reduced padding, same as CommunityRightPanel */}
+      <div className={`rounded-xl border p-2 pb-3 ${sectionBg} ${sectionBorder}`}>
+        <p className={`text-xs font-bold uppercase tracking-widest mb-1 px-1 ${labelColor}`}>
           Calendar
         </p>
-        <Calendar onDateClick={onDateClick} />
+        <div className="w-full">
+          <Calendar onDateClick={onDateClick} />
+        </div>
       </div>
 
     </div>

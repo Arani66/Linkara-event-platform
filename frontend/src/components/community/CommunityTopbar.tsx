@@ -437,8 +437,19 @@ const CommunityTopBar = forwardRef(
       onAccept?.(id);
     };
 
-    const handleRejectRequest = (id: number) => {
+const handleRejectRequest = (id: number) => {
+      // 1. Stop and ask for confirmation FIRST!
+      const isConfirmed = window.confirm(
+        "Are you sure you want to reject this request? \n\nWarning: This will permanently block this user from ever requesting to join this community again."
+      );
+
+      // 2. If they click "Cancel", stop everything. Don't remove it, don't tell the backend.
+      if (!isConfirmed) return; 
+
+      // 3. If they click "OK", instantly hide the notification from the screen (Optimistic UI)
       setJoinRequests((prev) => prev.filter((req) => req.id !== id));
+      
+      // 4. Tell the backend to officially ban them
       onReject?.(id);
     };
 

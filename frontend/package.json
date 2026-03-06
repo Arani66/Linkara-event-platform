@@ -12,6 +12,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^7.3.6",
     "@mui/material": "^7.3.6",
+    "@supabase/supabase-js": "^2.97.0",
     "@types/styled-components": "^5.1.36",
     "axios": "^1.13.5",
     "flowbite": "^4.0.1",
@@ -21,6 +22,7 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^7.12.0",
+    "sdgp-monorepo": "file:..",
     "styled-components": "^6.3.8"
   },
   "devDependencies": {

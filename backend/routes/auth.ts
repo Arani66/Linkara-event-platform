@@ -212,15 +212,15 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-// ✅ FIXED: Get ALL community IDs for the user!
-    let communityIds: number[] = [];
+// ✅ FIXED: Get ALL community IDs for the user (Memberships + Admin roles)!
     const communityResult = await db.query(`
       SELECT community_id FROM community_members WHERE user_id = $1
       UNION
       SELECT id as community_id FROM communities WHERE admin_id = $1
     `, [user.id]);
 
-    communityIds = communityResult.rows.map(row => row.community_id);
+    // Map the combined rows into a simple array of numbers: [1, 5]
+    const communityIds = communityResult.rows.map((row: any) => row.community_id);
 
     return res.json({
       success: true,
