@@ -90,7 +90,8 @@ function BudgetField({ budget, setBudget }: BudgetFieldProps) {
 }
 export function ImageUpload({ image, setImage }: ImageUploadProps) {
   const { isDarkMode } = useTheme();
-  // This handles user selecting a file
+
+  // Handle user selecting a file
   const handleChange = (
     index: number,
     e: React.ChangeEvent<HTMLInputElement>,
@@ -98,11 +99,18 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Copy the existing images array
     const updatedImages = [...image];
-    updatedImages[index] = file; // replace the image at this index
+    updatedImages[index] = file;
     setImage(updatedImages);
   };
+
+  // Clean up memory leaks for Object URLs
+  React.useEffect(() => {
+    const urls = image.map((img) => (img ? URL.createObjectURL(img) : null));
+    return () => {
+      urls.forEach((url) => url && URL.revokeObjectURL(url)); // Clears browser memory when unmounted/changed
+    };
+  }, [image]);
 
   // For each image in the array, render a clickable box
   return (
@@ -112,7 +120,8 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
         {image.map((img, index) => (
           <label
             key={index}
-            className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
+            className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center 
+              hover:bg-gray-300 focus-within:ring-2 focus-within:ring-blue-500 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
           >
             {/* Show preview if an image is selected */}
             {img ? (
@@ -122,15 +131,20 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
                 className="h-full w-full object-cover rounded-xl"
               />
             ) : (
-              // Show + sign if no image is selected yet
-              <Image color={isDarkMode ? "#5be23d" : "#14b8a6"} />
+              // Show icon + text if empty
+              <div className="flex flex-col items-center gap-1 p-2">
+                <Image color={isDarkMode ? "#5be23d" : "#14b8a6"} />
+                <span className="text-[10px] md:text-xs text-gray-500 font-medium">
+                  Upload Image
+                </span>
+              </div>
             )}
 
-            {/* Hidden file input */}
+            {/*sr-only keeps it accessible for keyboard navigation! */}
             <input
               type="file"
               accept="image/*"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => handleChange(index, e)}
             />
           </label>
@@ -165,7 +179,8 @@ export function DocumentUpload({
         {documents.map((doc, index) => (
           <label
             key={index}
-            className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
+            className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center 
+              hover:bg-gray-300 focus-within:ring-2 focus-within:ring-blue-500 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
           >
             {doc ? (
               <>
@@ -175,13 +190,19 @@ export function DocumentUpload({
                 </span>
               </>
             ) : (
-              <Book color={isDarkMode ? "#5be23d" : "#14b8a6"} />
+              <div className="flex flex-col items-center gap-1 p-2">
+                <Book color={isDarkMode ? "#5be23d" : "#14b8a6"} />
+                <span className="text-[10px] md:text-xs text-gray-500 font-medium">
+                  Upload PDF
+                </span>
+              </div>
             )}
 
+            {/* sr-only keeps it accessible */}
             <input
               type="file"
               accept=".pdf,.doc,.docx"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => handleChange(index, e)}
             />
           </label>
@@ -334,9 +355,6 @@ function CreateSponEvent({
     if (isSubmitting) return;
     setIsSubmitting(true);
 
-    if (isSubmitting) return;
-    setIsSubmitting(true);
-
     console.log("Form Submitted! Packaging data...");
 
     // ✅ Create FormData to send files
@@ -408,8 +426,7 @@ function CreateSponEvent({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <BudgetField budget={budget} setBudget={setBudget} />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
 
             <div className="flex flex-col md:flex-row gap-8">
               <EventField Event={Event} setEvent={setEvent} />
