@@ -13,6 +13,8 @@ type FormState = {
   email: string
   password: string
   company_name: string
+  company_website: string
+  vision_mission: string
   club_name: string
   proof_of_community: string
 }
@@ -56,6 +58,21 @@ const INTEREST_CATEGORIES = [
   { id: 'sports', label: 'Sports' }
 ]
 
+const SPONSOR_FIELD_CATEGORIES = [
+  { id: 'technology', label: 'Technology' },
+  { id: 'finance', label: 'Finance & Banking' },
+  { id: 'healthcare', label: 'Healthcare' },
+  { id: 'education', label: 'Education' },
+  { id: 'retail', label: 'Retail & E‑Commerce' },
+  { id: 'manufacturing', label: 'Manufacturing' },
+  { id: 'media', label: 'Media & Entertainment' },
+  { id: 'real_estate', label: 'Real Estate' },
+  { id: 'food', label: 'Food & Beverage' },
+  { id: 'sports', label: 'Sports & Fitness' },
+  { id: 'telecom', label: 'Telecommunications' },
+  { id: 'energy', label: 'Energy & Utilities' },
+]
+
 interface SignUpFlowProps {
   onBack: () => void
   onCreated?: (user: User) => void
@@ -65,9 +82,11 @@ interface SignUpFlowProps {
 export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: SignUpFlowProps) {
   const [step, setStep] = useState<number>(1)
   const [role, setRole] = useState<Role>(initialRole)
-  const [form, setForm] = useState<FormState>({ first_name: '', email: '', password: '', company_name: '', club_name: '', proof_of_community: '' })
+  const [form, setForm] = useState<FormState>({ first_name: '', email: '', password: '', company_name: '', company_website: '', vision_mission: '', club_name: '', proof_of_community: '' })
   const [psychographic, setPsychographic] = useState<Psychographic>({})
   const [interests, setInterests] = useState<string[]>([])
+  const [sponsorFields, setSponsorFields] = useState<string[]>([])
+  const [proofDocument, setProofDocument] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -79,8 +98,13 @@ export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: 
     setInterests(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
   }
 
+  function toggleSponsorField(id: string) {
+    setSponsorFields(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
+  }
+
   function proceedFromAccountCreation() {
-    // For user and sponsor roles, show psychographic questions
+    // For user roles, show psychographic questions (step 2 -> 3 interests)
+    // For sponsor roles, show vision/mission (step 2 -> 3 field selection)
     // For community_admin, skip to final submission
     if (role === 'user' || role === 'sponsor') {
       setStep(2)
@@ -89,35 +113,72 @@ export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: 
     }
   }
 
+  const [signupSuccess, setSignupSuccess] = useState(false)
+
   async function submitAll() {
     setError(null)
     setLoading(true)
     try {
-      const payload = {
-        email: form.email,
-        password: form.password,
-        first_name: form.first_name,
-        role,
-        company_name: form.company_name || null,
-        club_name: form.club_name || null,
-        proof_of_community: form.proof_of_community || null,
-        psychographic,
-        interests
-      }
+      const formData = new FormData()
+      formData.append('email', form.email)
+      formData.append('password', form.password)
+      formData.append('first_name', form.first_name)
+      formData.append('role', role)
+      if (form.company_name) formData.append('company_name', form.company_name)
+      if (form.company_website) formData.append('company_website', form.company_website)
+      if (form.vision_mission) formData.append('vision_mission', form.vision_mission)
+      if (form.club_name) formData.append('club_name', form.club_name)
+      if (form.proof_of_community) formData.append('proof_of_community', form.proof_of_community)
+      if (Object.keys(psychographic).length > 0) formData.append('psychographic', JSON.stringify(psychographic))
+      // For sponsors, send sponsor fields as interests; for users, send user interests
+      const selectedInterests = role === 'sponsor' ? sponsorFields : interests
+      if (selectedInterests.length > 0) formData.append('interests', JSON.stringify(selectedInterests))
+      if (proofDocument) formData.append('proof_document', proofDocument)
+
       const res = await fetch('/api/auth/signup', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: formData
       })
       const data = (await res.json()) as AuthResponse
       if (!res.ok) throw new Error(data.error || 'Signup failed')
-      localStorage.setItem('token', data.token)
-      onCreated?.(data.user)
+      if (role === 'sponsor' || role === 'community_admin') {
+        setSignupSuccess(true)
+      } else {
+        localStorage.setItem('token', data.token)
+        onCreated?.(data.user)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed')
     } finally {
       setLoading(false)
     }
+  }
+
+  // Show success message for sponsors/community admins pending approval
+  if (signupSuccess) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', width: '100vw', padding: '32px', textAlign: 'center', background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)', position: 'fixed', top: 0, left: 0, zIndex: 1000 }}>
+          <div style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', borderRadius: '50%', width: 80, height: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+          </div>
+          <h2 style={{ color: '#fff', fontSize: '1.8rem', fontWeight: 700, marginBottom: 12 }}>Sign Up Request Submitted!</h2>
+          <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1.05rem', maxWidth: 450, lineHeight: 1.6, marginBottom: 8 }}>
+            Your sign up request has been sent to the administrator for review. You will receive a response to your email within <strong>3 working days</strong>.
+          </p>
+          <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem', maxWidth: 400, marginBottom: 28 }}>
+            Once approved, you can sign in with the credentials you provided.
+          </p>
+          <button
+            onClick={onBack}
+            style={{ padding: '12px 32px', borderRadius: 8, border: 'none', background: '#667eea', color: '#fff', fontWeight: 600, fontSize: '1rem', cursor: 'pointer' }}
+          >
+            Back to Sign In
+          </button>
+      </div>
+    )
   }
 
   // Step 1: Role Selection + Account Creation (Split Layout)
@@ -226,15 +287,36 @@ export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: 
               </div>
 
               {role === 'sponsor' && (
-                <div className="form-row">
-                  <label>Company Name</label>
-                  <input
-                    type="text"
-                    value={form.company_name}
-                    onChange={e => updateField('company_name', e.target.value)}
-                    placeholder="Enter company name"
-                  />
-                </div>
+                <>
+                  <div className="form-row">
+                    <label>Company Name</label>
+                    <input
+                      type="text"
+                      value={form.company_name}
+                      onChange={e => updateField('company_name', e.target.value)}
+                      placeholder="Enter company name"
+                    />
+                  </div>
+                  <div className="form-row">
+                    <label>Company Website</label>
+                    <input
+                      type="url"
+                      value={form.company_website}
+                      onChange={e => updateField('company_website', e.target.value)}
+                      placeholder="https://www.example.com"
+                    />
+                  </div>
+                  <div className="form-row">
+                    <label>Proof Document (PDF)</label>
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      onChange={e => setProofDocument(e.target.files?.[0] || null)}
+                      style={{ padding: '8px 0' }}
+                    />
+                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Upload a document verifying your company (e.g. business registration)</span>
+                  </div>
+                </>
               )}
               {role === 'community_admin' && (
                 <>
@@ -255,6 +337,16 @@ export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: 
                       placeholder="Website or social media link"
                       style={{ minHeight: '80px', resize: 'vertical' }}
                     />
+                  </div>
+                  <div className="form-row">
+                    <label>Proof Document (PDF)</label>
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      onChange={e => setProofDocument(e.target.files?.[0] || null)}
+                      style={{ padding: '8px 0' }}
+                    />
+                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Upload a document verifying your club/society (e.g. registration letter)</span>
                   </div>
                 </>
               )}
@@ -285,8 +377,44 @@ export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: 
     )
   }
 
-  // Step 2: Psychographic Questions (for user and sponsor)
+  // Step 2: For users -> Psychographic Questions | For sponsors -> Vision & Mission
   if (step === 2) {
+    if (role === 'sponsor') {
+      return (
+        <div className="auth-container">
+          <div className="auth-split-left">
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', alignItems: 'center' }}>
+              <img src={logo} alt="Linkara Logo" style={{ height: '60px', width: 'auto', marginBottom: '20px' }} />
+              <h1 style={{ color: '#fff', fontSize: '1.8rem', margin: 0, textAlign: 'center', padding: '0 20px' }}>Tell us about your company</h1>
+            </div>
+          </div>
+          <div className="auth-split-right">
+            <div className="auth-form-container">
+              <button className="btn-back" onClick={() => setStep(1)}>← Back</button>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '8px', color: '#0f172a' }}>Vision & Mission</h2>
+              <p style={{ color: '#64748b', marginBottom: '24px', fontSize: '0.9rem' }}>Share your company's vision and mission so we can match you with the right communities</p>
+
+              <div className="form-row">
+                <label>Company Vision & Mission</label>
+                <textarea
+                  value={form.vision_mission}
+                  onChange={e => updateField('vision_mission', e.target.value)}
+                  placeholder="Describe your company's vision and mission statement..."
+                  style={{ minHeight: '160px', resize: 'vertical', width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.95rem' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
+                <button className="btn-skip" onClick={() => { updateField('vision_mission', ''); setStep(3) }}>Skip</button>
+                <button className="btn-continue" onClick={() => setStep(3)} style={{ flex: 1 }}>Continue</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    // User psychographic questions
     return (
       <div className="auth-container">
         <div className="auth-split-left">
@@ -331,8 +459,41 @@ export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: 
     )
   }
 
-  // Step 3: Interest Selection (for user and sponsor)
+  // Step 3: For users -> Interest Selection | For sponsors -> Industry Field Selection
   if (step === 3) {
+    if (role === 'sponsor') {
+      return (
+        <div className="auth-container">
+          <div className="auth-split-left">
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', alignItems: 'center' }}>
+              <img src={logo} alt="Linkara Logo" style={{ height: '60px', width: 'auto', marginBottom: '20px' }} />
+              <h1 style={{ color: '#fff', fontSize: '1.8rem', margin: 0, textAlign: 'center', padding: '0 20px' }}>Select Your Fields</h1>
+            </div>
+          </div>
+          <div className="auth-split-right">
+            <div className="auth-form-container">
+              <button className="btn-back" onClick={() => setStep(2)}>← Back</button>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '8px', color: '#0f172a' }}>Industry Fields</h2>
+              <p style={{ color: '#64748b', marginBottom: '24px', fontSize: '0.9rem' }}>Choose the fields your company operates in</p>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14 }}>
+                {SPONSOR_FIELD_CATEGORIES.map(c => (
+                  <InterestCard key={c.id} label={c.label} selected={sponsorFields.includes(c.id)} onClick={() => toggleSponsorField(c.id)} />
+                ))}
+              </div>
+
+              {error && <div className="error" style={{ marginTop: 16 }}>{error}</div>}
+
+              <button className="btn-continue" onClick={submitAll} disabled={loading} style={{ marginTop: 24 }}>
+                {loading ? 'Creating Account…' : 'Create Account'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    // User interest selection
     return (
       <div className="auth-container">
         <div className="auth-split-left">

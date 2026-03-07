@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import db from "../db";
 import jwt from "jsonwebtoken";
-import { sendApprovalEmail, sendRejectionEmail } from "../email";
+import { sendApprovalEmail, sendRejectionEmail, sendSuspensionEmail } from "../email";
 import { upload } from "../middleware/upload";
 
 const router = Router();
@@ -130,8 +130,11 @@ router.get(
         ar.user_id, 
         ar.requested_role, 
         ar.company_name, 
+        ar.company_website,
+        ar.vision_mission,
         ar.club_name, 
         ar.proof_of_community, 
+        ar.proof_document_url,
         ar.psychographic,
         ar.interests,
         ar.status, 
@@ -212,12 +215,19 @@ router.post(
       // their community channel in the communities table.
       // This is the moment the community is born.
       // ============================================================
-      if (request.requested_role === "community_admin") {
-        await db.query(
-          `INSERT INTO communities (user_id, club_name)
-         VALUES ($1, $2)`,
-          [request.user_id, request.club_name],
+      if (request.requested_role === "community_admin" && request.club_name) {
+        // Only create community if one doesn't already exist for this admin
+        const existingCommunity = await db.query(
+          'SELECT id FROM communities WHERE admin_id = $1',
+          [request.user_id]
         );
+        if (existingCommunity.rows.length === 0) {
+          await db.query(
+            `INSERT INTO communities (name, admin_id)
+           VALUES ($1, $2)`,
+            [request.club_name, request.user_id],
+          );
+        }
       }
 
       // Send approval email
@@ -274,6 +284,13 @@ router.post(
        WHERE id = $2`,
         [adminId, requestId],
       );
+
+      // Delete the rejected user's related data and account so the email can be re-used
+      await db.query('DELETE FROM approval_requests WHERE user_id = $1', [request.user_id]);
+      await db.query('DELETE FROM sponsors WHERE user_id = $1', [request.user_id]);
+      await db.query('DELETE FROM community_members WHERE user_id = $1', [request.user_id]);
+      await db.query('DELETE FROM communities WHERE admin_id = $1', [request.user_id]);
+      await db.query('DELETE FROM users WHERE id = $1', [request.user_id]);
 
       // Send rejection email
       await sendRejectionEmail(
@@ -751,6 +768,63 @@ router.put("/sponsors/:id", verifyAdmin, async (req: Request, res: Response) => 
       timestamp: new Date().toISOString()
     });
     return res.status(500).json({ error: 'Failed to update sponsor' });
+  }
+});
+
+// ============================================================
+// REGISTERED USERS (Community Admins & Sponsors)
+// ============================================================
+
+// GET /api/admin/registered-users - List all community admins and sponsors
+router.get('/registered-users', verifyAdmin, async (_req: Request, res: Response) => {
+  try {
+    const result = await db.query(`
+      SELECT id, email, full_name, first_name, role, company_name, club_name, is_approved, created_at
+      FROM users
+      WHERE role IN ('sponsor', 'community_admin') AND is_approved = true
+      ORDER BY role, created_at DESC
+    `);
+    return res.json({ users: result.rows });
+  } catch (error) {
+    console.error('Error fetching registered users:', error);
+    return res.status(500).json({ error: 'Failed to fetch registered users' });
+  }
+});
+
+// DELETE /api/admin/registered-users/:id - Suspend (delete) a user account
+router.delete('/registered-users/:id', verifyAdmin, async (req: Request, res: Response) => {
+  const userId = parseInt(req.params.id);
+  if (isNaN(userId)) return res.status(400).json({ error: 'Invalid user ID' });
+
+  try {
+    // Get user info before deleting
+    const userResult = await db.query(
+      'SELECT id, email, full_name, first_name, role FROM users WHERE id = $1',
+      [userId]
+    );
+    const user = userResult.rows[0];
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    if (user.role !== 'sponsor' && user.role !== 'community_admin') {
+      return res.status(400).json({ error: 'Can only suspend sponsor or community admin accounts' });
+    }
+
+    // Delete related records first
+    await db.query('DELETE FROM approval_requests WHERE user_id = $1', [userId]);
+    await db.query('DELETE FROM sponsors WHERE user_id = $1', [userId]);
+    await db.query('DELETE FROM community_members WHERE user_id = $1', [userId]);
+    // Delete communities they admin
+    await db.query('DELETE FROM communities WHERE admin_id = $1', [userId]);
+    // Delete the user
+    await db.query('DELETE FROM users WHERE id = $1', [userId]);
+
+    // Send suspension email
+    await sendSuspensionEmail(user.email, user.first_name || user.full_name, user.role);
+
+    return res.json({ success: true, message: 'User account has been suspended and notified via email' });
+  } catch (error) {
+    console.error('Error suspending user:', error);
+    return res.status(500).json({ error: 'Failed to suspend user' });
   }
 });
 

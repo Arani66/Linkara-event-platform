@@ -30,87 +30,15 @@ type ApprovalRequest = {
   first_name: string
   requested_role: string
   company_name: string
+  company_website: string
+  vision_mission: string
   club_name: string
   proof_of_community: string
+  proof_document_url: string
   psychographic: Record<string, string>
   interests: string[]
   status: string
   created_at: string
-}
-
-const mockApprovalStorageKey = 'adminMockApprovals'
-const mockApprovalSessionKey = 'adminMockApprovalsSession'
-
-const generateMockApprovalRequests = (): ApprovalRequest[] => {
-  const baseId = Math.floor(Math.random() * 1000) + 100
-  const now = Date.now()
-  return [
-    {
-      id: baseId + 1,
-      user_id: 2001,
-      email: 'n.carter@example.com',
-      first_name: 'Nina',
-      requested_role: 'sponsor',
-      company_name: 'Aurora Tech',
-      club_name: '',
-      proof_of_community: 'https://example.com/proof/aurora',
-      psychographic: { industry: 'Technology', focus: 'STEM' },
-      interests: ['AI', 'Robotics'],
-      status: 'pending',
-      created_at: new Date(now - 86400000).toISOString()
-    },
-    {
-      id: baseId + 2,
-      user_id: 2002,
-      email: 'r.silva@example.com',
-      first_name: 'Ravi',
-      requested_role: 'community',
-      company_name: '',
-      club_name: 'Tech Innovators Society',
-      proof_of_community: 'https://example.com/proof/tis',
-      psychographic: { campus: 'Main', size: 'Large' },
-      interests: ['Hackathons', 'Startups'],
-      status: 'pending',
-      created_at: new Date(now - 172800000).toISOString()
-    },
-    {
-      id: baseId + 3,
-      user_id: 2003,
-      email: 'l.perera@example.com',
-      first_name: 'Lakshmi',
-      requested_role: 'sponsor',
-      company_name: 'Evergreen Finance',
-      club_name: '',
-      proof_of_community: 'https://example.com/proof/evergreen',
-      psychographic: { industry: 'Finance', focus: 'Education' },
-      interests: ['Workshops', 'Mentorship'],
-      status: 'pending',
-      created_at: new Date(now - 259200000).toISOString()
-    }
-  ]
-}
-
-const loadMockApprovals = () => {
-  const sessionId = sessionStorage.getItem('loginSessionId') || ''
-  const storedSession = sessionStorage.getItem(mockApprovalSessionKey)
-  const storedApprovals = sessionStorage.getItem(mockApprovalStorageKey)
-
-  if (storedApprovals && storedSession === sessionId) {
-    try {
-      return JSON.parse(storedApprovals) as ApprovalRequest[]
-    } catch {
-      sessionStorage.removeItem(mockApprovalStorageKey)
-    }
-  }
-
-  const freshApprovals = generateMockApprovalRequests()
-  sessionStorage.setItem(mockApprovalStorageKey, JSON.stringify(freshApprovals))
-  sessionStorage.setItem(mockApprovalSessionKey, sessionId)
-  return freshApprovals
-}
-
-const persistMockApprovals = (nextApprovals: ApprovalRequest[]) => {
-  sessionStorage.setItem(mockApprovalStorageKey, JSON.stringify(nextApprovals))
 }
 
 interface AdminDashboardProps {
@@ -135,7 +63,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [processing, setProcessing] = useState<number | null>(null)
-  const [useMockApprovals, setUseMockApprovals] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [unreadApprovalCount, setUnreadApprovalCount] = useState(0)
   const [highlightRequestId, setHighlightRequestId] = useState<number | null>(null)
@@ -344,10 +271,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     try {
       const token = localStorage.getItem('token')
       if (!token) {
-        const fallbackRequests = loadMockApprovals()
-        setRequests(fallbackRequests)
-        setFilteredRequests(fallbackRequests)
-        setUseMockApprovals(true)
+        setRequests([])
+        setFilteredRequests([])
         setLoading(false)
         return
       }
@@ -363,35 +288,18 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
       const data = await res.json()
       const serverRequests = data.requests || []
-      if (serverRequests.length > 0) {
-        setRequests(serverRequests)
-        setFilteredRequests(serverRequests)
-        setUseMockApprovals(false)
-      } else {
-        const fallbackRequests = loadMockApprovals()
-        setRequests(fallbackRequests)
-        setFilteredRequests(fallbackRequests)
-        setUseMockApprovals(true)
-      }
+      setRequests(serverRequests)
+      setFilteredRequests(serverRequests)
     } catch (err) {
-      const fallbackRequests = loadMockApprovals()
-      setRequests(fallbackRequests)
-      setFilteredRequests(fallbackRequests)
-      setUseMockApprovals(true)
-      setError(null)
+      setError(err instanceof Error ? err.message : 'Failed to fetch requests')
+      setRequests([])
+      setFilteredRequests([])
     } finally {
       setLoading(false)
     }
   }
 
   async function handleApprove(requestId: number) {
-    if (useMockApprovals) {
-      const nextRequests = requests.filter(r => r.id !== requestId)
-      setRequests(nextRequests)
-      setFilteredRequests(nextRequests)
-      persistMockApprovals(nextRequests)
-      return
-    }
     setProcessing(requestId)
     try {
       const token = localStorage.getItem('token')
@@ -404,6 +312,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       })
       if (!res.ok) throw new Error('Failed to approve')
       setRequests(prev => prev.filter(r => r.id !== requestId))
+      setFilteredRequests(prev => prev.filter(r => r.id !== requestId))
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to approve')
     } finally {
@@ -412,13 +321,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   }
 
   async function handleReject(requestId: number) {
-    if (useMockApprovals) {
-      const nextRequests = requests.filter(r => r.id !== requestId)
-      setRequests(nextRequests)
-      setFilteredRequests(nextRequests)
-      persistMockApprovals(nextRequests)
-      return
-    }
     setProcessing(requestId)
     try {
       const token = localStorage.getItem('token')
@@ -428,6 +330,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       })
       if (!res.ok) throw new Error('Failed to reject')
       setRequests(prev => prev.filter(r => r.id !== requestId))
+      setFilteredRequests(prev => prev.filter(r => r.id !== requestId))
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to reject')
     } finally {

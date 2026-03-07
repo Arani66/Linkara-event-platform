@@ -5,7 +5,7 @@ import fs from 'fs';
 import { Request } from 'express';
 
 // Ensure upload directories exist
-const uploadDirs = ['uploads/proposals', 'uploads/events', 'uploads/posts', 'uploads/logos', 'uploads/listings'];
+const uploadDirs = ['uploads/proposals', 'uploads/events', 'uploads/posts', 'uploads/logos', 'uploads/listings', 'uploads/proofs'];
 uploadDirs.forEach(dir => {
   const fullPath = path.join(process.cwd(), dir);
   if (!fs.existsSync(fullPath)) {
@@ -22,6 +22,8 @@ const storage = multer.diskStorage({
     
     if (file.fieldname === 'pdf' || routePath.includes('proposal')) {
       folder += 'proposals';
+    } else if (file.fieldname === 'proof_document' || routePath.includes('signup')) {
+      folder += 'proofs';
     } else if (routePath.includes('events')) {
       folder += 'events';
     } else if (routePath.includes('posts')) {
@@ -47,12 +49,12 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
-  // PDF files for proposals
-  if (file.fieldname === 'pdf') {
+  // PDF files for proposals and proof documents
+  if (file.fieldname === 'pdf' || file.fieldname === 'proof_document') {
     if (file.mimetype === 'application/pdf') {
       cb(null, true);
     } else {
-      cb(new Error('Only PDF files are allowed for proposals'));
+      cb(new Error('Only PDF files are allowed'));
     }
   }
   // Image files for events, posts, logos
