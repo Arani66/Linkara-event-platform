@@ -120,6 +120,7 @@ export const communityAPI = {
     const posts: PostItem[] =
       feed.posts?.map((p: any) => ({
         id: p.id,
+        heading: p.heading,
         caption: p.caption,
         label: p.label,
         link: p.link,
