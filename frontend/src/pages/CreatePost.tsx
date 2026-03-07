@@ -3,6 +3,8 @@ import { LinkIcon} from 'lucide-react';
 import { TagIcon} from 'lucide-react';
 import {Image} from 'lucide-react';
 import { Book } from 'lucide-react';
+import { X } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { useTheme } from "../App";
 import { createPortal } from 'react-dom'; 
 
@@ -49,29 +51,30 @@ export function DocumentUpload({
   };
 
   return (
-    <div className="flex flex-col gap-6 ">
-      <p className='font-bold'>PDFs</p>
-      <div className="flex flex-row gap-6 ">
+    <div className="flex flex-col gap-4 ">
+      <p className='field-label'>PDFs</p>
+      <div className="flex flex-row gap-4 ">
       {documents.map((doc, index) => (
         <label
           key={index}
-          className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}
+          className={`flex h-20 w-20 md:h-28 md:w-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl text-center transition-all hover:scale-105 hover:shadow-md ${isDarkMode ? "bg-[#1e2d3d] border border-[#5be23d]/30" : "bg-gray-100 border border-gray-200"}`}
         >
           {doc ? (
             <>
-              <span className="text-sm font-semibold">
+              <span className="text-xs font-semibold px-1 truncate w-full text-center">
                 {doc.name}
               </span>
-              <span className="text-xs text-gray-600">
+              <span className="text-xs text-gray-500">
                 {(doc.size / 1024).toFixed(1)} KB
               </span>
             </>
           ) : (
-            <Book color={isDarkMode ? "#5be23d" : "#14b8a6"} />
+            <Book color={isDarkMode ? "#5be23d" : "#14b8a6"} size={22}/>
           )}
 
           <input
             type="file"
+            name="documents"
             accept=".pdf,.doc,.docx"
             className="hidden"
             onChange={(e) => handleChange(index, e)}
@@ -85,12 +88,12 @@ export function DocumentUpload({
 function LinkField({link,setLink}:LinkFieldProps){
   return(
       <div className='gap-2 flex flex-col'>
-            <p className='font-bold'>LOCATION</p>
+            <p className='field-label'>LINK</p>
             <div className='flex items-center'>
             <div className='iconholder'>
-            <LinkIcon color='white' size={18} className=''/>
+            <LinkIcon color='white' size={16} className=''/>
             </div>
-               <input type='url' className="BoxField" value={link} onChange={(e)=>(setLink(e.target.value))}/>
+               <input type='url' name="link" className="BoxField" value={link} onChange={(e)=>(setLink(e.target.value))} placeholder='https://example.com'/>
             </div>
         </div>
 
@@ -100,8 +103,8 @@ function CaptionField({caption,setCaption}:CaptionFieldProps){
   return(
 
     <div className='gap-2 flex flex-col'>
-    <p className='font-bold'>CAPTION</p>
-    <textarea value={caption} onChange={(e)=>(setCaption(e.target.value))}/>
+    <p className='field-label'>CAPTION</p>
+    <textarea value={caption} name="caption" className='cp-textarea' placeholder='Write a caption...' onChange={(e)=>(setCaption(e.target.value))}/>
     </div>
   )
 }
@@ -109,12 +112,12 @@ function LabelField({label,setLabel}:LabelFieldProps){
   const { isDarkMode } = useTheme();
    return(
     <div className='gap-2 flex flex-col'>
-            <p className='font-bold'>LOCATION</p>
+            <p className='field-label'>LABEL</p>
             <div className='flex items-center'>
             <div className='iconholder'>
-            <TagIcon color='white' size={18} className=''/>
+            <TagIcon color='white' size={16} className=''/>
             </div>
-               <input type='Text' className="BoxField" value={label} onChange={(e)=>(setLabel(e.target.value))}/>
+               <input type='Text' name="label" className="BoxField" value={label} onChange={(e)=>(setLabel(e.target.value))} placeholder='Add a label...'/>
             </div>
         </div>
     
@@ -123,7 +126,7 @@ function LabelField({label,setLabel}:LabelFieldProps){
 }
 export function ImageUpload({ image, setImage }: ImageUploadProps) {
   const { isDarkMode } = useTheme();
-  // This handles user selecting a file
+
   const handleChange = (
     index: number,
     e: React.ChangeEvent<HTMLInputElement>
@@ -131,36 +134,31 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Copy the existing images array
     const updatedImages = [...image];
-    updatedImages[index] = file; // replace the image at this index
+    updatedImages[index] = file;
     setImage(updatedImages);
   };
 
-  // For each image in the array, render a clickable box
   return (
-    <div className="flex flex-col gap-6 ">
-      <p className='font-bold'>IMAGE</p>
-      <div className='flex flex-col gap-6 '>
+    <div className="flex flex-col gap-4 ">
+      <p className='field-label'>IMAGE</p>
+      <div className='flex flex-col gap-4'>
       {image.map((img, index) => (
         <label
           key={index}
-          className={`flex h-20 w-20 md:h-32 md:w-32 cursor-pointer flex-col items-center justify-center rounded-xl text-center hover:bg-gray-300 ${isDarkMode ? "bg-white" : "bg-gray-200"}`}>
-          {/* Show preview if an image is selected */}
+          className={`flex h-20 w-20 md:h-28 md:w-28 cursor-pointer flex-col items-center justify-center rounded-xl text-center transition-all hover:scale-105 hover:shadow-md ${isDarkMode ? "bg-[#1e2d3d] border border-[#5be23d]/30" : "bg-gray-100 border border-gray-200"}`}>
           {img ? (
             <img
-              src={URL.createObjectURL(img)} // temporary preview URL
+              src={URL.createObjectURL(img)}
               alt="preview"
               className="h-full w-full object-cover rounded-xl"
             />
           ) : (
-            // Show + sign if no image is selected yet
-            <Image color={isDarkMode ? "#5be23d" : "#14b8a6"} />
+            <Image color={isDarkMode ? "#5be23d" : "#14b8a6"} size={22}/>
           )}
-
-          {/* Hidden file input */}
           <input
             type="file"
+            name="image"
             accept="image/*"
             className="hidden"
             onChange={(e) => handleChange(index, e)}
@@ -181,137 +179,231 @@ type CreatePostProps={
     documents:(File|null)[];
   })=>void;
   onCancel:()=>void;
+  initialData?: {        
+    id?: number;
+    caption?: string;
+    label?: string;
+    link?: string;
+  };
 }
 
- // Import Portal
-// ... (Keep your other imports)
-
-function CreatePost({ isOpen, onSubmit,onCancel }: CreatePostProps) {
+function CreatePost({ isOpen, onSubmit,onCancel,initialData }: CreatePostProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { isDarkMode } = useTheme();
-  const [caption, setCaption] = useState<string>('');
-  const [label, setLabel] = useState<string>('');
-  const [link, setLink] = useState<string>('');
+  const [caption, setCaption] = useState<string>(initialData?.caption ||'');
+  const [label, setLabel] = useState<string>  (initialData?.label ||'');
+  const [link, setLink] = useState<string>(initialData?.link ||'');
   const [image, setImage] = useState<(File | null)[]>([null]);
   const [documents, setDocuments] = useState<(File | null)[]>([null, null]);
+  
 
-  // If the modal isn't open, don't render anything
   if (!isOpen) return null;
 
-  const submitHandler = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log("Form Submitted");
-    const formData = {
-    caption,
-    label,
-    link,
-    image,
-    documents,
-    };
-    onSubmit(formData);
-    
-  };
+  const submitHandler = async (e: React.FormEvent) => {
+  e.preventDefault();
 
-  // createPortal ensures the modal renders at the top level of the HTML body
+  if (!caption.trim()) {
+    alert("Please enter a caption for the post");
+    return;
+  }
+  if (!label.trim()) {
+    alert("Please enter a label for the post");
+    return;
+  }
+  if (!link.trim()) {
+    alert("Please enter a link for the post");
+    return;
+  }
+  if (!image[0]) {
+    alert("Please upload an image for the post");
+    return;
+  }
+  setIsSubmitting(true);
+  const formData = new FormData();
+
+  formData.append("caption", caption);
+  formData.append("label", label);
+  formData.append("link", link);
+  formData.append("community_id", "1");
+
+  image.forEach((img) => {
+    if (img) {
+      formData.append("image", img);
+    }
+  });
+
+  documents.forEach((doc) => {
+    if (doc) {
+      formData.append("documents", doc);
+    }
+  });
+
+  try {
+  const url = initialData?.id
+    ? `http://localhost:5001/api/posts1/${initialData.id}`
+    : "http://localhost:5001/api/posts1";
+
+  const method = initialData?.id ? "PUT" : "POST";
+
+  const response = await fetch(url, { method, body: formData });
+
+  if (!response.ok) throw new Error("Failed to save post");
+
+  const data = await response.json();
+  console.log("Post saved:", data);
+
+  onSubmit({ caption, label, link, image, documents });
+} catch (error) {
+  console.error("Error saving post:", error);
+} finally {
+  setIsSubmitting(false);
+}
+  }
+
   return createPortal(
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div 
-       className={`relative 
-  w-[95%] md:w-[80%] lg:w-[70%] 
-  max-w-5xl 
-  max-h-[90vh] md:max-h-[85vh]
-  overflow-y-auto 
-  rounded-xl shadow-2xl 
-  p-4 md:p-8
-  animate-in fade-in zoom-in duration-200 
-  ${isDarkMode ? "bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}
+
+      <style>{`
+        .field-label {
+          font-size: 0.72rem;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: #6b7280;
+        }
+        .iconholder {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 40px;
+          height: 40px;
+          border-radius: 8px 0 0 8px;
+          background-color: #003d52;
+          flex-shrink: 0;
+        }
+        .BoxField {
+          flex: 1;
+          height: 40px;
+          border-radius: 0 8px 8px 0;
+          border: 1.5px solid #e5e7eb;
+          border-left: none;
+          padding: 0 12px;
+          font-size: 0.9rem;
+          background: #f9fafb;
+          color: #111827;
+          outline: none;
+          transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .BoxField:focus {
+          border-color: #14b8a6;
+          box-shadow: 0 0 0 3px rgba(20,184,166,0.1);
+        }
+        .cp-textarea {
+          width: 100%;
+          resize: vertical;
+          min-height: 110px;
+          border-radius: 10px;
+          border: 1.5px solid #e5e7eb;
+          padding: 10px 14px;
+          font-size: 0.9rem;
+          line-height: 1.6;
+          background: #f9fafb;
+          color: #111827;
+          outline: none;
+          transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .cp-textarea:focus {
+          border-color: #14b8a6;
+          box-shadow: 0 0 0 3px rgba(20,184,166,0.1);
+        }
+        /* dark mode overrides */
+        .cp-dark .BoxField {
+          background: #1e2d3d;
+          color: #f3f4f6;
+          border-color: #334155;
+        }
+        .cp-dark .BoxField:focus {
+          border-color: #5be23d;
+          box-shadow: 0 0 0 3px rgba(91,226,61,0.1);
+        }
+        .cp-dark .cp-textarea {
+          background: #1e2d3d;
+          color: #f3f4f6;
+          border-color: #334155;
+        }
+        .cp-dark .cp-textarea:focus {
+          border-color: #5be23d;
+          box-shadow: 0 0 0 3px rgba(91,226,61,0.1);
+        }
+        .cp-dark .iconholder {
+          background-color: #14b8a6;
+        }
+        .cp-dark .field-label {
+          color: #9ca3af;
+        }
+        .cp-close-btn {
+          display: flex; align-items: center; justify-content: center;
+          width: 32px; height: 32px; border-radius: 50%;
+          border: none; background: transparent; cursor: pointer;
+          color: #9ca3af;
+          transition: background 0.2s, color 0.2s, transform 0.2s;
+        }
+        .cp-close-btn:hover {
+          background: #fee2e2; color: #ef4444; transform: rotate(90deg);
+        }
+        .hidden { display: none; }
+      `}</style>
+
+      <div
+        className={`relative w-[95%] md:w-[80%] lg:w-[65%] max-w-2xl max-h-[90vh] md:max-h-[85vh] overflow-y-auto rounded-2xl shadow-2xl p-5 md:p-8 ${isDarkMode ? "cp-dark bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}
       >
-        
         {/* Close Button */}
-        <button 
+        <button
           onClick={onCancel}
-          className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors"
+          className="cp-close-btn absolute top-4 right-4"
         >
-          <span className="text-xl">✕</span>
+          <X size={18} />
         </button>
 
-        <h2 className="text-2xl font-bold mb-6">Create Post</h2>
+        <h2 className="text-xl font-bold mb-1">
+          {initialData?.id ? "Edit Post" : "Create Post"}
+        </h2>
+        {/* subtle underline accent */}
+        <div className={`h-[3px] w-12 rounded-full mb-6 ${isDarkMode ? "bg-[#5be23d]" : "bg-[#14b8a6]"}`} />
 
         <form onSubmit={submitHandler}>
-          <div className='flex flex-col gap-8'>
+          <div className='flex flex-col gap-6'>
             <CaptionField caption={caption} setCaption={setCaption}/>
             <LabelField label={label} setLabel={setLabel}/>
             <LinkField link={link} setLink={setLink}/>
             
-            <div className="flex flex-col md:flex-row gap-8 mt-4">
+            <div className="flex flex-col md:flex-row gap-8 mt-2">
               <ImageUpload image={image} setImage={setImage}/>
               <DocumentUpload documents={documents} setDocuments={setDocuments}/>
             </div>
 
-            <div className="flex flex-col md:flex-row md:justify-end gap-4 mt-8">
+            <div className="flex flex-col md:flex-row md:justify-end gap-3 mt-4">
               <button 
                 type="button" 
                 onClick={onCancel} 
-                className={`font-medium py-2 px-10 rounded-full transition-all shadow-lg hover:scale-105 active:scale-95 ${isDarkMode ? "bg-[#5be23d] text-black" : "bg-[#003d52] text-white"}`}
+                className={`font-medium py-2 px-10 rounded-full border transition-all hover:scale-105 active:scale-95 ${isDarkMode ? "border-[#5be23d] text-[#5be23d] hover:bg-[#5be23d]/10" : "border-[#003d52] text-[#003d52] hover:bg-[#003d52]/5"}`}
               >
                 Cancel
               </button>
               <button 
                 type="submit" 
-                className={`font-medium py-2 px-10 rounded-full transition-all shadow-lg hover:scale-105 active:scale-95 ${isDarkMode ? "bg-[#5be23d] text-black" : "bg-[#003d52] text-white"}`}
+                disabled={isSubmitting}
+                className={`flex items-center justify-center gap-2 font-medium py-2 px-10 rounded-full transition-all shadow-md hover:scale-105 hover:shadow-lg active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed ${isDarkMode ? "bg-[#5be23d] text-black" : "bg-[#003d52] text-white"}`}
               >
-                Post
+                <Send size={14}/>
+                {isSubmitting ? "Posting..." : (initialData?.id ? "Save" : "Post")}
               </button>
             </div>
           </div>
         </form>
       </div>
     </div>,
-    document.body // Target
+    document.body
   );
 }
 export default CreatePost;
-
-/*const[showDropdown,setShowDropdown]=useState<boolean>(false);
-type DropdownProps={
-  showDropdown:boolean;
-  setShowDropdown:React.Dispatch<React.SetStateAction<boolean>>;
-}*/
-
-
-/*function Dropdown({showDropdown,setShowDropdown}:DropdownProps){
-  const[activeform,setActiveForm]=useState<"Event"|"Post"|null>(null);
-  const handleClick = (
-      e: React.MouseEvent<HTMLButtonElement>
-    ) => {
-      setShowDropdown(!showDropdown);
-      
-    };
-  const handleOption=(option:string)=>{
-    
-    setShowDropdown(false);
-    if(option==="Post"){
-      setActiveForm("Post");
-    }
-    if(option==="Event"){
-      setActiveForm("Event");
-    }
-  }
-  
-  return(
-    <div>
-      <button onClick={handleClick} className="submit-btn">Create</button>
-      {showDropdown ?(
-        <ul>
-          <li onClick={()=>handleOption("Post")}>Post</li>
-          <li onClick={()=>handleOption("Event")}>Event</li>
-        </ul>
-      ):null
-
-
-      }
-      
-      {activeform === "Post" && <PostForm />}
-      {activeform === "Event" && <EventForm />}
-    </div>
-  )
-}*/
