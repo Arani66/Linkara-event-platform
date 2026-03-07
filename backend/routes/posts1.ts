@@ -10,7 +10,7 @@ router.post("/", upload.fields([
   { name: "documents" }
 ]), async (req, res) => {
   try {
-    const { caption, label, link,community_id } = req.body;
+    const { caption, label, link,community_id,heading } = req.body;
 
     const images =
       (req.files as any)?.image?.map((f: any) => f.path) || [];
@@ -19,8 +19,8 @@ router.post("/", upload.fields([
       (req.files as any)?.documents?.map((f: any) => f.path) || [];
 
    const result = await pool.query(
-      "INSERT INTO posts1 (caption, label, link, image_urls, document_urls, community_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *",
-      [caption, label, link, images, docs, community_id] // ✅ 6 columns, 6 values
+      "INSERT INTO posts1 (caption, label, link, image_urls, document_urls, community_id,heading) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *",
+      [caption, label, link, images, docs, community_id,heading||null] // ✅ 6 columns, 6 values
     );
 
     res.json(result.rows[0]);
@@ -35,7 +35,7 @@ router.put("/:id", upload.fields([
 ]), async (req, res) => {
   try {
     const { id } = req.params;
-    const { caption, label, link } = req.body;
+    const { caption, label, link, heading } = req.body;
 
     const images = (req.files as any)?.image?.map((f: any) => f.path) || [];
     const docs = (req.files as any)?.documents?.map((f: any) => f.path) || [];
@@ -45,9 +45,9 @@ router.put("/:id", upload.fields([
        SET caption = $1, label = $2, link = $3,
            image_urls = CASE WHEN $4::text[] <> '{}' THEN $4 ELSE image_urls END,
            document_urls = CASE WHEN $5::text[] <> '{}' THEN $5 ELSE document_urls END
-       WHERE id = $6 
+       WHERE id = $7
        RETURNING *`,
-      [caption, label, link, images, docs, id]
+      [caption, label, link, heading || null, images, docs, id]
     );
 
     if (result.rows.length === 0) {
