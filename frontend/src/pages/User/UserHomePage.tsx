@@ -41,7 +41,7 @@ function UserHomePage() {
               </div >
             </div>
           </div>
-          <RightPanel isDarkMode={isDarkMode} calendarType="admin" isMobileOpen={false} onClose={() => console.log("Panel closed")} />
+          <RightPanel isDarkMode={isDarkMode} isMobileOpen={false} onClose={() => console.log("Panel closed")} />
         </div>
       </div>
 
