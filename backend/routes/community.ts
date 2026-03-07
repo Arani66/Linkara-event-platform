@@ -97,7 +97,7 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
       WHERE community_id = $1
     `;
     let postsQuery = `
-      SELECT id, caption, label, link, image_urls, document_urls, created_at
+      SELECT id,heading,caption, label, link, image_urls, document_urls, created_at
       FROM posts1 
       WHERE community_id = $1
     `;
@@ -199,7 +199,7 @@ router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) =>
       WHERE community_id = $1
     `;
     let postsQuery = `
-      SELECT id, caption, label, link, image_urls, document_urls, created_at
+      SELECT id, heading,caption, label, link, image_urls, document_urls, created_at
       FROM posts1 
       WHERE community_id = $1
     `;
