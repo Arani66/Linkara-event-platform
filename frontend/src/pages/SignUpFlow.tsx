@@ -4,7 +4,7 @@ import logo from '../assets/new_linkara_logo.png'
 
 type Role = 'user' | 'sponsor' | 'community_admin'
 type User = { id: number; email: string }
-type AuthResponse = { user: User; token: string; error?: string }
+type AuthResponse = { success?: boolean; data?: { user: User; token: string }; user?: User; token?: string; error?: string }
 
 type Psychographic = Record<string, string>
 
@@ -144,8 +144,10 @@ export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: 
       if (role === 'sponsor' || role === 'community_admin') {
         setSignupSuccess(true)
       } else {
-        localStorage.setItem('token', data.token)
-        onCreated?.(data.user)
+        const token = data.data?.token ?? data.token ?? ''
+        const user = data.data?.user ?? data.user
+        localStorage.setItem('token', token)
+        onCreated?.(user!)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed')

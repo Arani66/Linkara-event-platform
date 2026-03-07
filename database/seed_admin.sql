@@ -262,6 +262,20 @@ ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
 -- ============================================================
+-- USER ROLE TEST ACCOUNTS (user = volunteer)
+-- Email: user1@example.com, user2@example.com
+-- Password: 123
+-- ============================================================
+INSERT INTO users (email, password_hash, full_name, first_name, role, is_approved)
+VALUES
+  ('user1@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Diana User', 'Diana', 'user', true),
+  ('user2@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Evan User', 'Evan', 'user', true)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+    role = 'user',
+    is_approved = true;
+
+-- ============================================================
 -- VOLUNTEER TEST ACCOUNT
 -- Email: volunteer3@example.com
 -- Password: 123
