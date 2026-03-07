@@ -26,6 +26,25 @@ type ImageUploadProps={
   image:(File|null)[];
   setImage:React.Dispatch<React.SetStateAction<(File|null)[]>>;
 }
+type HeadingFieldProps = {
+  heading: string;
+  setHeading: React.Dispatch<React.SetStateAction<string>>;
+}
+
+function HeadingField({ heading, setHeading }: HeadingFieldProps) {
+  return (
+    <div className='gap-2 flex flex-col'>
+      <p className='font-bold'>HEADING</p>
+      <input 
+        type='text' 
+        name="heading" 
+        className="BoxField" 
+        value={heading} 
+        onChange={(e) => setHeading(e.target.value)} 
+      />
+    </div>
+  );
+}
 type DocumentUploadProps = {
   documents: (File | null)[];
   setDocuments: React.Dispatch<
@@ -172,11 +191,11 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
 type CreatePostProps={
   isOpen:boolean;
   onSubmit:(data:{
+    heading:string;
     caption:string;
     label:string;
     link:string;
-    image:(File|null)[];
-    documents:(File|null)[];
+    
   })=>void;
   onCancel:()=>void;
   initialData?: {        
@@ -184,6 +203,8 @@ type CreatePostProps={
     caption?: string;
     label?: string;
     link?: string;
+    heading?: string;
+    
   };
 }
 
@@ -195,7 +216,7 @@ function CreatePost({ isOpen, onSubmit,onCancel,initialData }: CreatePostProps) 
   const [link, setLink] = useState<string>(initialData?.link ||'');
   const [image, setImage] = useState<(File | null)[]>([null]);
   const [documents, setDocuments] = useState<(File | null)[]>([null, null]);
-  
+  const [heading, setHeading] = useState<string>(initialData?.heading || '');
 
   if (!isOpen) return null;
 
@@ -225,6 +246,7 @@ function CreatePost({ isOpen, onSubmit,onCancel,initialData }: CreatePostProps) 
   formData.append("label", label);
   formData.append("link", link);
   formData.append("community_id", "1");
+  formData.append("heading", heading);
 
   image.forEach((img) => {
     if (img) {
@@ -252,7 +274,7 @@ function CreatePost({ isOpen, onSubmit,onCancel,initialData }: CreatePostProps) 
   const data = await response.json();
   console.log("Post saved:", data);
 
-  onSubmit({ caption, label, link, image, documents });
+  onSubmit({ caption, label, link,heading });
 } catch (error) {
   console.error("Error saving post:", error);
 } finally {
@@ -373,6 +395,7 @@ function CreatePost({ isOpen, onSubmit,onCancel,initialData }: CreatePostProps) 
 
         <form onSubmit={submitHandler}>
           <div className='flex flex-col gap-6'>
+            <HeadingField heading={heading} setHeading={setHeading} />
             <CaptionField caption={caption} setCaption={setCaption}/>
             <LabelField label={label} setLabel={setLabel}/>
             <LinkField link={link} setLink={setLink}/>
