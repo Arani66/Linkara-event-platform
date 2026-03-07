@@ -383,9 +383,9 @@ const CommunityAdminDashboard: React.FC = () => {
                     ))}
 
                     <div className="ml-auto">
-                      <MembersRemove
-                        memberCount={memberCount}
-                        onMemberRemoved={() => setMemberCount((prev) => Math.max(0, prev - 1))}
+                      <MembersRemove 
+                        memberCount={memberCount} 
+                        onMemberRemoved={(newCount) => setMemberCount(newCount)} 
                       />
                     </div>
                   </div>

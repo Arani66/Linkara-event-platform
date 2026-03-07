@@ -20,6 +20,9 @@ import { useTheme } from "../../App";
 import { motion, AnimatePresence } from "framer-motion";
 import { notificationAPI } from "../../api/notification.api";
 import { useNavigate, useLocation } from "react-router-dom";
+import StandardNotificationDropdown, {
+  StandardNotification,
+} from "../StandardNotificationDropdown";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -54,14 +57,6 @@ const IconButton: React.FC<IconButtonProps> = ({
   );
 };
 
-interface Notification {
-  id: number;
-  type: "PROPOSAL" | "MEETING" | "SYSTEM" | "COMMUNITY";
-  message: string;
-  time: string;
-  read: boolean;
-}
-
 interface UserTopBarProps {
   searchText?: string;
   setSearchText?: (text: string) => void;
@@ -69,16 +64,6 @@ interface UserTopBarProps {
   isSidebarOpen?: boolean;
   onSidebarToggle?: () => void;
 }
-
-const NotificationIcon = ({ type }: { type: string }) => {
-  const icons = {
-    PROPOSAL: <FileText size={16} className="text-blue-500 flex-shrink-0" />,
-    MEETING: <Clock size={16} className="text-amber-500 flex-shrink-0" />,
-    COMMUNITY: <CircleUser size={16} className="text-purple-500 flex-shrink-0" />,
-    SYSTEM: <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />,
-  };
-  return icons[type as keyof typeof icons] || icons.SYSTEM;
-};
 
 const SearchBar: React.FC<{
   searchText: string;
@@ -105,89 +90,10 @@ const SearchBar: React.FC<{
   </div>
 );
 
-const NotificationPanel: React.FC<{
-  notifications: Notification[];
-  setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>;
-  onNotificationClick: (id: number, type: string) => void;
-  onMarkAllRead: () => void;
+const ProfileDropdown: React.FC<{
   isDarkMode: boolean;
-  unreadCount: number;
-}> = ({
-  notifications,
-  setNotifications,
-  onNotificationClick,
-  onMarkAllRead,
-  isDarkMode,
-  unreadCount,
-}) => (
-  <motion.div
-    initial={{ opacity: 0, y: 10 }}
-    animate={{ opacity: 1, y: 0 }}
-    exit={{ opacity: 0, y: 10 }}
-    className={`absolute right-0 mt-2 w-80 lg:w-96 rounded-xl shadow-xl border z-50 overflow-hidden ${
-      isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
-    }`}
-  >
-    <div
-      className={`px-4 py-3 border-b flex justify-between items-center ${
-        isDarkMode
-          ? "border-gray-700/50 bg-gray-900/50"
-          : "border-gray-200 bg-gray-50/50"
-      }`}
-    >
-      <span className="text-xs font-bold uppercase tracking-wider">
-        Notifications
-      </span>
-      {unreadCount > 0 && (
-        <button
-          onClick={onMarkAllRead}
-          className="text-[10px] text-blue-500 font-bold hover:underline"
-        >
-          Mark all read
-        </button>
-      )}
-    </div>
-    <div className="max-h-80 overflow-y-auto">
-      {notifications.length === 0 ? (
-        <div className="p-8 text-center text-sm text-gray-500">
-          No notifications
-        </div>
-      ) : (
-        notifications.map((n) => (
-          <div
-            key={n.id}
-            onClick={() => onNotificationClick(n.id, n.type)}
-            className={`p-4 border-b last:border-0 cursor-pointer transition-colors ${
-              !n.read
-                ? isDarkMode
-                  ? "bg-white/5"
-                  : "bg-blue-50/30"
-                : "hover:bg-gray-100 dark:hover:bg-gray-700"
-            }`}
-          >
-            <div className="flex gap-3">
-              <div className="mt-1">
-                <NotificationIcon type={n.type} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p
-                  className={`text-xs leading-snug break-words ${isDarkMode ? "text-gray-200" : "text-gray-800"} ${!n.read ? "font-bold" : ""}`}
-                >
-                  {n.message}
-                </p>
-                <span className="text-[10px] text-gray-500 mt-1 block">
-                  {n.time}
-                </span>
-              </div>
-            </div>
-          </div>
-        ))
-      )}
-    </div>
-  </motion.div>
-);
-
-const ProfileDropdown: React.FC<{ isDarkMode: boolean; onLogout: () => void }> = ({ isDarkMode, onLogout }) => (
+  onLogout: () => void;
+}> = ({ isDarkMode, onLogout }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -233,7 +139,13 @@ const MobileMenu: React.FC<{
   onNotificationClick: () => void;
   onRightPanelClick: () => void;
   onLogout: () => void;
-}> = ({ isDarkMode, unreadCount, onNotificationClick, onRightPanelClick, onLogout }) => (
+}> = ({
+  isDarkMode,
+  unreadCount,
+  onNotificationClick,
+  onRightPanelClick,
+  onLogout,
+}) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -318,7 +230,7 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
   ) => {
     const { isDarkMode, toggleTheme } = useTheme();
     const navigate = useNavigate();
-    const location = useLocation(); 
+    const location = useLocation();
     const [notifOpen, setNotifOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -329,13 +241,15 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
 
-    const [notifications, setNotifications] = useState<Notification[]>([]);
+    const [notifications, setNotifications] = useState<StandardNotification[]>(
+      [],
+    );
 
     useEffect(() => {
       const fetchNotifications = async () => {
         try {
           const data = await notificationAPI.getAll();
-          
+
           const transformedNotifications = data.map((n: any) => ({
             id: n.id,
             type: n.type as "PROPOSAL" | "MEETING" | "SYSTEM" | "COMMUNITY",
@@ -346,7 +260,7 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
 
           setNotifications(transformedNotifications);
         } catch (err: any) {
-          console.error('Failed to fetch notifications:', err);
+          console.error("Failed to fetch notifications:", err);
         }
       };
 
@@ -361,7 +275,7 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
       const diffHours = Math.floor(diffMs / 3600000);
       const diffDays = Math.floor(diffMs / 86400000);
 
-      if (diffMins < 1) return 'Just now';
+      if (diffMins < 1) return "Just now";
       if (diffMins < 60) return `${diffMins}m ago`;
       if (diffHours < 24) return `${diffHours}h ago`;
       if (diffDays < 7) return `${diffDays}d ago`;
@@ -369,14 +283,17 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
     };
 
     // ✅ FIXED: Grab correct user info for volunteers/delegates
-    const [userInfo, setUserInfo] = useState({ name: 'User', role: 'Volunteer' });
-    
+    const [userInfo, setUserInfo] = useState({
+      name: "User",
+      role: "Volunteer",
+    });
+
     useEffect(() => {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
       setUserInfo({
-        name: user.full_name || 'Linkara Member',
+        name: user.full_name || "Linkara Member",
         // Fallback to "Volunteer" if they don't have a specific tier
-        role: user.role === 'volunteer' ? 'Volunteer/Delegate' : 'Member',
+        role: user.role === "volunteer" ? "Volunteer/Delegate" : "Member",
       });
     }, []);
 
@@ -403,16 +320,16 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
         setNotifications((prev) =>
           prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
         );
-        
+
         // ✅ FIXED: Route standard users to community page on notification click
         if (type === "COMMUNITY" || type === "SYSTEM") {
-          if (!location.pathname.includes('/user/communities')) {
-            navigate('/user/communities');
+          if (!location.pathname.includes("/user/communities")) {
+            navigate("/user/communities");
           }
           setNotifOpen(false);
         }
       } catch (err: any) {
-        console.error('Failed to mark notification as read:', err);
+        console.error("Failed to mark notification as read:", err);
       }
     };
 
@@ -421,14 +338,14 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
         await notificationAPI.markAllAsRead();
         setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
       } catch (err: any) {
-        console.error('Failed to mark all as read:', err);
+        console.error("Failed to mark all as read:", err);
       }
     };
 
     const handleLogout = () => {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      navigate('/login');
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      navigate("/login");
     };
 
     const unreadCount = notifications.filter((n) => !n.read).length;
@@ -508,7 +425,9 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
                       onChange={(e) => setSearchText(e.target.value)}
                       autoFocus
                       className={`ml-3 w-full h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
-                        isDarkMode ? "text-gray-200 placeholder-gray-500" : "text-[#04445F]"
+                        isDarkMode
+                          ? "text-gray-200 placeholder-gray-500"
+                          : "text-[#04445F]"
                       }`}
                     />
                     <button
@@ -548,14 +467,19 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
               />
               <AnimatePresence>
                 {notifOpen && (
-                  <NotificationPanel
-                    notifications={notifications}
-                    setNotifications={setNotifications}
-                    onNotificationClick={handleNotificationClick}
-                    onMarkAllRead={handleMarkAllRead}
-                    isDarkMode={isDarkMode}
-                    unreadCount={unreadCount}
-                  />
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 10 }}
+                    className="absolute right-0 top-full z-50 mt-2"
+                  >
+                    <StandardNotificationDropdown
+                      notifications={notifications}
+                      onNotificationClick={handleNotificationClick}
+                      onMarkAllRead={handleMarkAllRead}
+                      unreadCount={unreadCount}
+                    />
+                  </motion.div>
                 )}
               </AnimatePresence>
             </div>
@@ -590,7 +514,12 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
                 <CircleUser size={24} className="lg:w-7 lg:h-7" />
               </button>
               <AnimatePresence>
-                {profileOpen && <ProfileDropdown isDarkMode={isDarkMode} onLogout={handleLogout} />}
+                {profileOpen && (
+                  <ProfileDropdown
+                    isDarkMode={isDarkMode}
+                    onLogout={handleLogout}
+                  />
+                )}
               </AnimatePresence>
             </div>
           </div>
@@ -656,43 +585,12 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
                       </button>
                     </div>
                     <div className="overflow-y-auto h-full pb-20">
-                      {notifications.length === 0 ? (
-                        <div className="p-8 text-center text-sm text-gray-500">
-                          No notifications
-                        </div>
-                      ) : (
-                        notifications.map((n) => (
-                          <div
-                            key={n.id}
-                            onClick={() =>
-                              handleNotificationClick(n.id, n.type)
-                            }
-                            className={`p-4 border-b last:border-0 cursor-pointer transition-colors ${
-                              !n.read
-                                ? isDarkMode
-                                  ? "bg-white/5"
-                                  : "bg-blue-50/30"
-                                : "active:bg-gray-100 dark:active:bg-gray-800"
-                            }`}
-                          >
-                            <div className="flex gap-3">
-                              <div className="mt-1">
-                                <NotificationIcon type={n.type} />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p
-                                  className={`text-sm leading-snug break-words ${isDarkMode ? "text-gray-200" : "text-gray-800"} ${!n.read ? "font-bold" : ""}`}
-                                >
-                                  {n.message}
-                                </p>
-                                <span className="text-xs text-gray-500 mt-1 block">
-                                  {n.time}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        ))
-                      )}
+                      <StandardNotificationDropdown
+                        notifications={notifications}
+                        onNotificationClick={handleNotificationClick}
+                        onMarkAllRead={handleMarkAllRead}
+                        unreadCount={unreadCount}
+                      />
                     </div>
                   </motion.div>
                 </motion.div>

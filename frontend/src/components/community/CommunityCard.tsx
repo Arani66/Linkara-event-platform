@@ -10,6 +10,7 @@ export interface CommunityProps {
   logo: string;
   isMember: boolean;
   compact?: boolean;
+  isChip?: boolean;
   isActive?: boolean;
   onLeave?: (id: number) => void;
 }
@@ -21,6 +22,7 @@ const CommunityCard: React.FC<CommunityProps> = ({
   logo,
   isMember,
   compact,
+  isChip,
   isActive,
 }) => {
   const [showPopup, setshowPopup] = useState(false);
@@ -130,7 +132,27 @@ const CommunityCard: React.FC<CommunityProps> = ({
     }
   };
 
-  // ✅ COMPACT VIEW (Sidebar "Pill" Style with Logo)
+//  MOBILE CHIP VIEW 
+  if (isChip) {
+    return (
+      <div
+        onClick={handleCardClick}
+        className={`flex items-center justify-center px-4 py-1.5 rounded-full cursor-pointer transition-all duration-200 whitespace-nowrap border text-sm font-medium ${
+          isActive
+            ? isDarkMode
+              ? "bg-blue-500/10 border-blue-500 text-blue-400 shadow-sm" // Active Dark Mode
+              : "bg-[#04445F] border-[#04445F] text-white shadow-sm"     // Active Light Mode
+            : isDarkMode
+              ? "bg-slate-800/50 border-slate-700 text-slate-400 hover:bg-slate-700 hover:text-slate-200" // Inactive Dark Mode
+              : "bg-white border-gray-200 text-gray-500 shadow-sm hover:bg-gray-50 hover:text-gray-900"   // Inactive Light Mode
+        }`}
+      >
+        {name}
+      </div>
+    );
+  }
+
+  // COMPACT VIEW (Sidebar "Pill" Style with Logo)
   if (compact) {
     return (
       <div

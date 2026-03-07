@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import type { JoinRequest } from "../../types/notification";
 import { joinRequestAPI } from "../../api/joinRequest.api";
 import { useNavigate, useLocation } from "react-router-dom";
+import NotificationDropdown from "./notification/NotificationDropdown";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -57,23 +58,6 @@ const IconButton: React.FC<IconButtonProps> = ({
   );
 };
 
-const NotificationIcon = ({ type }: { type: string }) => {
-  const { isDarkMode } = useTheme();
-  const icons = {
-    JOIN_REQUEST: (
-      <CircleUser
-        size={16}
-        className={`${isDarkMode ? "text-blue-400" : "text-[#04445F]"} flex-shrink-0`}
-      />
-    ),
-    PROPOSAL: (
-      <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />
-    ),
-    SYSTEM: <Clock size={16} className="text-amber-500 flex-shrink-0" />,
-  };
-  return icons[type as keyof typeof icons] || icons.SYSTEM;
-};
-
 const SearchBar: React.FC<{
   searchText: string;
   setSearchText: (text: string) => void;
@@ -98,99 +82,6 @@ const SearchBar: React.FC<{
       style={{ color: isDarkMode ? "white" : "black" }}
     />
   </div>
-);
-
-const NotificationPanel: React.FC<{
-  notifications: JoinRequest[];
-  onAccept?: (id: number) => void;
-  onReject?: (id: number) => void;
-  isDarkMode: boolean;
-  unreadCount: number;
-}> = ({ notifications, onAccept, onReject, isDarkMode }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 10 }}
-    animate={{ opacity: 1, y: 0 }}
-    exit={{ opacity: 0, y: 10 }}
-    className={`absolute right-0 mt-2 w-80 lg:w-96 rounded-xl shadow-xl border z-50 overflow-hidden ${
-      isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
-    }`}
-  >
-    <div
-      className={`px-4 py-3 border-b flex justify-between items-center ${
-        isDarkMode
-          ? "border-gray-700/50 bg-gray-900/50 text-white"
-          : "border-gray-200 bg-gray-50/50 text-[#04445F]"
-      }`}
-    >
-      <span className="text-xs font-bold uppercase tracking-wider">
-        Join Requests
-      </span>
-    </div>
-    <div className="max-h-80 overflow-y-auto">
-      {notifications.length === 0 ? (
-        <div className="p-8 text-center text-sm text-gray-500">
-          No join requests
-        </div>
-      ) : (
-        <>
-          {notifications.slice(0, 3).map((n) => (
-            <div
-              key={n.id}
-              className={`p-4 border-b last:border-0 ${
-                isDarkMode ? "border-gray-700" : "border-gray-200"
-              }`}
-            >
-              <div className="flex gap-3">
-                <div className="mt-1">
-                  <NotificationIcon type="JOIN_REQUEST" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p
-                    className={`text-xs font-bold leading-snug break-words ${
-                      isDarkMode ? "text-gray-200" : "text-[#04445F]"
-                    }`}
-                  >
-                    {n.name} wants to join
-                  </p>
-                  <span className="text-[10px] text-gray-500 mt-1 block">
-                    {n.email}
-                  </span>
-                  <div className="flex gap-2 mt-3">
-                    <button
-                      onClick={() => onAccept?.(n.id)}
-                      className="flex-1 px-3 py-1.5 bg-green-600 text-white text-xs font-bold rounded-lg hover:bg-green-700 transition-colors"
-                    >
-                      <CheckCircle2 size={12} className="inline mr-1" />
-                      Accept
-                    </button>
-                    <button
-                      onClick={() => onReject?.(n.id)}
-                      className="flex-1 px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 transition-colors"
-                    >
-                      <XCircle size={12} className="inline mr-1" />
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-          {notifications.length > 3 && (
-            <div
-              className={`p-3 text-center border-t ${isDarkMode ? "border-gray-700" : "border-gray-200"}`}
-            >
-              <button
-                onClick={() => console.log("Navigate to full requests page")}
-                className={`text-xs font-bold hover:underline ${isDarkMode ? "text-blue-400" : "text-blue-600"}`}
-              >
-                View all {notifications.length} requests
-              </button>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  </motion.div>
 );
 
 const ProfileDropdown: React.FC<{
@@ -388,7 +279,8 @@ const CommunityTopBar = forwardRef(
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
 
-    const [joinRequests, setJoinRequests] = useState<JoinRequest[]>(notifications);
+    const [joinRequests, setJoinRequests] =
+      useState<JoinRequest[]>(notifications);
 
     const notifRef = useRef<HTMLDivElement>(null);
     const profileRef = useRef<HTMLDivElement>(null);
@@ -399,8 +291,10 @@ const CommunityTopBar = forwardRef(
     useEffect(() => {
       const fetchRequests = async () => {
         try {
-          const res = await fetch('/api/join-requests', {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+          const res = await fetch("/api/join-requests", {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
           });
           const data = await res.json();
           if (data.success) setJoinRequests(data.data);
@@ -428,7 +322,8 @@ const CommunityTopBar = forwardRef(
           setSearchOpen(false);
       };
       document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
+      return () =>
+        document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
     // Delegate to parent — CommunityAdminHomePage handles the API call
@@ -437,18 +332,18 @@ const CommunityTopBar = forwardRef(
       onAccept?.(id);
     };
 
-const handleRejectRequest = (id: number) => {
+    const handleRejectRequest = (id: number) => {
       // 1. Stop and ask for confirmation FIRST!
       const isConfirmed = window.confirm(
-        "Are you sure you want to reject this request? \n\nWarning: This will permanently block this user from ever requesting to join this community again."
+        "Are you sure you want to reject this request? \n\nWarning: This will permanently block this user from ever requesting to join this community again.",
       );
 
       // 2. If they click "Cancel", stop everything. Don't remove it, don't tell the backend.
-      if (!isConfirmed) return; 
+      if (!isConfirmed) return;
 
       // 3. If they click "OK", instantly hide the notification from the screen (Optimistic UI)
       setJoinRequests((prev) => prev.filter((req) => req.id !== id));
-      
+
       // 4. Tell the backend to officially ban them
       onReject?.(id);
     };
@@ -472,7 +367,10 @@ const handleRejectRequest = (id: number) => {
       });
     }, []);
 
-    const handleNotificationAction = (id: number, action: "accept" | "reject") => {
+    const handleNotificationAction = (
+      id: number,
+      action: "accept" | "reject",
+    ) => {
       if (action === "accept") {
         handleAcceptRequest(id);
       } else {
@@ -556,8 +454,16 @@ const handleRejectRequest = (id: number) => {
                         isDarkMode ? "text-gray-200" : "text-[#04445F]"
                       }`}
                     />
-                    <button onClick={() => setSearchOpen(false)} className="ml-2">
-                      <X size={20} className={isDarkMode ? "text-gray-400" : "text-gray-600"} />
+                    <button
+                      onClick={() => setSearchOpen(false)}
+                      className="ml-2"
+                    >
+                      <X
+                        size={20}
+                        className={
+                          isDarkMode ? "text-gray-400" : "text-gray-600"
+                        }
+                      />
                     </button>
                   </div>
                 </motion.div>
@@ -588,7 +494,10 @@ const handleRejectRequest = (id: number) => {
           <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
 
           <div className="hidden md:block xl:hidden">
-            <IconButton icon={Calendar} onClick={() => setIsRightPanelOpen(true)} />
+            <IconButton
+              icon={Calendar}
+              onClick={() => setIsRightPanelOpen(true)}
+            />
           </div>
 
           <div className="hidden md:flex items-center gap-2">
@@ -600,13 +509,19 @@ const handleRejectRequest = (id: number) => {
               />
               <AnimatePresence>
                 {notifOpen && (
-                  <NotificationPanel
-                    notifications={joinRequests}
-                    onAccept={handleAcceptRequest}
-                    onReject={handleRejectRequest}
-                    isDarkMode={isDarkMode}
-                    unreadCount={unreadCount}
-                  />
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 10 }}
+                    className="absolute right-0 top-full z-50"
+                  >
+                    <NotificationDropdown
+                      requests={joinRequests}
+                      onAccept={handleAcceptRequest}
+                      onReject={handleRejectRequest}
+                      onClose={() => setNotifOpen(false)}
+                    />
+                  </motion.div>
                 )}
               </AnimatePresence>
             </div>
@@ -621,7 +536,9 @@ const handleRejectRequest = (id: number) => {
               }}
             >
               <div className="text-right cursor-default hidden lg:block">
-                <p className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
+                <p
+                  className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
+                >
                   {userInfo.name}
                 </p>
                 <span className="text-[10px] text-gray-500 font-medium">
@@ -640,7 +557,10 @@ const handleRejectRequest = (id: number) => {
               </button>
               <AnimatePresence>
                 {profileOpen && (
-                  <ProfileDropdown isDarkMode={isDarkMode} onLogout={handleLogout} />
+                  <ProfileDropdown
+                    isDarkMode={isDarkMode}
+                    onLogout={handleLogout}
+                  />
                 )}
               </AnimatePresence>
             </div>
@@ -700,64 +620,27 @@ const handleRejectRequest = (id: number) => {
                           : "border-gray-200 bg-gray-50"
                       }`}
                     >
-                      <span className={`text-sm font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
+                      <span
+                        className={`text-sm font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
+                      >
                         Join Requests
                       </span>
                       <button onClick={() => setNotifOpen(false)}>
-                        <X size={20} className={isDarkMode ? "text-gray-400" : "text-[#04445F]"} />
+                        <X
+                          size={20}
+                          className={
+                            isDarkMode ? "text-gray-400" : "text-[#04445F]"
+                          }
+                        />
                       </button>
                     </div>
                     <div className="overflow-y-auto h-full pb-20">
-                      {joinRequests.length === 0 ? (
-                        <div className="p-8 text-center text-sm text-gray-500">
-                          No join requests
-                        </div>
-                      ) : (
-                        joinRequests.map((n) => (
-                          <div
-                            key={n.id}
-                            className={`p-4 border-b last:border-0 ${
-                              isDarkMode ? "border-gray-700" : "border-gray-200"
-                            }`}
-                          >
-                            <div className="flex gap-3">
-                              <div className="mt-1">
-                                <NotificationIcon type="JOIN_REQUEST" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className={`text-sm font-bold leading-snug break-words ${
-                                  isDarkMode ? "text-gray-200" : "text-[#04445F]"
-                                }`}>
-                                  {n.name} wants to join
-                                </p>
-                                <span className="text-xs text-gray-500 mt-1 block">
-                                  {n.email}
-                                </span>
-                                <div className="flex gap-2 mt-3">
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleNotificationAction(n.id, "accept");
-                                    }}
-                                    className="flex-1 px-3 py-2 bg-green-600 text-white text-xs font-bold rounded-lg active:bg-green-700"
-                                  >
-                                    Accept
-                                  </button>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleNotificationAction(n.id, "reject");
-                                    }}
-                                    className="flex-1 px-3 py-2 bg-red-600 text-white text-xs font-bold rounded-lg active:bg-red-700"
-                                  >
-                                    Reject
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ))
-                      )}
+                      <NotificationDropdown
+                        requests={joinRequests}
+                        onAccept={handleAcceptRequest}
+                        onReject={handleRejectRequest}
+                        onClose={() => setNotifOpen(false)}
+                      />
                     </div>
                   </motion.div>
                 </motion.div>
