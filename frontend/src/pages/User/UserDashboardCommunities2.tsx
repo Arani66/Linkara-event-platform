@@ -102,10 +102,16 @@ const UserDashboardCommunities2: React.FC = () => {
         const transformedEvents =
           feed.events?.map((e: any) => ({
             id: e.id,
-            eventName: e.title,
+            eventName: e.heading,                                // ✅
             description: e.description,
-            image: e.image_url ? `${API_BASE_URL}${e.image_url}` : undefined,
-            isPublic: e.is_public,
+            eventDate: e.event_date,                             // ✅ new
+            eventTime: e.event_time,                             // ✅ new
+            location: e.location,                                // ✅ new
+            category: e.category,                                // ✅ new
+            image: e.image_urls?.[0] 
+            ? `${API_BASE_URL}/${e.image_urls[0].replace(/\\/g, '/')}` 
+            : undefined,
+            isPublic: e.access_type === 'Public',                // ✅
             createdAt: e.created_at,
             type: "event" as const,
           })) || [];
@@ -113,9 +119,14 @@ const UserDashboardCommunities2: React.FC = () => {
         const transformedPosts =
           feed.posts?.map((p: any) => ({
             id: p.id,
-            heading: p.caption,
+            heading: p.heading,
             description: p.description || p.caption,
-            image: p.image_url ? `${API_BASE_URL}${p.image_url}` : undefined,
+            label: p.label,                    // ✅ new
+            link: p.link,                      // ✅ new
+            document_urls: p.document_urls,    // ✅ new
+            image: p.image_urls?.[0] 
+            ? `${API_BASE_URL}/${p.image_urls[0].replace(/\\/g, '/')}` 
+            : undefined,
             createdAt: p.created_at,
             type: "post" as const,
           })) || [];
