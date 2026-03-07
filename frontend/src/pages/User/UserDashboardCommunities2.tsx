@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   MessageSquare,
   Calendar as CalendarIcon,
+  Users,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -139,6 +140,10 @@ const UserDashboardCommunities2: React.FC = () => {
           }));
 
         setMyCommunities(myComms);
+
+        //getting member count
+        const stats = await communityAPI.getStats(finalTargetId);
+        setMemberCount(stats.member_count);
       } catch (err) {
         console.error("Failed to fetch dashboard data:", err);
       } finally {
@@ -165,12 +170,15 @@ const UserDashboardCommunities2: React.FC = () => {
   const feedData = getFilteredFeed();
 
   // Styling logic for tabs
+  const tabNavBg = isDarkMode ? "bg-gray-900" : "bg-[#04445F]";
   const activeTabStyle = isDarkMode
     ? "bg-gray-700 text-blue-400"
     : "bg-white text-[#04445F]";
   const inactiveTabStyle = isDarkMode
     ? "text-gray-400 hover:bg-gray-800"
-    : "text-slate-600 hover:bg-slate-200";
+    : "text-white/70 hover:text-white hover:bg-white/10";
+
+  const [memberCount, setMemberCount] = useState<number>(0);
 
   const handleLeaveCommunity = async (communityId: number) => {
     if (!window.confirm("Are you sure you want to leave this community?"))
@@ -232,9 +240,9 @@ const UserDashboardCommunities2: React.FC = () => {
               </div>
 
               {/* MOBILE COMMUNITIES CHIP LIST (Visible only on < lg screens) */}
-              <div 
+              <div
                 className="lg:hidden flex overflow-x-auto gap-2 pb-4 mb-2"
-                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }} // Hides ugly scrollbars on mobile
+                style={{ scrollbarWidth: "none", msOverflowStyle: "none" }} // Hides ugly scrollbars on mobile
               >
                 {/* For webkit browsers to hide scrollbar */}
                 <style>{`
@@ -253,29 +261,88 @@ const UserDashboardCommunities2: React.FC = () => {
 
               {/* TAB NAVIGATION */}
               <div
-                className={`rounded-2xl overflow-hidden border mb-6 shadow-sm ${isDarkMode ? "border-gray-700 bg-gray-900" : "border-gray-200 bg-white"}`}
+                className={`rounded-2xl overflow-hidden border mb-6 shadow-sm ${
+                  isDarkMode
+                    ? "border-gray-700 bg-gray-900"
+                    : "border-gray-200 bg-white"
+                }`}
               >
                 <div
-                  className={`px-4 py-3 flex gap-2 border-b ${isDarkMode ? "border-slate-800 bg-slate-900" : "border-gray-200 bg-gray-50"}`}
+                  className={`${tabNavBg} px-3 py-2.5 rounded-t-2xl border-b ${isDarkMode ? "border-slate-800" : "border-transparent"}`}
                 >
-                  <button
-                    onClick={() => setActiveTab("all")}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all ${activeTab === "all" ? activeTabStyle : inactiveTabStyle}`}
-                  >
-                    <LayoutGrid size={16} /> All
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("posts")}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all ${activeTab === "posts" ? activeTabStyle : inactiveTabStyle}`}
-                  >
-                    <MessageSquare size={16} /> Posts
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("events")}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all ${activeTab === "events" ? activeTabStyle : inactiveTabStyle}`}
-                  >
-                    <CalendarIcon size={16} /> Events
-                  </button>
+                  <div className="flex items-center gap-1">
+                    {(
+                      [
+                        {
+                          key: "all",
+                          label: "All Activity",
+                          icon: <LayoutGrid size={14} />,
+                          count: null,
+                        },
+                        {
+                          key: "posts",
+                          label: "Posts",
+                          icon: <MessageSquare size={14} />,
+                          count: feedData.filter((item) => item.type === "post")
+                            .length, // Auto-calculates!
+                        },
+                        {
+                          key: "events",
+                          label: "Events",
+                          icon: <CalendarIcon size={14} />,
+                          count: feedData.filter(
+                            (item) => item.type === "event",
+                          ).length, // Auto-calculates!
+                        },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.key}
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
+                          activeTab === tab.key
+                            ? activeTabStyle
+                            : inactiveTabStyle
+                        }`}
+                      >
+                        {tab.icon}
+                        <span>{tab.label}</span>
+                        {/* The little number badge! */}
+                        {tab.count !== null && (
+                          <span
+                            className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                              activeTab === tab.key
+                                ? "bg-[#04445F] text-white"
+                                : isDarkMode
+                                  ? "bg-gray-700 text-gray-300"
+                                  : "bg-white/20 text-white"
+                            }`}
+                          >
+                            {tab.count}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                    {/* Member count pill */}
+                    <div
+                      className={`ml-auto flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold cursor-default
+                        ${isDarkMode ? "text-gray-400" : "text-white/70"}`}
+                    >
+                      <Users size={16} />
+                      <span>Members</span>
+
+                      {/* The exact little number badge style you wanted! */}
+                      <span
+                        className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                          isDarkMode
+                            ? "bg-gray-700 text-gray-300"
+                            : "bg-white/20 text-white"
+                        }`}
+                      >
+                        {memberCount}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 {/* THE ACTUAL FEED */}

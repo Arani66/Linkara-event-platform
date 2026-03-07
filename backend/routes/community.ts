@@ -27,14 +27,20 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
     const community_id = req.user?.community_id;
     if (!community_id) return res.status(400).json({ error: 'Community ID required' });
 
-    const memberResult = await db.query('SELECT member_count FROM communities WHERE id = $1', [community_id]);
+    const memberResult = await db.query(`
+      SELECT COUNT(*) as count 
+      FROM users u
+      JOIN community_members cm ON u.id = cm.user_id
+      WHERE cm.community_id = $1 
+        AND u.role != 'community_admin'
+      `, [community_id]);
     const postsResult  = await db.query('SELECT COUNT(*) as count FROM posts WHERE community_id = $1', [community_id]);
     const eventsResult = await db.query('SELECT COUNT(*) as count FROM events WHERE community_id = $1', [community_id]);
 
     return res.json({
       success: true,
       data: {
-        member_count: memberResult.rows[0]?.member_count || 0,
+        member_count: parseInt(memberResult.rows[0]?.count) || 0,
         posts_count:  parseInt(postsResult.rows[0]?.count)  || 0,
         events_count: parseInt(eventsResult.rows[0]?.count) || 0,
       }
@@ -52,13 +58,12 @@ router.get('/members', authenticate, async (req: AuthRequest, res: Response) => 
     if (!community_id) return res.status(400).json({ error: 'Community ID required' });
 
     const result = await db.query(`
-      SELECT u.id, u.full_name, u.email, jr.updated_at as joined_at
+      SELECT u.id, u.full_name, u.email, cm.joined_at
       FROM users u
-      JOIN join_requests jr ON u.id = jr.user_id
-      WHERE jr.community_id = $1
-        AND jr.status = 'approved'
+      JOIN community_members cm ON u.id = cm.user_id
+      WHERE cm.community_id = $1
         AND u.role != 'community_admin'
-      ORDER BY jr.updated_at DESC
+      ORDER BY cm.joined_at DESC
     `, [community_id]);
 
     return res.json({ success: true, data: result.rows });
@@ -114,14 +119,20 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
 router.get('/:id/stats', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const community_id = parseInt(req.params.id);
-    const memberResult = await db.query('SELECT member_count FROM communities WHERE id = $1', [community_id]);
+    const memberResult = await db.query(`
+    SELECT COUNT(*) as count 
+    FROM users u
+    JOIN community_members cm ON u.id = cm.user_id
+    WHERE cm.community_id = $1 
+      AND u.role != 'community_admin'
+    `, [community_id]);
     const postsResult  = await db.query('SELECT COUNT(*) as count FROM posts WHERE community_id = $1', [community_id]);
     const eventsResult = await db.query('SELECT COUNT(*) as count FROM events WHERE community_id = $1', [community_id]);
 
     return res.json({
       success: true,
       data: {
-        member_count: memberResult.rows[0]?.member_count || 0,
+        member_count: parseInt(memberResult.rows[0]?.count) || 0,
         posts_count:  parseInt(postsResult.rows[0]?.count)  || 0,
         events_count: parseInt(eventsResult.rows[0]?.count) || 0,
       }
@@ -138,13 +149,12 @@ router.get('/:id/members', authenticate, async (req: AuthRequest, res: Response)
     const community_id = parseInt(req.params.id);
 
     const result = await db.query(`
-      SELECT u.id, u.full_name, u.email, jr.updated_at as joined_at
+      SELECT u.id, u.full_name, u.email, cm.joined_at
       FROM users u
-      JOIN join_requests jr ON u.id = jr.user_id
-      WHERE jr.community_id = $1
-        AND jr.status = 'approved'
+      JOIN community_members cm ON u.id = cm.user_id
+      WHERE cm.community_id = $1
         AND u.role != 'community_admin'
-      ORDER BY jr.updated_at DESC
+      ORDER BY cm.joined_at DESC
     `, [community_id]);
 
     return res.json({ success: true, data: result.rows });
@@ -318,12 +328,6 @@ router.delete('/:id/leave', authenticate, async (req: AuthRequest, res: Response
       [userId, communityId]
     );
 
-    // 3. Decrement the community's total member count
-    await db.query(
-      'UPDATE communities SET member_count = GREATEST(member_count - 1, 0) WHERE id = $1',
-      [communityId]
-    );
-
     await db.query('COMMIT');
 
     return res.json({ success: true, message: 'Successfully left the community' });
@@ -360,12 +364,6 @@ router.delete('/members/:userId', authenticate, async (req: AuthRequest, res: Re
     await db.query(
       'DELETE FROM join_requests WHERE user_id = $1 AND community_id = $2',
       [userId, community_id]
-    );
-
-    // 3. Decrement the community's total member count
-    await db.query(
-      'UPDATE communities SET member_count = GREATEST(member_count - 1, 0) WHERE id = $1',
-      [community_id]
     );
 
     // Send the "You've been removed" notification to the user
