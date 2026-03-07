@@ -6,7 +6,7 @@ import { communityAPI, CommunityMember } from "../../api/community.api";
 
 type MembersRemoveProps = {
   memberCount: number;
-  onMemberRemoved: () => void;
+  onMemberRemoved: (newCount: number) => void;
 };
 
 const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount, onMemberRemoved }) => {
@@ -55,8 +55,12 @@ const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount, onMemberRemo
     setRemovingId(memberId);
     try {
       await communityAPI.removeMember(memberId);
-      setMembers((prev) => prev.filter((m) => m.id !== memberId));
-      onMemberRemoved();
+      // Calculate the new array and send its length to the parent
+      setMembers((prev) => {
+        const newArray = prev.filter((m) => m.id !== memberId);
+        onMemberRemoved(newArray.length); 
+        return newArray;
+      });
     } catch (err: any) {
       alert(err?.response?.data?.error || err.message || "Failed to remove member");
     } finally {
