@@ -1,100 +1,107 @@
 import React from "react";
-import { X } from "lucide-react";
+import { X, Filter as FilterIcon } from "lucide-react";
 import Calendar from "./Calendar";
-import Filter from "./Filter";
+import UserFilter from "./Users/UserFilter";
 
-interface RightPanelProps {
-  
-  onDateClick?: (date: Date) => void;
+interface UserRightPanelProps {
   isDarkMode?: boolean;
   isMobileOpen?: boolean;
   onClose?: () => void;
-  calendarType?: 'sponsor' | 'admin'; // NEW: Differentiate calendar behavior
+  onDateClick?: (date: Date) => void;
 }
 
-const RightPanel: React.FC<RightPanelProps> = ({
-  onDateClick,
-  isDarkMode,
+const UserRightPanel: React.FC<UserRightPanelProps> = ({
+  isDarkMode = false,
   isMobileOpen = false,
   onClose = () => {},
-  calendarType = 'admin', // Default to sponsor
+  onDateClick,
 }) => {
-  const bgColor = isDarkMode ? "bg-gray-900" : "bg-white";
-  const borderColor = isDarkMode ? "border-l border-gray-700" : "border-l border-gray-200";
-  const textColor = isDarkMode ? "text-white" : "text-gray-800";
-
-  // Title based on calendar type
-  const title = calendarType === 'sponsor' 
-    ? "Book Sponsor Meetings" 
-    : "Community Events & Meetings";
+  const bg       = isDarkMode ? "bg-slate-900"    : "bg-white";
+  const border   = isDarkMode ? "border-gray-700" : "border-gray-200";
+  const text     = isDarkMode ? "text-white"      : "text-[#04445F]";
+  const closeBtn = isDarkMode
+    ? "hover:bg-slate-800 text-white"
+    : "hover:bg-gray-100 text-slate-800";
 
   return (
     <>
-      {/* Desktop panel - Shows only on XL screens */}
-      <div
-        className={`
-          hidden xl:flex flex-col flex-shrink-0 gap
-          w-full sm:w-64 md:w-72 lg:w-80
-          ${bgColor} ${borderColor} p-4
-        `}
-      >
-        
+      {/* DESKTOP */}
+      <aside className={`hidden lg:flex flex-col flex-shrink-0 w-80 border-l ${border} ${bg} overflow-hidden`}>
+        <PanelContent isDarkMode={isDarkMode} onDateClick={onDateClick} />
+      </aside>
 
-        <div className="flex items-center h-32 sm:h-36 md:h-40 lg:h-44 mb-4">
-          <Filter/>
-        </div>
-
-        <div className="flex-grow overflow-y-auto">
-          <Calendar  onDateClick={onDateClick} />
-        </div>
-      </div>
-
-      {/* Mobile/Tablet panel - Slides from right */}
-      <div
-        className={`
-          xl:hidden fixed top-0 right-0 h-full w-80 sm:w-96 ${bgColor} ${borderColor} z-50 p-4
-          transform ${isMobileOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"}
-          transition-transform duration-300 ease-in-out flex flex-col
-        `}
-      >
-        {/* Mobile Close Button */}
-        <div className="flex items-center justify-between mb-4">
-          <h4 className={`font-semibold ${textColor}`}>
-            {calendarType === 'sponsor' ? 'Calendar' : 'Events'}
-          </h4>
+      {/* MOBILE */}
+      <aside className={`
+        lg:hidden fixed inset-y-0 right-0 z-50 w-80
+        flex flex-col shadow-2xl
+        transform transition-transform duration-300 ease-in-out
+        ${isMobileOpen ? "translate-x-0" : "translate-x-full"}
+        ${bg}
+      `}>
+        <div className={`flex items-center justify-between shrink-0 px-4 py-4 border-b ${border}`}>
+          <div className="flex items-center gap-2">
+            <FilterIcon size={16} className={text} />
+            <span className={`font-bold text-sm ${text}`}>Filters & Calendar</span>
+          </div>
           <button
             onClick={onClose}
-            className={`p-2 rounded-lg transition-all duration-200 active:scale-95 ${
-              isDarkMode 
-                ? "text-gray-200 hover:bg-gray-700" 
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
             aria-label="Close panel"
+            className={`p-2 rounded-full transition-colors ${closeBtn}`}
           >
             <X size={20} />
           </button>
         </div>
-
-        
-
-        <h4 className={`mt-4 mb-3 text-center font-semibold ${textColor}`}>
-          {title}
-        </h4>
-
-        <div className="flex-grow overflow-y-auto">
-          <Calendar  onDateClick={onDateClick} />
+        <div className="flex-1 overflow-hidden">
+          <PanelContent isDarkMode={isDarkMode} onDateClick={onDateClick} />
         </div>
-      </div>
+      </aside>
 
-      {/* Overlay - IMPROVED: Added backdrop blur */}
+      {/* BACKDROP */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 xl:hidden transition-opacity duration-300"
           onClick={onClose}
+          className="lg:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-40 transition-opacity"
         />
       )}
     </>
   );
 };
 
-export default RightPanel;
+// ─── Inner content ────────────────────────────────────────────────────────────
+
+interface PanelContentProps {
+  isDarkMode: boolean;
+  onDateClick?: (date: Date) => void;
+}
+
+const PanelContent: React.FC<PanelContentProps> = ({ isDarkMode, onDateClick }) => {
+  const sectionBg     = isDarkMode ? "bg-slate-800/50"  : "bg-gray-50";
+  const sectionBorder = isDarkMode ? "border-slate-700" : "border-gray-100";
+  const labelColor    = isDarkMode ? "text-slate-400"   : "text-slate-500";
+
+  return (
+    <div className="flex flex-col gap-3 p-3 overflow-y-auto h-full">
+
+      {/* Filter section */}
+      <div className={`rounded-xl border p-3 ${sectionBg} ${sectionBorder}`}>
+        <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${labelColor}`}>
+          Filters
+        </p>
+        <UserFilter />
+      </div>
+
+      {/* Calendar section */}
+      <div className={`rounded-xl border p-2 pb-3 ${sectionBg} ${sectionBorder}`}>
+        <p className={`text-xs font-bold uppercase tracking-widest mb-1 px-1 ${labelColor}`}>
+          Calendar
+        </p>
+        <div className="w-full">
+          <Calendar onDateClick={onDateClick} />
+        </div>
+      </div>
+
+    </div>
+  );
+};
+
+export default UserRightPanel;
