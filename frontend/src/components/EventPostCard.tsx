@@ -1,4 +1,5 @@
-import { Clock, MoreVertical } from "lucide-react";
+import { Clock, MoreVertical, LinkIcon, FileText } from "lucide-react";
+
 import { useTheme } from "../App";
 import React, { useState, useRef, useEffect } from "react";
 export interface EventPostCardProps {
@@ -9,6 +10,9 @@ export interface EventPostCardProps {
   image?: string;
   communityName?: string;
   createdAt?: string;
+  label?: string;           
+  link?: string;            
+  document_urls?: string[]; 
   onEdit?: (id: number) => void;
   onDelete?: (id: number) => void;
 }
@@ -21,6 +25,9 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
   image,
   communityName = "IEEE Student Branch",
   createdAt,
+  label,
+  link,
+  document_urls = [],
   onEdit,
   onDelete,
 }) => {
@@ -120,10 +127,44 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
 
       {/* Post Content */}
       <div className="p-5">
-        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>{heading}</h3>
+        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>{heading || description}</h3>
         <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
           {description}
         </p>
+        {/* ✅ Link */}
+        {link && (
+          <a
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`flex items-center gap-2 mt-4 text-sm font-medium text-blue-500 hover:text-blue-600 hover:underline transition-colors`}
+          >
+            <LinkIcon size={14} />
+            {label || link}
+          </a>
+        )}
+           {/* ✅ PDFs */}
+        {document_urls.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {document_urls.map((docUrl, idx) => (
+              <a
+                key={idx}
+                href={`http://localhost:5001/${docUrl}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  isDarkMode
+                    ? "bg-gray-700 text-gray-300 hover:bg-gray-600"
+                    : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                }`}
+              >
+                <FileText size={12} />
+                Document {idx + 1}
+              </a>
+            ))}
+          </div>
+        )}
+
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-4">
             {tags.map((tag, idx) => (
