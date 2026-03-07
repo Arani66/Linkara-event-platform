@@ -11,6 +11,7 @@ import { X } from 'lucide-react';
 import { Send } from 'lucide-react';
 import { useTheme } from "../App"; 
 import { createPortal } from 'react-dom'; 
+import { LinkIcon, TagIcon } from 'lucide-react';
 
 
 type NameFieldprops={
@@ -62,6 +63,59 @@ type ImageUploadProps={
 type EmailFieldProps={
   email:string;
   setEmail:React.Dispatch<React.SetStateAction<string>>
+}
+
+
+type FieldNameProps = {
+  fieldName: string;
+  setFieldName: React.Dispatch<React.SetStateAction<string>>;
+}
+
+type FieldLinkProps = {
+  fieldLink: string;
+  setFieldLink: React.Dispatch<React.SetStateAction<string>>;
+}
+
+function FieldNameField({ fieldName, setFieldName }: FieldNameProps) {
+  return (
+    <div className='gap-2 flex flex-col'>
+      <p className='field-label'>LINK NAME</p>
+      <div className='flex items-center'>
+        <div className='iconholder'>
+          <TagIcon color='white' size={18} />
+        </div>
+        <input 
+          type='text' 
+          name="field_name" 
+          className="BoxField" 
+          placeholder="e.g. Register Here"
+          value={fieldName} 
+          onChange={(e) => setFieldName(e.target.value)} 
+        />
+      </div>
+    </div>
+  );
+}
+
+function FieldLinkField({ fieldLink, setFieldLink }: FieldLinkProps) {
+  return (
+    <div className='gap-2 flex flex-col'>
+      <p className='field-label'>LINK URL</p>
+      <div className='flex items-center'>
+        <div className='iconholder'>
+          <LinkIcon color='white' size={18} />
+        </div>
+        <input 
+          type='url' 
+          name="field_link" 
+          className="BoxField" 
+          placeholder="e.g. https://forms.google.com/..."
+          value={fieldLink} 
+          onChange={(e) => setFieldLink(e.target.value)} 
+        />
+      </div>
+    </div>
+  );
 }
 
 
@@ -298,6 +352,8 @@ type CreateEventProps = {
     access_type?: string;
     category?: string;
     description?: string;
+    field_name?: string;   
+    field_link?: string;
   };
 }
 
@@ -313,6 +369,8 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData }: CreateEventPro
   const [Event, setEvent] = useState<string>(initialData?.category || '');
   const [documents, setDocuments] = useState<(File | null)[]>([null, null]);
   const [image, setImage] = useState<(File | null)[]>([null, null]);
+  const [fieldName, setFieldName] = useState<string>(initialData?.field_name || '');
+  const [fieldLink, setFieldLink] = useState<string>(initialData?.field_link || '');
 
   if (!isOpen) return null;
 
@@ -353,6 +411,8 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData }: CreateEventPro
     formData.append("category", Event);
     formData.append("description", Des);
     formData.append("community_id", "1");
+    formData.append("field_name", fieldName);
+    formData.append("field_link", fieldLink);
 
     image.forEach((img) => { if (img) formData.append("image", img); });
     documents.forEach((doc) => { if (doc) formData.append("documents", doc); });
@@ -579,6 +639,8 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData }: CreateEventPro
             <AccessField Access={Access} setAccess={setAccess} />
             <EventField Event={Event} setEvent={setEvent} />
             <DescriptionField Des={Des} setDes={setDes} />
+            <FieldNameField fieldName={fieldName} setFieldName={setFieldName} />
+            <FieldLinkField fieldLink={fieldLink} setFieldLink={setFieldLink} />
 
             <div className="flex flex-col md:flex-row gap-8 mt-2">
               <ImageUpload image={image} setImage={setImage} />
