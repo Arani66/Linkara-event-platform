@@ -9,6 +9,7 @@ interface Sponsor {
     category: string;
     tier: 'Gold' | 'Silver' | 'Bronze';
     logo: string;
+    logoUrl: string | null;
     totalSponsored: string;
     events: number;
     peopleReached: string;
@@ -185,6 +186,19 @@ const CardContent = styled.div`
 const LargeLogo = styled.div`
     font-size: 3.75rem;
     margin-bottom: 1rem;
+    width: 5rem;
+    height: 5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 9999px;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 `;
 
 const SponsorName = styled.h3<{ $isDarkMode?: boolean }>`
@@ -307,6 +321,13 @@ const LogoCircle = styled.div`
     justify-content: center;
     font-size: 1.875rem;
     flex-shrink: 0;
+    overflow: hidden;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 `;
 
 const NameTierGroup = styled.div`
@@ -409,7 +430,11 @@ const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSp
 
                         {/* Logo and Info */}
                         <CardContent>
-                            <LargeLogo>{sponsor.logo}</LargeLogo>
+                            <LargeLogo>
+                                {sponsor.logoUrl ? (
+                                    <img src={sponsor.logoUrl} alt={sponsor.name} />
+                                ) : sponsor.logo}
+                            </LargeLogo>
                             <SponsorName $isDarkMode={isDarkMode}>{sponsor.name}</SponsorName>
                             <SponsorCategory $isDarkMode={isDarkMode}>{sponsor.category}</SponsorCategory>
 
@@ -447,7 +472,9 @@ const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSp
                                 {/* Logo and Info */}
                                 <SponsorInfoGroup>
                                     <LogoCircle>
-                                        {sponsor.logo}
+                                        {sponsor.logoUrl ? (
+                                            <img src={sponsor.logoUrl} alt={sponsor.name} />
+                                        ) : sponsor.logo}
                                     </LogoCircle>
                                     <NameTierGroup>
                                         <NameRow>

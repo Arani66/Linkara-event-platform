@@ -4,6 +4,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { upload } from '../middleware/upload';
 
 type SignupBody = {
   email?: string;
@@ -11,12 +12,14 @@ type SignupBody = {
   first_name?: string;
   role?: string;
   company_name?: string;
+  company_website?: string;
+  vision_mission?: string;
   club_name?: string;
   proof_of_community?: string;
   psychographic?: unknown;
   interests?: unknown;
-  full_name?: string; // NEW: Added for consistency with frontend
-  community_name?: string; // NEW: For community admin signup
+  full_name?: string;
+  community_name?: string;
 };
 
 type SigninBody = {
@@ -31,20 +34,32 @@ const SALT_ROUNDS = 10;
 // ============================================================
 // EXISTING SIGNUP (KEPT AS-IS, JUST ENHANCED RESPONSE)
 // ============================================================
-router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) => {
+router.post('/signup', upload.single('proof_document'), async (req: Request<{}, {}, SignupBody>, res: Response) => {
   const {
     email,
     password,
     first_name,
-    full_name, // NEW: Support both first_name and full_name
+    full_name,
     role,
     company_name,
+    company_website,
+    vision_mission,
     club_name,
-    community_name, // NEW: Support community_name
+    community_name,
     proof_of_community,
-    psychographic,
-    interests
   } = req.body || {};
+
+  // Parse JSON strings from FormData (multipart sends everything as strings)
+  let psychographic = req.body.psychographic;
+  let interests = req.body.interests;
+  if (typeof psychographic === 'string') {
+    try { psychographic = JSON.parse(psychographic); } catch { psychographic = null; }
+  }
+  if (typeof interests === 'string') {
+    try { interests = JSON.parse(interests); } catch { interests = null; }
+  }
+
+  const proofDocumentUrl = req.file ? `/uploads/proofs/${req.file.filename}` : null;
 
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
 
@@ -93,18 +108,45 @@ router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) =
     // EXISTING: Create approval request if role requires approval
     if (shouldRequireApproval && role) {
       await db.query(
-        `INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, psychographic, interests, status)
-         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, 'pending')`,
+        `INSERT INTO approval_requests (user_id, requested_role, company_name, company_website, vision_mission, club_name, proof_of_community, proof_document_url, psychographic, interests, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, 'pending')`,
         [
           user.id, 
           role, 
-          company_name || null, 
+          company_name || null,
+          company_website || null,
+          vision_mission || null,
           club_name || community_name || null,
           proof_of_community || null,
+          proofDocumentUrl,
           psychographic ? JSON.stringify(psychographic) : null,
           interests ? JSON.stringify(interests) : null
         ]
       );
+
+      // NEW: Create notifications for all admin users about the new approval request
+      try {
+        // Fetch all admin users
+        const adminResult = await db.query('SELECT id FROM users WHERE is_admin = true');
+        const adminIds = adminResult.rows.map(row => row.id);
+
+        // Create notification for each admin
+        for (const adminId of adminIds) {
+          const roleLabel = role === 'sponsor' ? 'Sponsor' : 'Community Admin';
+          const title = `New ${roleLabel} Registration`;
+          const message = `${user.full_name || user.email} has requested to register as a ${roleLabel}. Review and approve in the approvals section.`;
+          
+          await db.query(
+            `INSERT INTO notifications (user_id, title, message, type, is_read, created_at)
+             VALUES ($1, $2, $3, $4, false, NOW())`,
+            [adminId, title, message, 'approval_request']
+          );
+        }
+        console.log(`[AUTH] Created notifications for ${adminIds.length} admins`);
+      } catch (notificationErr) {
+        console.error('[AUTH] Failed to create notifications:', notificationErr);
+        // Don't fail the registration if notifications fail
+      }
     }
 
     const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
@@ -153,6 +195,11 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
 
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(401).json({ error: 'Invalid credentials' });
+
+    // Block unapproved sponsors and community admins
+    if ((user.role === 'sponsor' || user.role === 'community_admin') && !user.is_approved) {
+      return res.status(403).json({ error: 'Your account is pending admin approval. Please wait for approval before signing in.' });
+    }
 
     const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
 

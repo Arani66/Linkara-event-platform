@@ -133,8 +133,8 @@ export default function App() {
       return;
     }
 
-    // 🔹 VOLUNTEER (Approved)
-    if (u.role === "volunteer" && u.is_approved) {
+    // 🔹 VOLUNTEER / USER (Approved)
+    if ((u.role === "volunteer" || u.role === "user") && u.is_approved) {
       window.location.href = "/user/home";  
       return;
     }
