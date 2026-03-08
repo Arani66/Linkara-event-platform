@@ -14,6 +14,7 @@ import {
 import { useTheme } from "../App";
 import NotificationDropdown from "./NotificationDropdown";
 import type { JoinRequest } from "../types/notification";
+import { useNavigate } from "react-router-dom";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -51,6 +52,8 @@ interface TopBarProps {
   onHelp?: () => void;
   onNotifications?: () => void;
   onSettings?: () => void;
+  onProfileClick?: () => void;
+  profileRoute?: string;
   title?: string;
   // NEW: Mobile RightPanel state
   setIsRightPanelOpen?: (open: boolean) => void;
@@ -72,17 +75,28 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
       onHelp,
       onNotifications,
       onSettings,
+      onProfileClick,
+      profileRoute = "/volunteer/profile",
       title = "Dashboard",
       setIsRightPanelOpen = () => {},
     },
     ref
   ) => {
     const { isDarkMode, toggleTheme } = useTheme();
+    const navigate = useNavigate();
     const [notifOpen, setNotifOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const notifRef = useRef<HTMLDivElement>(null);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+    const handleProfileNavigation = () => {
+      if (onProfileClick) {
+        onProfileClick();
+        return;
+      }
+      navigate(profileRoute);
+    };
 
     // Close dropdowns when clicking outside
     useEffect(() => {
@@ -206,7 +220,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
             </div>
 
             <IconButton icon={Settings} onClick={onSettings} />
-            <IconButton icon={CircleUser} />
+            <IconButton icon={CircleUser} onClick={handleProfileNavigation} />
           </div>
 
           {/* Mobile Menu */}
@@ -301,9 +315,15 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
                   <span>Settings</span>
                 </button>
 
-                <button className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white">
+                <button
+                  onClick={() => {
+                    handleProfileNavigation();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full px-4 py-2 flex items-center gap-2 hover:bg-gray-700 hover:text-white"
+                >
                   <CircleUser size={18} />
-                  <span>Profile</span>
+                  <span>My Profile</span>
                 </button>
               </div>
             )}
