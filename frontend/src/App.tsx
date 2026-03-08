@@ -12,7 +12,6 @@ import SponsorProposalRepository from "./pages/sponsor/SponsorProposalRepository
 import UserDashboardCommunities1 from "./pages/User/UserDashboardCommunities1";
 import SponsorshipDashboardSponsorship from "./pages/sponsor/SponsorDashboardSponsorship";
 import UserDashboardCommunities2 from "./pages/User/UserDashboardCommunities2";
-import CommunityAdminEventsPage from "./pages/community/CommunityAdminEventsPage";
 import UserHomePage from "./pages/User/UserHomePage"
 import CreateSponsorEvent from "./pages/CreateSponsorEvent";
 import CommunityAdminSponsorship from "./pages/community/CommunityAdminSponsorship";
@@ -178,7 +177,6 @@ export default function App() {
         <Route path="/communityadmin/home/create-event" element={<CommunityAdminHomePage />} />
         <Route path="/communityadmin/proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/proposal/create-proposal" element={<CommunityAdminProposalRepository />} />
-        <Route path="/communityadmin/home/events" element={<CommunityAdminEventsPage />} />
         <Route path="/communityadmin/sponsorship" element={<CommunityAdminSponsorship />} />
         <Route path="/communityadmin/sponsors" element={<CommunityAdminsSponsors/>} />
         <Route path="/communityadmin/createsponsorevent" element={<CreateSponsorEvent isOpen={true} onSubmit={() => {}} onCancel={() => {}}/>} />
