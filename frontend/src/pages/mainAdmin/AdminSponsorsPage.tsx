@@ -1,8 +1,10 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import styled from 'styled-components';
 import { ChevronDown, Send, Plus, Trash2, TrendingUp, TrendingDown, Edit2, X, Eye } from 'lucide-react';
 import { ThemeContext } from '../../App';
-import SponsorsDisplayView from '../../components/SponsorsDisplayView';
+import AdminTopbar from '../../components/mainAdmin/AdminTopbar';
+import SponsorsDisplayView from '../../components/mainAdmin/SponsorsDisplayView';
+import { adminAPI, AdminSponsor } from '../../api/admin.api';
 
 // --- Types ---
 interface Sponsor {
@@ -11,6 +13,7 @@ interface Sponsor {
     category: string;
     tier: 'Gold' | 'Silver' | 'Bronze';
     logo: string;
+    logoUrl: string | null;
     totalSponsored: string;
     totalSponsoredAmount: number;
     events: number;
@@ -411,6 +414,13 @@ const LogoCircle = styled.div`
     justify-content: center;
     font-size: 1.875rem;
     flex-shrink: 0;
+    overflow: hidden;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 `;
 
 const NameTierGroup = styled.div`
@@ -584,6 +594,8 @@ const ModalOverlay = styled.div`
     align-items: center;
     justify-content: center;
     z-index: 50;
+    overflow-y: auto;
+    padding: 1rem 0;
 `;
 
 const Modal = styled.div<{ $isDarkMode?: boolean }>`
@@ -593,6 +605,8 @@ const Modal = styled.div<{ $isDarkMode?: boolean }>`
     padding: 2.5rem;
     max-width: 32rem;
     width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     border: 1px solid ${props => props.$isDarkMode ? '#1f2937' : '#f3f4f6'};
 `;
@@ -622,12 +636,14 @@ const Input = styled.input<{ $isDarkMode?: boolean }>`
     border: 1.5px solid ${props => props.$isDarkMode ? '#334155' : '#e5e7eb'};
     border-radius: 0.625rem;
     font-size: 0.9rem;
-    color: ${props => props.$isDarkMode ? '#e5e7eb' : '#111827'};
+    color: ${props => props.$isDarkMode ? '#ffffff' : '#111827'};
     background-color: ${props => props.$isDarkMode ? '#0a101c' : '#ffffff'};
     transition: all 0.3s ease;
+    -webkit-text-fill-color: ${props => props.$isDarkMode ? '#ffffff' : '#111827'};
 
     &::placeholder {
         color: ${props => props.$isDarkMode ? '#94a3b8' : '#9ca3af'};
+        -webkit-text-fill-color: ${props => props.$isDarkMode ? '#94a3b8' : '#9ca3af'};
     }
 
     &:focus {
@@ -635,6 +651,22 @@ const Input = styled.input<{ $isDarkMode?: boolean }>`
         border-color: ${props => props.$isDarkMode ? '#475569' : '#2563eb'};
         background-color: ${props => props.$isDarkMode ? '#0a101c' : '#ffffff'};
         box-shadow: ${props => props.$isDarkMode ? 'none' : '0 0 0 4px rgba(37, 99, 235, 0.1)'};
+    }
+
+    &[type="file"]::file-selector-button {
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        border: 1px solid ${props => props.$isDarkMode ? '#475569' : '#d1d5db'};
+        background-color: ${props => props.$isDarkMode ? '#1e293b' : '#f3f4f6'};
+        color: ${props => props.$isDarkMode ? '#e2e8f0' : '#374151'};
+        font-size: 0.85rem;
+        cursor: pointer;
+        margin-right: 0.75rem;
+        transition: background-color 0.2s;
+
+        &:hover {
+            background-color: ${props => props.$isDarkMode ? '#334155' : '#e5e7eb'};
+        }
     }
 `;
 
@@ -645,8 +677,14 @@ const Select = styled.select<{ $isDarkMode?: boolean }>`
     border-radius: 0.625rem;
     font-size: 0.9rem;
     transition: all 0.3s ease;
-    color: ${props => props.$isDarkMode ? '#e5e7eb' : '#111827'};
+    color: ${props => props.$isDarkMode ? '#ffffff' : '#111827'};
+    -webkit-text-fill-color: ${props => props.$isDarkMode ? '#ffffff' : '#111827'};
     background-color: ${props => props.$isDarkMode ? '#0b1220' : '#ffffff'};
+
+    option {
+        color: ${props => props.$isDarkMode ? '#ffffff' : '#111827'};
+        background-color: ${props => props.$isDarkMode ? '#0b1220' : '#ffffff'};
+    }
 
     &:focus {
         outline: none;
@@ -704,69 +742,80 @@ const MoneyModalInput = styled(Input)`
 `;
 
 // --- Component ---
-const AdminSponsorsPage = () => {
+interface AdminSponsorsPageProps {
+    notifications?: { id: number; name: string; email: string; role?: string }[];
+    onNotificationClick?: (id: number) => void;
+}
+
+const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [], onNotificationClick }) => {
     const themeContext = useContext(ThemeContext);
     const isDarkMode = themeContext?.isDarkMode ?? false;
-    const [sponsors, setSponsors] = useState<Sponsor[]>([
-        {
-            id: '1',
-            name: 'WS02',
-            category: 'Technology',
-            tier: 'Gold',
-            logo: '🔶',
-            totalSponsored: '$1.8M',
-            totalSponsoredAmount: 1800000,
-            events: 32,
-            peopleReached: '950K',
-            rank: 1
-        },
-        {
-            id: '2',
-            name: 'Virtusa',
-            category: 'Technology',
-            tier: 'Silver',
-            logo: '💜',
-            totalSponsored: '$1.8M',
-            totalSponsoredAmount: 1800000,
-            events: 32,
-            peopleReached: '950K',
-            rank: 2
-        },
-        {
-            id: '3',
-            name: 'HNB Bank',
-            category: 'Finance',
-            tier: 'Bronze',
-            logo: '🏦',
-            totalSponsored: '$1.8M',
-            totalSponsoredAmount: 1800000,
-            events: 32,
-            peopleReached: '950K',
-            rank: 3
-        },
-        {
-            id: '4',
-            name: 'Nolimit',
-            category: 'Fashion & Apparel',
-            tier: 'Bronze',
-            logo: '👕',
-            totalSponsored: '$450K',
-            totalSponsoredAmount: 450000,
-            events: 12,
-            peopleReached: '350K'
-        },
-        {
-            id: '5',
-            name: 'Abans',
-            category: 'Electronics Retail',
-            tier: 'Gold',
-            logo: '🔌',
-            totalSponsored: '$450K',
-            totalSponsoredAmount: 450000,
-            events: 12,
-            peopleReached: '350K'
+
+    const [sponsors, setSponsors] = useState<Sponsor[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    // Function to fetch sponsors from API
+    const fetchSponsors = async () => {
+        try {
+            const data = await adminAPI.getSponsors();
+            
+            if (!data || !Array.isArray(data)) {
+                console.error('❌ Invalid API response format.');
+                return;
+            }
+
+            // Transform API data to UI format
+            const transformedData: Sponsor[] = data.map((sponsor: AdminSponsor) => {
+                const tierValue = sponsor.tier || 'basic';
+                const normalizedTier = tierValue.charAt(0).toUpperCase() + tierValue.slice(1).toLowerCase();
+                
+                let uiTier: 'Gold' | 'Silver' | 'Bronze' = 'Bronze';
+                if (normalizedTier.toLowerCase() === 'gold') uiTier = 'Gold';
+                else if (normalizedTier.toLowerCase() === 'silver') uiTier = 'Silver';
+                else if (normalizedTier.toLowerCase() === 'bronze') uiTier = 'Bronze';
+                
+                const amount = parseFloat(String(sponsor.total_sponsored_amount)) || 0;
+                
+                return {
+                    id: sponsor.id?.toString() || Math.random().toString(),
+                    name: sponsor.company_name || 'Unknown Sponsor',
+                    category: 'Technology',
+                    tier: uiTier,
+                    logo: '🏢',
+                    logoUrl: sponsor.logo_url || null,
+                    totalSponsored: `$${(amount / 1000000).toFixed(1)}M`,
+                    totalSponsoredAmount: amount,
+                    events: parseInt(String(sponsor.events)) || 0,
+                    peopleReached: sponsor.people_reached || '0',
+                };
+            });
+
+            transformedData.sort((a, b) => b.totalSponsoredAmount - a.totalSponsoredAmount);
+            
+            setSponsors(transformedData);
+        } catch (err) {
+            console.error('❌ Failed to fetch sponsors:', err);
         }
-    ]);
+    };
+
+    // Seed default sponsors into DB on first load, then fetch all
+    useEffect(() => {
+        const initLoad = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+                // Ensure default sponsors exist in DB
+                await adminAPI.seedDefaultSponsors();
+                await fetchSponsors();
+            } catch (err) {
+                console.error('Failed to initialize sponsors:', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+        initLoad();
+    }, []);
 
     const [showAddModal, setShowAddModal] = useState(false);
     const [showMoneyModal, setShowMoneyModal] = useState(false);
@@ -782,48 +831,85 @@ const AdminSponsorsPage = () => {
         name: '',
         category: '',
         tier: 'Bronze' as const,
-        logo: '🎁',
-        events: 0,
-        peopleReached: '0'
+        logoFile: null as File | null,
+        sponsoredAmount: '',
+        events: '',
+        peopleReached: ''
     });
 
-    const handleAddSponsor = () => {
+    const [searchQuery, setSearchQuery] = useState('');
+
+    // Filter sponsors based on search query
+    const filteredSponsors = sponsors.filter(sponsor => {
+        const query = searchQuery.toLowerCase();
+        return (
+            sponsor.name.toLowerCase().includes(query) ||
+            sponsor.category.toLowerCase().includes(query) ||
+            sponsor.tier.toLowerCase().includes(query)
+        );
+    });
+
+    const handleAddSponsor = async () => {
         if (newSponsor.name && newSponsor.category) {
-            const sponsor: Sponsor = {
-                id: Math.random().toString(36).substr(2, 9),
-                ...newSponsor,
-                totalSponsored: '$0',
-                totalSponsoredAmount: 0
-            };
-            setSponsors([...sponsors, sponsor]);
-            setNewSponsor({
-                name: '',
-                category: '',
-                tier: 'Bronze',
-                logo: '🎁',
-                events: 0,
-                peopleReached: '0'
-            });
-            setShowAddModal(false);
+            try {
+                const formData = new FormData();
+                formData.append('company_name', newSponsor.name);
+                formData.append('tier', newSponsor.tier.toLowerCase());
+                formData.append('total_sponsored_amount', String(parseFloat(newSponsor.sponsoredAmount) || 0));
+                formData.append('events', String(parseInt(newSponsor.events) || 0));
+                formData.append('people_reached', newSponsor.peopleReached || '0');
+                if (newSponsor.logoFile) {
+                    formData.append('logo', newSponsor.logoFile);
+                }
+                await adminAPI.createSponsor(formData);
+                await fetchSponsors();
+                setNewSponsor({
+                    name: '',
+                    category: '',
+                    tier: 'Bronze',
+                    logoFile: null,
+                    sponsoredAmount: '',
+                    events: '',
+                    peopleReached: ''
+                });
+                setShowAddModal(false);
+            } catch (err) {
+                console.error('Failed to create sponsor:', err);
+                setError('Failed to add sponsor: ' + ((err as any)?.message || 'Unknown error'));
+            }
         }
     };
 
-    const handleDeleteSponsor = (id: string) => {
-        setSponsors(sponsors.filter(s => s.id !== id));
+    const handleDeleteSponsor = async (id: string) => {
+        const sponsor = sponsors.find(s => s.id === id);
+        const name = sponsor?.name || 'this sponsor';
+        if (!window.confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`)) {
+            return;
+        }
+        try {
+            await adminAPI.deleteSponsor(parseInt(id));
+            await fetchSponsors();
+        } catch (err) {
+            console.error('Failed to delete sponsor:', err);
+            setError('Failed to delete sponsor: ' + ((err as any)?.message || 'Unknown error'));
+        }
     };
 
-    const handleMoneySubmit = () => {
+    const handleMoneySubmit = async () => {
         if (selectedSponsor && moneyAmount) {
             const amount = parseFloat(moneyAmount);
             if (isNaN(amount)) return;
 
-            setSponsors(sponsors.map(s => {
-                if (s.id === selectedSponsor.id) {
-                    const newAmount =
-                        moneyAction === 'increase'
-                            ? s.totalSponsoredAmount + amount
-                            : Math.max(0, s.totalSponsoredAmount - amount);
+            const newAmount =
+                moneyAction === 'increase'
+                    ? selectedSponsor.totalSponsoredAmount + amount
+                    : Math.max(0, selectedSponsor.totalSponsoredAmount - amount);
 
+            const oldSponsors = sponsors;
+
+            // Update local state
+            const updatedSponsors = sponsors.map(s => {
+                if (s.id === selectedSponsor.id) {
                     return {
                         ...s,
                         totalSponsoredAmount: newAmount,
@@ -831,7 +917,19 @@ const AdminSponsorsPage = () => {
                     };
                 }
                 return s;
-            }));
+            });
+            setSponsors(updatedSponsors);
+
+            try {
+                await adminAPI.updateSponsor(parseInt(selectedSponsor.id), {
+                    total_sponsored_amount: newAmount
+                });
+                await fetchSponsors();
+            } catch (err) {
+                console.error('❌ Failed to update sponsor:', err);
+                setError('Failed to save changes: ' + ((err as any)?.message || 'Unknown error'));
+                setSponsors(oldSponsors);
+            }
 
             setMoneyAmount('');
             setShowMoneyModal(false);
@@ -845,25 +943,38 @@ const AdminSponsorsPage = () => {
         setShowMoneyModal(true);
     };
 
-    const handleEditField = () => {
+    const handleEditField = async () => {
         if (selectedSponsor && editFieldValue) {
-            setSponsors(sponsors.map(s => {
+            const oldSponsors = sponsors;
+
+            // Update local state
+            const updatedSponsors = sponsors.map(s => {
                 if (s.id === selectedSponsor.id) {
                     if (editFieldType === 'events') {
-                        const newEvents = parseInt(editFieldValue) || 0;
-                        return {
-                            ...s,
-                            events: newEvents
-                        };
+                        return { ...s, events: parseInt(editFieldValue) || 0 };
                     } else if (editFieldType === 'reach') {
-                        return {
-                            ...s,
-                            peopleReached: editFieldValue
-                        };
+                        return { ...s, peopleReached: editFieldValue };
                     }
                 }
                 return s;
-            }));
+            });
+            setSponsors(updatedSponsors);
+
+            const updateData: any = {};
+            if (editFieldType === 'events') {
+                updateData.events = parseInt(editFieldValue) || 0;
+            } else if (editFieldType === 'reach') {
+                updateData.people_reached = editFieldValue;
+            }
+
+            try {
+                await adminAPI.updateSponsor(parseInt(selectedSponsor.id), updateData);
+                await fetchSponsors();
+            } catch (err) {
+                console.error('❌ Failed to update sponsor:', err);
+                setError('Failed to save changes: ' + ((err as any)?.message || 'Unknown error'));
+                setSponsors(oldSponsors);
+            }
 
             setEditFieldValue('');
             setShowEditModal(false);
@@ -879,8 +990,21 @@ const AdminSponsorsPage = () => {
     };
 
     return (
-        <DashboardContainer $isDarkMode={isDarkMode}>
-            {/* Header Section */}
+        <>
+            <AdminTopbar
+                searchText={searchQuery}
+                setSearchText={setSearchQuery}
+                showCreateButton={false}
+                onSearch={() => {}}
+                onHelp={() => {}}
+                onNotifications={() => {}}
+                onSettings={() => {}}
+                notifications={notifications}
+                onNotificationClick={onNotificationClick}
+            />
+
+            <DashboardContainer $isDarkMode={isDarkMode}>
+                {/* Header Section */}
             <HeaderSection $isDarkMode={isDarkMode}>
                 <HeaderTitleRow>
                     <TitleIcon>🤝</TitleIcon>
@@ -905,17 +1029,53 @@ const AdminSponsorsPage = () => {
             <AllSponsorsSection>
                 <SectionHeader>
                     <SectionTitleIcon>📋</SectionTitleIcon>
-                    <SectionTitle $isDarkMode={isDarkMode}>All Sponsors ({sponsors.length})</SectionTitle>
+                    <SectionTitle $isDarkMode={isDarkMode}>All Sponsors ({filteredSponsors.length})</SectionTitle>
                 </SectionHeader>
 
-                <SponsorsList>
-                    {sponsors.map((sponsor) => (
+                {loading && (
+                    <div style={{
+                        textAlign: 'center',
+                        padding: '2rem',
+                        color: isDarkMode ? '#94a3b8' : '#6b7280'
+                    }}>
+                        Loading sponsors...
+                    </div>
+                )}
+
+                {!loading && sponsors.length === 0 && (
+                    <div style={{
+                        textAlign: 'center',
+                        padding: '3rem 2rem',
+                        color: isDarkMode ? '#94a3b8' : '#6b7280',
+                        border: `2px dashed ${isDarkMode ? '#334155' : '#e5e7eb'}`,
+                        borderRadius: '0.875rem'
+                    }}>
+                        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🤝</div>
+                        <p style={{ marginBottom: '0.5rem', fontSize: '1.125rem', fontWeight: '600' }}>No Sponsors Yet</p>
+                        <p>Start adding sponsors to track their contributions to your events.</p>
+                    </div>
+                )}
+
+                {!loading && sponsors.length > 0 && (
+                    <SponsorsList>
+                        {filteredSponsors.length === 0 && searchQuery && (
+                            <div style={{
+                                textAlign: 'center',
+                                padding: '2rem',
+                                color: isDarkMode ? '#94a3b8' : '#6b7280'
+                            }}>
+                                No sponsors found matching "{searchQuery}"
+                            </div>
+                        )}
+                        {filteredSponsors.map((sponsor) => (
                         <SponsorRowCard key={sponsor.id} $isDarkMode={isDarkMode}>
                             <RowContent>
                                 {/* Logo and Info */}
                                 <SponsorInfoGroup>
                                     <LogoCircle>
-                                        {sponsor.logo}
+                                        {sponsor.logoUrl ? (
+                                            <img src={sponsor.logoUrl} alt={sponsor.name} />
+                                        ) : sponsor.logo}
                                     </LogoCircle>
                                     <NameTierGroup>
                                         <NameRow>
@@ -974,7 +1134,8 @@ const AdminSponsorsPage = () => {
                             </RowContent>
                         </SponsorRowCard>
                     ))}
-                </SponsorsList>
+                    </SponsorsList>
+                )}
             </AllSponsorsSection>
 
             {/* Add Sponsor Modal */}
@@ -1015,14 +1176,45 @@ const AdminSponsorsPage = () => {
                             </Select>
                         </FormGroup>
                         <FormGroup>
-                            <Label $isDarkMode={isDarkMode}>Logo Emoji</Label>
+                            <Label $isDarkMode={isDarkMode}>Logo (Image)</Label>
+                            <Input
+                                $isDarkMode={isDarkMode}
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => setNewSponsor({ ...newSponsor, logoFile: e.target.files?.[0] || null })}
+                            />
+                        </FormGroup>
+                        <FormGroup>
+                            <Label $isDarkMode={isDarkMode}>Sponsored Amount ($)</Label>
+                            <Input
+                                $isDarkMode={isDarkMode}
+                                type="number"
+                                placeholder="e.g., 50000"
+                                value={newSponsor.sponsoredAmount}
+                                onChange={(e) => setNewSponsor({ ...newSponsor, sponsoredAmount: e.target.value })}
+                                min="0"
+                                step="1000"
+                            />
+                        </FormGroup>
+                        <FormGroup>
+                            <Label $isDarkMode={isDarkMode}>Number of Events</Label>
+                            <Input
+                                $isDarkMode={isDarkMode}
+                                type="number"
+                                placeholder="e.g., 10"
+                                value={newSponsor.events}
+                                onChange={(e) => setNewSponsor({ ...newSponsor, events: e.target.value })}
+                                min="0"
+                            />
+                        </FormGroup>
+                        <FormGroup>
+                            <Label $isDarkMode={isDarkMode}>People Reached</Label>
                             <Input
                                 $isDarkMode={isDarkMode}
                                 type="text"
-                                placeholder="🎁"
-                                value={newSponsor.logo}
-                                onChange={(e) => setNewSponsor({ ...newSponsor, logo: e.target.value })}
-                                maxLength={2}
+                                placeholder="e.g., 350K"
+                                value={newSponsor.peopleReached}
+                                onChange={(e) => setNewSponsor({ ...newSponsor, peopleReached: e.target.value })}
                             />
                         </FormGroup>
                         <ModalButtonGroup>
@@ -1123,7 +1315,8 @@ const AdminSponsorsPage = () => {
                     </PreviewCloseButton>
                 </PreviewModalOverlay>
             )}
-        </DashboardContainer>
+            </DashboardContainer>
+        </>
     );
 };
 

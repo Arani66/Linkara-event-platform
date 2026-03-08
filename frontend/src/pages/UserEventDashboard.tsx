@@ -4,6 +4,7 @@ import TopBar from "../components/Topbar";
 import UserEventCard, { UserEventCardProps } from "../components/UserEventCard";
 import { useTheme } from "../App";
 
+
 const mockEvents: UserEventCardProps[] = [
     {
         id: 1,

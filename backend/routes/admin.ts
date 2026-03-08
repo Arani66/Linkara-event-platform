@@ -1,37 +1,61 @@
 import { Router, Request, Response } from "express";
 import db from "../db";
 import jwt from "jsonwebtoken";
-import { sendApprovalEmail, sendRejectionEmail } from "../email";
+import { sendApprovalEmail, sendRejectionEmail, sendSuspensionEmail } from "../email";
+import { upload } from "../middleware/upload";
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || "dev_secret_change_me";
 
+// Auto-migrate: ensure logo_url column exists
+db.query("ALTER TABLE sponsors ADD COLUMN IF NOT EXISTS logo_url TEXT").catch(() => {});
+
 // Middleware to verify admin
 async function verifyAdmin(req: Request, res: Response, next: Function) {
   const authHeader = req.headers.authorization;
-  if (!authHeader) return res.status(401).json({ error: "No token provided" });
+  console.log('[AUTH] verifyAdmin called:', {
+    hasAuthHeader: !!authHeader,
+    timestamp: new Date().toISOString()
+  });
+
+  if (!authHeader) {
+    console.log('[AUTH] No authorization header');
+    return res.status(401).json({ error: "No token provided" });
+  }
 
   const token = authHeader.split(" ")[1];
-  if (!token) return res.status(401).json({ error: "No token provided" });
+  console.log('[AUTH] Token present:', !!token);
+
+  if (!token) {
+    console.log('[AUTH] No token in header');
+    return res.status(401).json({ error: "No token provided" });
+  }
 
   try {
+    console.log('[AUTH] Verifying token with secret...');
     const decoded = jwt.verify(token, JWT_SECRET) as {
       userId: number;
       email: string;
     };
+    console.log('[AUTH] Token verified, userId:', decoded.userId);
+
     const result = await db.query("SELECT is_admin FROM users WHERE id = $1", [
       decoded.userId,
     ]);
     const user = result.rows[0];
 
+    console.log('[AUTH] User found:', !!user, 'is_admin:', user?.is_admin);
+
     if (!user || !user.is_admin) {
+      console.log('[AUTH] Admin access denied');
       return res.status(403).json({ error: "Admin access required" });
     }
 
     req.body._adminId = decoded.userId;
+    console.log('[AUTH] Admin verification successful');
     next();
   } catch (err) {
-    console.error(err);
+    console.error('[AUTH] Token verification error:', (err as any).message);
     return res.status(401).json({ error: "Invalid token" });
   }
 }
@@ -106,8 +130,11 @@ router.get(
         ar.user_id, 
         ar.requested_role, 
         ar.company_name, 
+        ar.company_website,
+        ar.vision_mission,
         ar.club_name, 
         ar.proof_of_community, 
+        ar.proof_document_url,
         ar.psychographic,
         ar.interests,
         ar.status, 
@@ -188,12 +215,19 @@ router.post(
       // their community channel in the communities table.
       // This is the moment the community is born.
       // ============================================================
-      if (request.requested_role === "community_admin") {
-        await db.query(
-          `INSERT INTO communities (user_id, club_name)
-         VALUES ($1, $2)`,
-          [request.user_id, request.club_name],
+      if (request.requested_role === "community_admin" && request.club_name) {
+        // Only create community if one doesn't already exist for this admin
+        const existingCommunity = await db.query(
+          'SELECT id FROM communities WHERE admin_id = $1',
+          [request.user_id]
         );
+        if (existingCommunity.rows.length === 0) {
+          await db.query(
+            `INSERT INTO communities (name, admin_id)
+           VALUES ($1, $2)`,
+            [request.club_name, request.user_id],
+          );
+        }
       }
 
       // Send approval email
@@ -250,6 +284,13 @@ router.post(
        WHERE id = $2`,
         [adminId, requestId],
       );
+
+      // Delete the rejected user's related data and account so the email can be re-used
+      await db.query('DELETE FROM approval_requests WHERE user_id = $1', [request.user_id]);
+      await db.query('DELETE FROM sponsors WHERE user_id = $1', [request.user_id]);
+      await db.query('DELETE FROM community_members WHERE user_id = $1', [request.user_id]);
+      await db.query('DELETE FROM communities WHERE admin_id = $1', [request.user_id]);
+      await db.query('DELETE FROM users WHERE id = $1', [request.user_id]);
 
       // Send rejection email
       await sendRejectionEmail(
@@ -398,6 +439,392 @@ router.get("/communities", verifyAdmin, async (req: Request, res: Response) => {
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Failed to fetch communities" });
+  }
+});
+
+// ============================================================
+// SPONSORS MANAGEMENT
+// ============================================================
+
+// ✅ PUBLIC: Seed default sponsors if they don't exist
+router.post("/sponsors-public/seed", async (req: Request, res: Response) => {
+  try {
+    // First, remove duplicate sponsors (keep the one with the lowest id for each company_name)
+    await db.query(`
+      DELETE FROM sponsors
+      WHERE id NOT IN (
+        SELECT MIN(id) FROM sponsors GROUP BY LOWER(company_name)
+      )
+    `);
+
+    const defaults = [
+      { company_name: 'WS02', tier: 'gold', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
+      { company_name: 'Virtusa', tier: 'silver', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
+      { company_name: 'HNB Bank', tier: 'bronze', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
+      { company_name: 'Nolimit', tier: 'bronze', total_sponsored_amount: 450000, events: 12, people_reached: '350K' },
+      { company_name: 'Abans', tier: 'gold', total_sponsored_amount: 450000, events: 12, people_reached: '350K' },
+    ];
+
+    let seeded = 0;
+    for (const d of defaults) {
+      const exists = await db.query('SELECT id FROM sponsors WHERE LOWER(company_name) = LOWER($1)', [d.company_name]);
+      if (exists.rows.length === 0) {
+        await db.query(
+          `INSERT INTO sponsors (user_id, company_name, tier, total_sponsored_amount, events, people_reached)
+           VALUES (1, $1, $2, $3, $4, $5)`,
+          [d.company_name, d.tier, d.total_sponsored_amount, d.events, d.people_reached]
+        );
+        seeded++;
+      }
+    }
+
+    return res.json({ success: true, seeded });
+  } catch (error) {
+    console.error('[SPONSORS_SEED] Error:', (error as any).message);
+    return res.status(500).json({ error: 'Failed to seed sponsors' });
+  }
+});
+
+// ✅ PUBLIC: Create a new sponsor (with optional logo upload)
+router.post("/sponsors-public", upload.single('logo'), async (req: Request, res: Response) => {
+  try {
+    const { company_name, tier, total_sponsored_amount, events, people_reached } = req.body;
+
+    if (!company_name) {
+      return res.status(400).json({ error: 'company_name is required' });
+    }
+
+    const logo_url = req.file ? `/uploads/logos/${req.file.filename}` : null;
+
+    const result = await db.query(
+      `INSERT INTO sponsors (user_id, company_name, tier, total_sponsored_amount, events, people_reached, logo_url)
+       VALUES (1, $1, $2, $3, $4, $5, $6)
+       RETURNING *`,
+      [
+        company_name,
+        (tier || 'bronze').toLowerCase(),
+        total_sponsored_amount || 0,
+        events || 0,
+        people_reached || '0',
+        logo_url
+      ]
+    );
+
+    return res.json({ success: true, data: result.rows[0] });
+  } catch (error) {
+    console.error('[SPONSOR_CREATE] Error:', (error as any).message);
+    return res.status(500).json({ error: 'Failed to create sponsor' });
+  }
+});
+
+// ✅ PUBLIC: Delete a sponsor
+router.delete("/sponsors-public/:id", async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const result = await db.query('DELETE FROM sponsors WHERE id = $1 RETURNING id', [id]);
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Sponsor not found' });
+    }
+
+    return res.json({ success: true, message: 'Sponsor deleted successfully' });
+  } catch (error) {
+    console.error('[SPONSOR_DELETE] Error:', (error as any).message);
+    return res.status(500).json({ error: 'Failed to delete sponsor' });
+  }
+});
+
+// ✅ PUBLIC: Get all sponsors (no auth required - for testing)
+router.get("/sponsors-public", async (req: Request, res: Response) => {
+  try {
+    console.log('[SPONSORS_GET_PUBLIC] Request received:', {
+      timestamp: new Date().toISOString()
+    });
+
+    const result = await db.query(`
+      SELECT 
+        id, 
+        user_id, 
+        company_name, 
+        tier, 
+        total_sponsored_amount,
+        events,
+        people_reached,
+        logo_url
+      FROM sponsors
+      ORDER BY total_sponsored_amount DESC, company_name ASC
+    `);
+
+    console.log('[SPONSORS_GET_PUBLIC] Query executed:', {
+      rowsReturned: result.rows.length,
+      data: result.rows.map(r => ({
+        id: r.id,
+        company_name: r.company_name,
+        total_sponsored_amount: r.total_sponsored_amount,
+        events: r.events,
+        people_reached: r.people_reached
+      }))
+    });
+
+    return res.json({
+      success: true,
+      data: result.rows,
+    });
+  } catch (error) {
+    console.error('[SPONSORS_GET_PUBLIC] Error occurred:', {
+      message: (error as any).message,
+      stack: (error as any).stack,
+      timestamp: new Date().toISOString()
+    });
+    return res.status(500).json({ error: 'Failed to fetch sponsors' });
+  }
+});
+
+// Get all sponsors (for admin dashboard)
+router.get("/sponsors", verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    console.log('[SPONSORS_GET] Request received:', {
+      timestamp: new Date().toISOString()
+    });
+
+    const result = await db.query(`
+      SELECT 
+        id, 
+        user_id, 
+        company_name, 
+        tier, 
+        total_sponsored_amount,
+        events,
+        people_reached,
+        logo_url
+      FROM sponsors
+      ORDER BY total_sponsored_amount DESC, company_name ASC
+    `);
+
+    console.log('[SPONSORS_GET] Query executed:', {
+      rowsReturned: result.rows.length,
+      data: result.rows.map(r => ({
+        id: r.id,
+        company_name: r.company_name,
+        total_sponsored_amount: r.total_sponsored_amount,
+        events: r.events,
+        people_reached: r.people_reached
+      }))
+    });
+
+    return res.json({
+      success: true,
+      data: result.rows,
+    });
+  } catch (error) {
+    console.error('[SPONSORS_GET] Error occurred:', {
+      message: (error as any).message,
+      stack: (error as any).stack,
+      timestamp: new Date().toISOString()
+    });
+    return res.status(500).json({ error: 'Failed to fetch sponsors' });
+  }
+});
+
+// ✅ PUBLIC: Update sponsor metrics (no auth required - for testing)
+router.put("/sponsors-public/:id", async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { total_sponsored_amount, events, people_reached } = req.body;
+
+    console.log('[SPONSOR_UPDATE_PUBLIC] Request received:', {
+      sponsorId: id,
+      payload: { total_sponsored_amount, events, people_reached },
+      timestamp: new Date().toISOString()
+    });
+
+    const updates: string[] = [];
+    const params: any[] = [];
+    let paramIndex = 1;
+
+    if (total_sponsored_amount !== undefined) {
+      updates.push(`total_sponsored_amount = $${paramIndex}`);
+      params.push(total_sponsored_amount);
+      paramIndex++;
+    }
+
+    if (events !== undefined) {
+      updates.push(`events = $${paramIndex}`);
+      params.push(events);
+      paramIndex++;
+    }
+
+    if (people_reached !== undefined) {
+      updates.push(`people_reached = $${paramIndex}`);
+      params.push(people_reached);
+      paramIndex++;
+    }
+
+    if (updates.length === 0) {
+      console.log('[SPONSOR_UPDATE_PUBLIC] No fields to update');
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    updates.push(`updated_at = CURRENT_TIMESTAMP`);
+    params.push(id);
+
+    const query = `UPDATE sponsors SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`;
+    console.log('[SPONSOR_UPDATE_PUBLIC] Executing query with params:', params);
+
+    const result = await db.query(query, params);
+
+    console.log('[SPONSOR_UPDATE_PUBLIC] Query result:', {
+      rowsAffected: result.rowCount,
+      returnedData: result.rows[0]
+    });
+
+    if (result.rows.length === 0) {
+      console.log('[SPONSOR_UPDATE_PUBLIC] Sponsor not found');
+      return res.status(404).json({ error: 'Sponsor not found' });
+    }
+
+    return res.json({
+      success: true,
+      data: result.rows[0],
+      message: 'Sponsor updated successfully',
+    });
+  } catch (error) {
+    console.error('[SPONSOR_UPDATE_PUBLIC] Error:', (error as any).message);
+    return res.status(500).json({ error: 'Failed to update sponsor' });
+  }
+});
+
+// Update sponsor metrics (requires admin auth)
+router.put("/sponsors/:id", verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { total_sponsored_amount, events, people_reached } = req.body;
+
+    console.log('[SPONSOR_UPDATE] Request received:', {
+      sponsorId: id,
+      payload: { total_sponsored_amount, events, people_reached },
+      timestamp: new Date().toISOString()
+    });
+
+    const updates: string[] = [];
+    const params: any[] = [];
+    let paramIndex = 1;
+
+    if (total_sponsored_amount !== undefined) {
+      console.log('[SPONSOR_UPDATE] Adding total_sponsored_amount to update:', total_sponsored_amount);
+      updates.push(`total_sponsored_amount = $${paramIndex}`);
+      params.push(total_sponsored_amount);
+      paramIndex++;
+    }
+
+    if (events !== undefined) {
+      console.log('[SPONSOR_UPDATE] Adding events to update:', events);
+      updates.push(`events = $${paramIndex}`);
+      params.push(events);
+      paramIndex++;
+    }
+
+    if (people_reached !== undefined) {
+      console.log('[SPONSOR_UPDATE] Adding people_reached to update:', people_reached);
+      updates.push(`people_reached = $${paramIndex}`);
+      params.push(people_reached);
+      paramIndex++;
+    }
+
+    if (updates.length === 0) {
+      console.log('[SPONSOR_UPDATE] No fields to update - returning 400');
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    updates.push(`updated_at = CURRENT_TIMESTAMP`);
+    params.push(id);
+
+    const query = `UPDATE sponsors SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`;
+    console.log('[SPONSOR_UPDATE] Executing query:', { query, params });
+
+    const result = await db.query(query, params);
+
+    console.log('[SPONSOR_UPDATE] Query result:', {
+      rowsAffected: result.rowCount,
+      returnedData: result.rows[0]
+    });
+
+    if (result.rows.length === 0) {
+      console.log('[SPONSOR_UPDATE] Sponsor not found - returning 404');
+      return res.status(404).json({ error: 'Sponsor not found' });
+    }
+
+    console.log('[SPONSOR_UPDATE] Success - sponsor updated');
+
+    return res.json({
+      success: true,
+      data: result.rows[0],
+      message: 'Sponsor updated successfully',
+    });
+  } catch (error) {
+    console.error('[SPONSOR_UPDATE] Error occurred:', {
+      message: (error as any).message,
+      stack: (error as any).stack,
+      timestamp: new Date().toISOString()
+    });
+    return res.status(500).json({ error: 'Failed to update sponsor' });
+  }
+});
+
+// ============================================================
+// REGISTERED USERS (Community Admins & Sponsors)
+// ============================================================
+
+// GET /api/admin/registered-users - List all community admins and sponsors
+router.get('/registered-users', verifyAdmin, async (_req: Request, res: Response) => {
+  try {
+    const result = await db.query(`
+      SELECT id, email, full_name, first_name, role, company_name, club_name, is_approved, created_at
+      FROM users
+      WHERE role IN ('sponsor', 'community_admin') AND is_approved = true
+      ORDER BY role, created_at DESC
+    `);
+    return res.json({ users: result.rows });
+  } catch (error) {
+    console.error('Error fetching registered users:', error);
+    return res.status(500).json({ error: 'Failed to fetch registered users' });
+  }
+});
+
+// DELETE /api/admin/registered-users/:id - Suspend (delete) a user account
+router.delete('/registered-users/:id', verifyAdmin, async (req: Request, res: Response) => {
+  const userId = parseInt(req.params.id);
+  if (isNaN(userId)) return res.status(400).json({ error: 'Invalid user ID' });
+
+  try {
+    // Get user info before deleting
+    const userResult = await db.query(
+      'SELECT id, email, full_name, first_name, role FROM users WHERE id = $1',
+      [userId]
+    );
+    const user = userResult.rows[0];
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    if (user.role !== 'sponsor' && user.role !== 'community_admin') {
+      return res.status(400).json({ error: 'Can only suspend sponsor or community admin accounts' });
+    }
+
+    // Delete related records first
+    await db.query('DELETE FROM approval_requests WHERE user_id = $1', [userId]);
+    await db.query('DELETE FROM sponsors WHERE user_id = $1', [userId]);
+    await db.query('DELETE FROM community_members WHERE user_id = $1', [userId]);
+    // Delete communities they admin
+    await db.query('DELETE FROM communities WHERE admin_id = $1', [userId]);
+    // Delete the user
+    await db.query('DELETE FROM users WHERE id = $1', [userId]);
+
+    // Send suspension email
+    await sendSuspensionEmail(user.email, user.first_name || user.full_name, user.role);
+
+    return res.json({ success: true, message: 'User account has been suspended and notified via email' });
+  } catch (error) {
+    console.error('Error suspending user:', error);
+    return res.status(500).json({ error: 'Failed to suspend user' });
   }
 });
 

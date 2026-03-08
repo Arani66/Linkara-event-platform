@@ -4,7 +4,8 @@ import apiClient from './client';
 export interface Notification {
   id: number;
   user_id: number;
-  type: 'proposal' | 'meeting' | 'system' | 'join_request';
+  type: 'proposal' | 'meeting' | 'system' | 'join_request' | 'approval_request';
+  title?: string;
   message: string;
   related_id?: number;
   is_read: boolean;

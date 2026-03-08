@@ -14,10 +14,14 @@ import {
   Menu,
   X,
   LogOut,
+  Users,
+  Trash2,
+  Building2,
+  Shield,
 } from "lucide-react";
 import { useTheme } from "../../App";
-import NotificationDropdown from "../NotificationDropdown";
-import type { JoinRequest } from "../../types/notification";
+import AdminNotificationDropdown from "./AdminNotificationDropdown";
+import type { AdminApprovalNotification } from "./AdminNotificationItem";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 
@@ -29,9 +33,8 @@ interface AdminTopbarProps {
   onCreateClick?: () => void;
   onCreate?: () => void;
   createBtnRef?: React.Ref<HTMLButtonElement>;
-  notifications?: JoinRequest[];
-  onAccept?: (id: number) => void;
-  onReject?: (id: number) => void;
+  notifications?: AdminApprovalNotification[];
+  onNotificationClick?: (id: number) => void;
   onHelp?: () => void;
   onNotifications?: () => void;
   onSettings?: () => void;
@@ -39,9 +42,13 @@ interface AdminTopbarProps {
   setIsRightPanelOpen?: (open: boolean) => void;
   isSidebarOpen?: boolean;
   onSidebarToggle?: () => void;
+  onUserSuspended?: () => void;
 }
 
-const ProfileDropdown: React.FC<{ isDarkMode: boolean; onLogout: () => void }> = ({ isDarkMode, onLogout }) => (
+const ProfileDropdown: React.FC<{
+  isDarkMode: boolean;
+  onLogout: () => void;
+}> = ({ isDarkMode, onLogout }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -88,7 +95,14 @@ const MobileMenu: React.FC<{
   onRightPanelClick: () => void;
   onHelpClick: () => void;
   onLogout: () => void;
-}> = ({ isDarkMode, showCreateButton, onCreateClick, onRightPanelClick, onHelpClick, onLogout }) => (
+}> = ({
+  isDarkMode,
+  showCreateButton,
+  onCreateClick,
+  onRightPanelClick,
+  onHelpClick,
+  onLogout,
+}) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -193,8 +207,7 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
       onCreate,
       createBtnRef,
       notifications = [],
-      onAccept,
-      onReject,
+      onNotificationClick,
       onHelp,
       onNotifications,
       onSettings,
@@ -202,6 +215,7 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
       setIsRightPanelOpen = () => {},
       isSidebarOpen = false,
       onSidebarToggle = () => {},
+      onUserSuspended,
     },
     ref,
   ) => {
@@ -211,19 +225,82 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
     const [profileOpen, setProfileOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [usersOpen, setUsersOpen] = useState(false);
 
     const notifRef = useRef<HTMLDivElement>(null);
     const profileRef = useRef<HTMLDivElement>(null);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
+    const usersRef = useRef<HTMLDivElement>(null);
 
-    const [userInfo, setUserInfo] = useState({ name: 'Admin User', role: 'Administrator' });
+    const [userInfo, setUserInfo] = useState({
+      name: "Admin User",
+      role: "Administrator",
+    });
+
+    type RegisteredUser = {
+      id: number;
+      email: string;
+      full_name: string;
+      first_name: string;
+      role: string;
+      company_name: string;
+      club_name: string;
+      is_approved: boolean;
+      created_at: string;
+    };
+
+    const [registeredUsers, setRegisteredUsers] = useState<RegisteredUser[]>([]);
+    const [usersLoading, setUsersLoading] = useState(false);
+    const [suspending, setSuspending] = useState<number | null>(null);
+
+    const fetchRegisteredUsers = async () => {
+      setUsersLoading(true);
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+        const res = await fetch("/api/admin/registered-users", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setRegisteredUsers(data.users || []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch registered users:", err);
+      } finally {
+        setUsersLoading(false);
+      }
+    };
+
+    const handleSuspendUser = async (userId: number) => {
+      if (!window.confirm("Are you sure you want to suspend this account? This action cannot be undone and the user will be notified via email.")) return;
+      setSuspending(userId);
+      try {
+        const token = localStorage.getItem("token");
+        const res = await fetch(`/api/admin/registered-users/${userId}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          setRegisteredUsers((prev) => prev.filter((u) => u.id !== userId));
+          onUserSuspended?.();
+        } else {
+          const data = await res.json();
+          alert(data.error || "Failed to suspend user");
+        }
+      } catch (err) {
+        alert("Failed to suspend user");
+      } finally {
+        setSuspending(null);
+      }
+    };
 
     useEffect(() => {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
       setUserInfo({
-        name: user.full_name || 'Admin User',
-        role: user.role || 'Administrator',
+        name: user.full_name || "Admin User",
+        role: user.role || "Administrator",
       });
     }, []);
 
@@ -238,6 +315,8 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
           setMobileMenuOpen(false);
         if (searchRef.current && !searchRef.current.contains(target))
           setSearchOpen(false);
+        if (usersRef.current && !usersRef.current.contains(target))
+          setUsersOpen(false);
       };
       document.addEventListener("mousedown", handleClickOutside);
       return () =>
@@ -245,9 +324,9 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
     }, []);
 
     const handleLogout = () => {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      navigate('/login');
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      navigate("/login");
     };
 
     const unreadCount = notifications.length;
@@ -306,17 +385,23 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
                   setSearchText(e.target.value);
                   onSearch?.(e.target.value);
                 }}
+                style={isDarkMode ? { WebkitTextFillColor: '#ffffff', color: '#ffffff' } : {}}
                 className={`ml-2 md:ml-3 w-full h-7 md:h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
                   isDarkMode
-                    ? "text-gray-200 placeholder-gray-500"
+                    ? "text-white placeholder-gray-400"
                     : "text-[#04445F]"
                 }`}
               />
             </div>
           </div>
 
+        </div>
+
+        {/* RIGHT: Actions */}
+        <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
+          {/* Desktop Create */}
           {showCreateButton && (
-            <div className="hidden md:flex flex-shrink-0">
+            <div className="hidden md:flex flex-shrink-0 mr-4">
               <button
                 ref={createBtnRef}
                 onClick={onCreate || onCreateClick}
@@ -331,10 +416,6 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
               </button>
             </div>
           )}
-        </div>
-
-        {/* RIGHT: Actions */}
-        <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
           {/* Mobile Search */}
           <div className="sm:hidden relative" ref={searchRef}>
             <IconButton
@@ -366,7 +447,9 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
                       onChange={(e) => setSearchText(e.target.value)}
                       autoFocus
                       className={`ml-3 w-full h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
-                        isDarkMode ? "text-gray-200 placeholder-gray-500" : "text-[#04445F]"
+                        isDarkMode
+                          ? "text-gray-200 placeholder-gray-500"
+                          : "text-[#04445F]"
                       }`}
                     />
                     <button
@@ -398,12 +481,121 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
               />
               <AnimatePresence>
                 {notifOpen && (
-                  <NotificationDropdown
+                  <AdminNotificationDropdown
                     requests={notifications}
-                    onAccept={onAccept}
-                    onReject={onReject}
                     onClose={() => setNotifOpen(false)}
+                    onItemClick={onNotificationClick}
                   />
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Registered Users */}
+            <div ref={usersRef} className="relative">
+              <IconButton
+                icon={Users}
+                onClick={() => {
+                  if (!usersOpen) fetchRegisteredUsers();
+                  setUsersOpen(!usersOpen);
+                }}
+              />
+              <AnimatePresence>
+                {usersOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className={`absolute right-0 mt-2 w-96 max-h-[70vh] rounded-xl shadow-2xl border z-50 overflow-hidden flex flex-col ${
+                      isDarkMode
+                        ? "bg-gray-800 border-gray-700"
+                        : "bg-white border-gray-200"
+                    }`}
+                  >
+                    <div
+                      className={`px-4 py-3 border-b font-semibold text-sm ${
+                        isDarkMode
+                          ? "border-gray-700 text-white"
+                          : "border-gray-100 text-gray-900"
+                      }`}
+                    >
+                      Registered Users
+                    </div>
+                    <div className="overflow-y-auto flex-1">
+                      {usersLoading ? (
+                        <div className={`p-4 text-center text-sm ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>Loading...</div>
+                      ) : registeredUsers.length === 0 ? (
+                        <div className={`p-4 text-center text-sm ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>No registered sponsors or community admins</div>
+                      ) : (
+                        registeredUsers.map((u) => (
+                          <div
+                            key={u.id}
+                            className={`flex items-center gap-3 px-4 py-3 border-b last:border-b-0 transition-colors ${
+                              isDarkMode
+                                ? "border-gray-700 hover:bg-gray-750"
+                                : "border-gray-50 hover:bg-gray-50"
+                            }`}
+                          >
+                            <div
+                              className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                u.role === "sponsor"
+                                  ? "bg-blue-100 text-blue-600"
+                                  : "bg-purple-100 text-purple-600"
+                              }`}
+                            >
+                              {u.role === "sponsor" ? (
+                                <Building2 size={16} />
+                              ) : (
+                                <Shield size={16} />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className={`text-sm font-medium truncate ${isDarkMode ? "text-white" : "text-gray-900"}`}>
+                                {u.first_name || u.full_name || "Unknown"}
+                              </div>
+                              <div className={`text-xs truncate ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+                                {u.email}
+                              </div>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span
+                                  className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${
+                                    u.role === "sponsor"
+                                      ? "bg-blue-100 text-blue-700"
+                                      : "bg-purple-100 text-purple-700"
+                                  }`}
+                                >
+                                  {u.role === "sponsor" ? "Sponsor" : "Community Admin"}
+                                </span>
+                                {u.company_name && (
+                                  <span className={`text-[10px] truncate ${isDarkMode ? "text-gray-500" : "text-gray-400"}`}>
+                                    {u.company_name}
+                                  </span>
+                                )}
+                                {u.club_name && (
+                                  <span className={`text-[10px] truncate ${isDarkMode ? "text-gray-500" : "text-gray-400"}`}>
+                                    {u.club_name}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => handleSuspendUser(u.id)}
+                              disabled={suspending === u.id}
+                              className={`p-1.5 rounded-lg transition-colors flex-shrink-0 ${
+                                suspending === u.id
+                                  ? "opacity-50 cursor-not-allowed"
+                                  : isDarkMode
+                                    ? "text-red-400 hover:bg-red-500/20"
+                                    : "text-red-500 hover:bg-red-50"
+                              }`}
+                              title="Suspend account"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </motion.div>
                 )}
               </AnimatePresence>
             </div>
@@ -440,7 +632,12 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
                 <CircleUser size={24} className="lg:w-7 lg:h-7" />
               </button>
               <AnimatePresence>
-                {profileOpen && <ProfileDropdown isDarkMode={isDarkMode} onLogout={handleLogout} />}
+                {profileOpen && (
+                  <ProfileDropdown
+                    isDarkMode={isDarkMode}
+                    onLogout={handleLogout}
+                  />
+                )}
               </AnimatePresence>
             </div>
           </div>

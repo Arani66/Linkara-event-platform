@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import styled from 'styled-components';
-import { ThemeContext } from '../App';
+import { ThemeContext } from '../../App';
 
 // --- Types ---
 interface Sponsor {
@@ -9,6 +9,7 @@ interface Sponsor {
     category: string;
     tier: 'Gold' | 'Silver' | 'Bronze';
     logo: string;
+    logoUrl: string | null;
     totalSponsored: string;
     events: number;
     peopleReached: string;
@@ -35,6 +36,21 @@ const getTierStyles = (tier: string) => {
         case 'Bronze': return colors.bronze;
         default: return colors.default;
     }
+};
+
+const parseSponsoredAmount = (value?: string) => {
+    if (!value) {
+        return 0;
+    }
+
+    const normalized = value.replace(/[,$]/g, '').trim().toUpperCase();
+    const hasMillion = normalized.endsWith('M');
+    const hasThousand = normalized.endsWith('K');
+    const multiplier = hasMillion ? 1_000_000 : hasThousand ? 1_000 : 1;
+    const numberPart = normalized.replace(/[MK]$/, '');
+    const parsed = parseFloat(numberPart);
+
+    return Number.isFinite(parsed) ? parsed * multiplier : 0;
 };
 
 // --- Styled Components ---
@@ -170,6 +186,19 @@ const CardContent = styled.div`
 const LargeLogo = styled.div`
     font-size: 3.75rem;
     margin-bottom: 1rem;
+    width: 5rem;
+    height: 5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 9999px;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 `;
 
 const SponsorName = styled.h3<{ $isDarkMode?: boolean }>`
@@ -292,6 +321,13 @@ const LogoCircle = styled.div`
     justify-content: center;
     font-size: 1.875rem;
     flex-shrink: 0;
+    overflow: hidden;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 `;
 
 const NameTierGroup = styled.div`
@@ -355,6 +391,14 @@ const StatItemValue = styled.span<{ $isDarkMode?: boolean }>`
 const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSponsors, allSponsors }) => {
     const themeContext = useContext(ThemeContext);
     const isDarkMode = themeContext?.isDarkMode ?? false;
+    const sortedLeaderboard = [...leaderboardSponsors]
+        .sort((a, b) => parseSponsoredAmount(b.totalSponsored) - parseSponsoredAmount(a.totalSponsored))
+        .map((sponsor, index) => ({
+            ...sponsor,
+            rank: index + 1
+        }));
+    const sortedAllSponsors = [...allSponsors]
+        .sort((a, b) => parseSponsoredAmount(b.totalSponsored) - parseSponsoredAmount(a.totalSponsored));
 
     return (
         <Container $isDarkMode={isDarkMode}>
@@ -372,7 +416,7 @@ const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSp
 
             {/* Leaderboard Cards */}
             <LeaderboardGrid>
-                {leaderboardSponsors.map((sponsor) => (
+                {sortedLeaderboard.map((sponsor) => (
                     <LeaderboardCard key={sponsor.id} $tier={sponsor.tier} $isDarkMode={isDarkMode}>
                         {/* Tier Badge */}
                         <BadgeContainer>
@@ -386,7 +430,11 @@ const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSp
 
                         {/* Logo and Info */}
                         <CardContent>
-                            <LargeLogo>{sponsor.logo}</LargeLogo>
+                            <LargeLogo>
+                                {sponsor.logoUrl ? (
+                                    <img src={sponsor.logoUrl} alt={sponsor.name} />
+                                ) : sponsor.logo}
+                            </LargeLogo>
                             <SponsorName $isDarkMode={isDarkMode}>{sponsor.name}</SponsorName>
                             <SponsorCategory $isDarkMode={isDarkMode}>{sponsor.category}</SponsorCategory>
 
@@ -418,13 +466,15 @@ const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSp
                 </SectionHeader>
 
                 <SponsorsList>
-                    {allSponsors.map((sponsor) => (
+                    {sortedAllSponsors.map((sponsor) => (
                         <SponsorRowCard key={sponsor.id} $isDarkMode={isDarkMode}>
                             <RowContent>
                                 {/* Logo and Info */}
                                 <SponsorInfoGroup>
                                     <LogoCircle>
-                                        {sponsor.logo}
+                                        {sponsor.logoUrl ? (
+                                            <img src={sponsor.logoUrl} alt={sponsor.name} />
+                                        ) : sponsor.logo}
                                     </LogoCircle>
                                     <NameTierGroup>
                                         <NameRow>

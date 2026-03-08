@@ -1,0 +1,139 @@
+import React from "react";
+import { X, Filter as FilterIcon } from "lucide-react";
+import Calendar from "../Calendar";
+import CommunityAdminFilter from "./Communityadminfilter";
+
+interface CommunityAdminFilterCalendarPanelProps {
+  isDarkMode?: boolean;
+  isMobileOpen?: boolean;
+  onClose?: () => void;
+  onDateClick?: (date: Date) => void;
+  sponsors?: string[];
+  categories?: string[];
+  filterCompany?: string;
+  filterCategory?: string;
+  onCompanyChange?: (value: string) => void;
+  onCategoryChange?: (value: string) => void;
+  onFilterReset?: () => void;
+}
+
+const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
+  isDarkMode = false,
+  isMobileOpen = false,
+  onClose = () => {},
+  onDateClick,
+  sponsors = [],
+  categories = [],
+  filterCompany = "",
+  filterCategory = "",
+  onCompanyChange,
+  onCategoryChange,
+  onFilterReset,
+}) => {
+  const bg       = isDarkMode ? "bg-slate-900"    : "bg-white";
+  const border   = isDarkMode ? "border-gray-700" : "border-gray-200";
+  const text     = isDarkMode ? "text-white"      : "text-[#04445F]";
+  const closeBtn = isDarkMode
+    ? "hover:bg-slate-800 text-white"
+    : "hover:bg-gray-100 text-slate-800";
+
+  const sharedFilterProps = {
+    isDarkMode,
+    sponsors,
+    categories,
+    company: filterCompany,
+    category: filterCategory,
+    onCompanyChange:  onCompanyChange  ?? (() => {}),
+    onCategoryChange: onCategoryChange ?? (() => {}),
+    onReset:          onFilterReset    ?? (() => {}),
+  };
+
+  return (
+    <>
+      {/* DESKTOP — wider panel to fit calendar properly */}
+      <aside className={`hidden lg:flex flex-col flex-shrink-0 w-80 border-l ${border} ${bg} overflow-hidden`}>
+        <PanelContent
+          isDarkMode={isDarkMode}
+          onDateClick={onDateClick}
+          filterProps={sharedFilterProps}
+        />
+      </aside>
+
+      {/* MOBILE */}
+      <aside className={`
+        lg:hidden fixed inset-y-0 right-0 z-50 w-80
+        flex flex-col shadow-2xl
+        transform transition-transform duration-300 ease-in-out
+        ${isMobileOpen ? "translate-x-0" : "translate-x-full"}
+        ${bg}
+      `}>
+        <div className={`flex items-center justify-between shrink-0 px-4 py-4 border-b ${border}`}>
+          <div className="flex items-center gap-2">
+            <FilterIcon size={16} className={text} />
+            <span className={`font-bold text-sm ${text}`}>Filters & Calendar</span>
+          </div>
+          <button onClick={onClose} aria-label="Close panel" className={`p-2 rounded-full transition-colors ${closeBtn}`}>
+            <X size={20} />
+          </button>
+        </div>
+        <div className="flex-1 overflow-hidden">
+          <PanelContent
+            isDarkMode={isDarkMode}
+            onDateClick={onDateClick}
+            filterProps={sharedFilterProps}
+          />
+        </div>
+      </aside>
+
+      {/* BACKDROP */}
+      {isMobileOpen && (
+        <div onClick={onClose} className="lg:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-40 transition-opacity" />
+      )}
+    </>
+  );
+};
+
+// ─── Inner content ───────────────────────────────────────────────────────────
+
+interface PanelContentProps {
+  isDarkMode: boolean;
+  onDateClick?: (date: Date) => void;
+  filterProps: React.ComponentProps<typeof CommunityAdminFilter>;
+}
+
+const PanelContent: React.FC<PanelContentProps> = ({
+  isDarkMode,
+  onDateClick,
+  filterProps,
+}) => {
+  const sectionBg     = isDarkMode ? "bg-slate-800/50"  : "bg-gray-50";
+  const sectionBorder = isDarkMode ? "border-slate-700" : "border-gray-100";
+  const labelColor    = isDarkMode ? "text-slate-400"   : "text-slate-500";
+
+  return (
+    <div className="flex flex-col gap-3 p-3">
+
+      {/* Filter section */}
+      <div className={`rounded-xl border p-3 ${sectionBg} ${sectionBorder}`}>
+        <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${labelColor}`}>
+          Filters
+        </p>
+        <CommunityAdminFilter {...filterProps} />
+      </div>
+
+      {/* Calendar section — full width, reduced padding so calendar breathes */}
+      <div className={`rounded-xl border p-2 pb-3 ${sectionBg} ${sectionBorder}`}>
+        <p className={`text-xs font-bold uppercase tracking-widest mb-1 px-1 ${labelColor}`}>
+          Calendar
+        </p>
+        {/* Let calendar fill the full container width naturally */}
+        <div className="w-full">
+          <Calendar onDateClick={onDateClick} />
+        </div>
+      </div>
+
+    </div>
+  );
+};
+
+export default CommunityRightPanel;
