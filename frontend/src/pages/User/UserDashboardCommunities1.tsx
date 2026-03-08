@@ -58,7 +58,7 @@ const UserDashboardCommunities1: React.FC = () => {
             name: c.name || "Unnamed Community",
             institution: "Informatics Institute of Technology",
             logo: c.logo_url
-              ? `${API_BASE_URL}${c.logo_url}`
+              ? (c.logo_url.startsWith('http') ? c.logo_url : `${API_BASE_URL}${c.logo_url}`)
               : "https://via.placeholder.com/150",
             isMember: isJoined,
           };
