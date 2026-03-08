@@ -1,8 +1,8 @@
 import { Router, Response } from 'express';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
-import { upload } from '../middleware/upload';
 import axios from 'axios';
+import {upload} from '../config/cloudinary';
 
 const router = Router();
 
@@ -117,8 +117,8 @@ router.post(
       } = req.body;
 
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-      const image_url = files?.image?.[0] ? `/${files.image[0].path.replace(/\\/g, '/')}` : null;
-      const pdf_url = files?.pdf?.[0] ? `/${files.pdf[0].path.replace(/\\/g, '/')}` : null;
+      const image_url = files?.image?.[0] ? files.image[0].path : null;
+      const pdf_url = files?.pdf?.[0] ? files.pdf[0].path : null;
 
       if (!title) {
         return res.status(400).json({ error: 'Title is required' });
@@ -205,8 +205,8 @@ router.put(
       } = req.body;
 
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-      const uploaded_image_url = files?.image?.[0] ? `/${files.image[0].path.replace(/\\/g, '/')}` : undefined;
-      const uploaded_pdf_url = files?.pdf?.[0] ? `/${files.pdf[0].path.replace(/\\/g, '/')}` : undefined;
+      const uploaded_image_url = files?.image?.[0] ? files.image[0].path : undefined;
+      const uploaded_pdf_url = files?.pdf?.[0] ? files.pdf[0].path : undefined;
 
       const updates: string[] = [];
       const params: any[] = [];

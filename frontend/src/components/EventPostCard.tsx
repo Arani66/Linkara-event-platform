@@ -7,6 +7,7 @@ export interface EventPostCardProps {
   description: string;
   tags?: string[];
   image?: string;
+  document_urls?: string[];
   communityName?: string;
   createdAt?: string;
   onEdit?: (id: number) => void;
@@ -19,7 +20,8 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
   description,
   tags = [],
   image,
-  communityName = "IEEE Student Branch",
+  document_urls = [],
+  communityName = "Community",
   createdAt,
   onEdit,
   onDelete,
@@ -131,6 +133,26 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
                 {tag}
               </span>
             ))}
+          </div>
+        )}
+
+        {/* PDF ATTACHMENT SECTION */}
+        {document_urls.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
+            {document_urls.map((doc, index) => {
+              const docLink = doc.startsWith('http') ? doc : `http://localhost:5001/${doc.replace(/^\//, '')}`;
+              return (
+                <a
+                  key={index}
+                  href={docLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${isDarkMode ? "bg-[#0a8ab5]/20 text-[#0a8ab5] hover:bg-[#0a8ab5]/40" : "bg-[#04445f]/10 text-[#04445f] hover:bg-[#04445f]/20"}`}
+                >
+                  View Attachment {document_urls.length > 1 ? index + 1 : ''}
+                </a>
+              );
+            })}
           </div>
         )}
       </div>

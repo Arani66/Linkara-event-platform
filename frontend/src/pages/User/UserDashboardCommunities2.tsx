@@ -99,33 +99,52 @@ const UserDashboardCommunities2: React.FC = () => {
 
         console.log("📦 Received feed:", feed); // ✅ Debug log
 
+        const allCommunities = await communityAPI.getAll();
+        const activeCommunity = allCommunities.find((c: any) => c.id === finalTargetId);
+        const communityName = activeCommunity ? activeCommunity.name : "Community";
+
         // 5. Transform the Feed
         const transformedEvents =
-          feed.events?.map((e: any) => ({
-            id: e.id,
-            eventName: e.title,
-            description: e.description,
-            image: e.image_url ? `${API_BASE_URL}${e.image_url}` : undefined,
-            isPublic: e.is_public,
-            createdAt: e.created_at,
-            type: "event" as const,
-          })) || [];
+          feed.events?.map((e: any) => {
+            // Check for Cloudinary link OR local link
+            const imgTarget = e.image_urls?.[0] || e.image_url; 
+            const finalImage = imgTarget ? (imgTarget.startsWith('http') ? imgTarget : `${API_BASE_URL}${imgTarget}`) : undefined;
+
+            return {
+              id: e.id,
+              eventName: e.title || e.heading,
+              description: e.description,
+              image: finalImage, 
+              document_urls: e.document_urls || [],
+              communityName,
+              isPublic: e.is_public || e.access_type === 'Public',
+              createdAt: e.created_at,
+              type: "event" as const,
+            };
+          }) || [];
 
         const transformedPosts =
-          feed.posts?.map((p: any) => ({
-            id: p.id,
-            heading: p.caption,
-            description: p.description || p.caption,
-            image: p.image_url ? `${API_BASE_URL}${p.image_url}` : undefined,
-            createdAt: p.created_at,
-            type: "post" as const,
-          })) || [];
+          feed.posts?.map((p: any) => {
+            // Check for Cloudinary link OR local link
+            const imgTarget = p.image_urls?.[0] || p.image_url;
+            const finalImage = imgTarget ? (imgTarget.startsWith('http') ? imgTarget : `${API_BASE_URL}${imgTarget}`) : undefined;
+
+            return {
+              id: p.id,
+              heading: p.caption,
+              description: p.description || p.caption,
+              image: finalImage, 
+              document_urls: p.document_urls || [], 
+              communityName,
+              createdAt: p.created_at,
+              type: "post" as const,
+            };
+          }) || [];
 
         setEvents(transformedEvents);
         setPosts(transformedPosts);
 
-        // 6. Fetch My Communities (Right Sidebar) - Use FRESH community IDs
-        const allCommunities = await communityAPI.getAll();
+        // 6. Filter My Communities
 
         const myComms = allCommunities
           .filter((c: any) => latestCommunityIds.includes(c.id)) // ✅ Use fresh IDs from API
@@ -134,7 +153,7 @@ const UserDashboardCommunities2: React.FC = () => {
             name: c.name,
             institution: "Informatics Institute of Technology",
             logo: c.logo_url
-              ? `${API_BASE_URL}${c.logo_url}`
+              ? (c.logo_url.startsWith('http') ? c.logo_url : `${API_BASE_URL}${c.logo_url}`)
               : "https://via.placeholder.com/150",
             isMember: true,
           }));
