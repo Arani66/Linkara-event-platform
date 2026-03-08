@@ -1,9 +1,8 @@
 import express from "express";
-import multer from "multer";
+import {upload} from '../config/cloudinary';
 import pool from "../db";
 
 const router = express.Router();
-const upload = multer({ dest: "uploads/" });
 
 router.post(
   "/",

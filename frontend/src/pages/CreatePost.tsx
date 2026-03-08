@@ -171,6 +171,7 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
 }
 type CreatePostProps={
   isOpen:boolean;
+  communityId: number | string;
   onSubmit:(data:{
     caption:string;
     label:string;
@@ -187,7 +188,7 @@ type CreatePostProps={
   };
 }
 
-function CreatePost({ isOpen, onSubmit,onCancel,initialData }: CreatePostProps) {
+function CreatePost({ isOpen, onSubmit,onCancel,initialData, communityId }: CreatePostProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { isDarkMode } = useTheme();
   const [caption, setCaption] = useState<string>(initialData?.caption ||'');
@@ -224,7 +225,7 @@ function CreatePost({ isOpen, onSubmit,onCancel,initialData }: CreatePostProps) 
   formData.append("caption", caption);
   formData.append("label", label);
   formData.append("link", link);
-  formData.append("community_id", "1");
+  formData.append("community_id", communityId.toString());
 
   image.forEach((img) => {
     if (img) {
