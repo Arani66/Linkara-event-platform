@@ -3,7 +3,7 @@ import { Router, Response } from 'express';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { requireRole, requireApproval } from '../middleware/roleCheck';
-import { upload } from '../middleware/upload';
+import { upload } from '../config/cloudinary';
 
 const router = Router();
 
@@ -40,7 +40,7 @@ router.post(
         return res.status(400).json({ error: 'Event name, category, and a valid budget are required' });
       }
 
-      const pdf_file_url = req.file ? `/uploads/proposals/${req.file.filename}` : null;
+      const pdf_file_url = req.file ? req.file.path : null;
 
       let actualSponsorId = null;
       if (sponsor_id) {
@@ -226,7 +226,7 @@ router.put(
 
       const previousStatus = checkResult.rows[0].status;
 
-      const pdf_file_url = req.file ? `/uploads/proposals/${req.file.filename}` : undefined;
+      const pdf_file_url = req.file ? req.file.path : undefined;
 
       const updates: string[] = [];
       const params: any[] = [];

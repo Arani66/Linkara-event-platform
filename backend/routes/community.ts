@@ -3,7 +3,7 @@ import { Router, Response } from 'express';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { requireAdmin } from '../middleware/roleCheck';
-import { upload } from '../middleware/upload';
+import {upload} from '../config/cloudinary';
 
 const router = Router();
 
@@ -257,7 +257,7 @@ router.post('/', authenticate, requireAdmin, upload.single('logo'), async (req: 
     const { name, description, admin_id } = req.body;
     if (!name || !admin_id) return res.status(400).json({ error: 'Name and admin_id are required' });
 
-    const logo_url = req.file ? `/uploads/logos/${req.file.filename}` : null;
+    const logo_url = req.file ? req.file.path : null;
 
     const result = await db.query(`
       INSERT INTO communities (name, description, logo_url, admin_id, member_count) 
@@ -285,7 +285,7 @@ router.put('/:id', authenticate, upload.single('logo'), async (req: AuthRequest,
     const isPlatformAdmin = req.user?.isAdmin;
     if (!isOwner && !isPlatformAdmin) return res.status(403).json({ error: 'Access denied' });
 
-    const logo_url = req.file ? `/uploads/logos/${req.file.filename}` : undefined;
+    const logo_url = req.file ? req.file.path : undefined;
     const updates: string[] = [];
     const params: any[] = [];
     let paramIndex = 1;

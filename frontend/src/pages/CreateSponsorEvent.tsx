@@ -145,7 +145,7 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
             {/*sr-only keeps it accessible for keyboard navigation! */}
             <input
               type="file"
-              accept="image/*"
+              accept="image/png, image/jpeg, image/webp"
               className="sr-only"
               onChange={(e) => handleChange(index, e)}
             />
@@ -202,7 +202,7 @@ export function DocumentUpload({
             {/* sr-only keeps it accessible */}
             <input
               type="file"
-              accept=".pdf,.doc,.docx"
+              accept="application/pdf"
               className="sr-only"
               onChange={(e) => handleChange(index, e)}
             />
