@@ -14,6 +14,7 @@ import SponsorshipDashboardSponsorship from "./pages/sponsor/SponsorDashboardSpo
 import UserDashboardCommunities2 from "./pages/User/UserDashboardCommunities2";
 import UserHomePage from "./pages/User/UserHomePage"
 import CreateSponsorEvent from "./pages/CreateSponsorEvent";
+import VolunteerProfilePage from "./pages/Volunteer/VolunteerProfilePage";
 import CommunityAdminSponsorship from "./pages/community/CommunityAdminSponsorship";
 import CommunityAdminsSponsors from "./pages/community/CommunityAdminSponsors";
 import UserSponsorPage from "./pages/User/UserSponsorPage";
@@ -190,6 +191,7 @@ export default function App() {
         <Route path="/user/home" element={<UserHomePage/>} />  
         <Route path="/user/communities" element={<UserDashboardCommunities1/>} />  
         <Route path="/user/communities2" element={<UserDashboardCommunities2 />} />
+        <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />
         <Route path="/user/sponsors" element={<UserSponsorPage/>} /> 
         <Route path="/user/userevents" element={<UserEventDashboard />} />
 
