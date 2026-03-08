@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import AdminTopbar from '../../components/mainAdmin/AdminTopbar';
 import { useTheme } from '../../App';
 
@@ -9,8 +9,11 @@ type ApprovalRequest = {
   first_name: string
   requested_role: string
   company_name: string
+  company_website: string
+  vision_mission: string
   club_name: string
   proof_of_community: string
+  proof_document_url: string
   psychographic: Record<string, string>
   interests: string[]
   status: string
@@ -32,6 +35,10 @@ interface AdminApprovalsPageProps {
   onHelp: () => void
   onNotifications: () => void
   onSettings: () => void
+  unreadApprovalCount?: number
+  notifications?: { id: number; name: string; email: string; role?: string }[]
+  onNotificationClick?: (id: number) => void
+  highlightRequestId?: number | null
 }
 
 const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
@@ -49,8 +56,20 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
   onHelp,
   onNotifications,
   onSettings,
+  unreadApprovalCount = 0,
+  notifications = [],
+  onNotificationClick,
+  highlightRequestId = null,
 }) => {
   const { isDarkMode } = useTheme();
+  const requestRefs = useRef<Record<number, HTMLDivElement | null>>({});
+
+  // Scroll to and highlight a specific request when highlightRequestId changes
+  useEffect(() => {
+    if (highlightRequestId != null && requestRefs.current[highlightRequestId]) {
+      requestRefs.current[highlightRequestId]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [highlightRequestId]);
 
   return (
     <>
@@ -62,12 +81,21 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
         onHelp={onHelp}
         onNotifications={onNotifications}
         onSettings={onSettings}
+        notifications={notifications}
+        onNotificationClick={onNotificationClick}
       />
 
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
         <div className="w-full space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
-            <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pending Approvals</h2>
+            <div className="flex items-center gap-3">
+              <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pending Approvals</h2>
+              {unreadApprovalCount > 0 && (
+                <span className="inline-flex items-center justify-center px-3 py-1 text-sm font-bold text-white bg-red-500 rounded-full">
+                  {unreadApprovalCount} New
+                </span>
+              )}
+            </div>
             {!loading && requests.length > 0 && (
               <button
                 onClick={onExport}
@@ -87,7 +115,15 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
           {!loading && filteredRequests.length > 0 && (
             <div className="space-y-4">
               {filteredRequests.map((request) => (
-                <div key={request.id} className={`rounded-xl border p-6 shadow-sm ${isDarkMode ? 'border-slate-700 bg-slate-900' : 'border-gray-200 bg-white'}`}>
+                <div
+                  key={request.id}
+                  ref={el => { requestRefs.current[request.id] = el; }}
+                  className={`rounded-xl border p-6 shadow-sm transition-all duration-500 ${
+                    highlightRequestId === request.id
+                      ? 'ring-2 ring-blue-500 border-blue-500 bg-blue-50 dark:bg-blue-950/30'
+                      : isDarkMode ? 'border-slate-700 bg-slate-900' : 'border-gray-200 bg-white'
+                  }`}
+                >
                   <div className="flex flex-col gap-4">
                     {/* Header */}
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -133,28 +169,93 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                     {/* Details Section */}
                     <div className={`border-t pt-4 space-y-3 ${isDarkMode ? 'border-slate-700' : 'border-gray-100'}`}>
                       {/* Sponsor Details */}
-                      {request.requested_role === 'sponsor' && request.company_name && (
-                        <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-blue-900/30' : 'bg-blue-50'}`}>
-                          <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-blue-300' : 'text-blue-900'}`}>Company</div>
-                          <div className={isDarkMode ? 'text-blue-200' : 'text-blue-800'}>{request.company_name}</div>
+                      {request.requested_role === 'sponsor' && (
+                        <div className="space-y-3">
+                          <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-blue-900/30' : 'bg-blue-50'}`}>
+                            <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-blue-300' : 'text-blue-900'}`}>Company</div>
+                            <div className={isDarkMode ? 'text-blue-200' : 'text-blue-800'}>{request.company_name || <span className="italic opacity-50">Not provided</span>}</div>
+                          </div>
+                          <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-blue-900/30' : 'bg-blue-50'}`}>
+                            <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-blue-300' : 'text-blue-900'}`}>Company Website</div>
+                            {request.company_website ? (
+                              <a
+                                href={request.company_website}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`underline break-words ${isDarkMode ? 'text-blue-300 hover:text-blue-200' : 'text-blue-600 hover:text-blue-800'}`}
+                              >
+                                {request.company_website}
+                              </a>
+                            ) : (
+                              <div className={`italic opacity-50 ${isDarkMode ? 'text-blue-200' : 'text-blue-800'}`}>Not provided</div>
+                            )}
+                          </div>
+                          <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-blue-900/30' : 'bg-blue-50'}`}>
+                            <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-blue-300' : 'text-blue-900'}`}>Vision & Mission</div>
+                            {request.vision_mission ? (
+                              <div className={`whitespace-pre-wrap ${isDarkMode ? 'text-blue-200' : 'text-blue-800'}`}>{request.vision_mission}</div>
+                            ) : (
+                              <div className={`italic opacity-50 ${isDarkMode ? 'text-blue-200' : 'text-blue-800'}`}>Not provided</div>
+                            )}
+                          </div>
+                          <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-blue-900/30' : 'bg-blue-50'}`}>
+                            <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-blue-300' : 'text-blue-900'}`}>Proof Document</div>
+                            {request.proof_document_url ? (
+                              <a
+                                href={request.proof_document_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`inline-flex items-center gap-2 mt-1 px-4 py-2 text-sm font-medium rounded-lg transition ${
+                                  isDarkMode
+                                    ? 'bg-blue-700 hover:bg-blue-600 text-white'
+                                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                                }`}
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
+                                Download Proof
+                              </a>
+                            ) : (
+                              <div className={`italic opacity-50 ${isDarkMode ? 'text-blue-200' : 'text-blue-800'}`}>No document uploaded</div>
+                            )}
+                          </div>
                         </div>
                       )}
 
                       {/* Community Admin Details */}
                       {request.requested_role === 'community_admin' && (
                         <div className="space-y-3">
-                          {request.club_name && (
-                            <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-purple-900/30' : 'bg-purple-50'}`}>
-                              <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-purple-300' : 'text-purple-900'}`}>Club/Society Name</div>
-                              <div className={isDarkMode ? 'text-purple-200' : 'text-purple-800'}>{request.club_name}</div>
-                            </div>
-                          )}
-                          {request.proof_of_community && (
-                            <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-purple-900/30' : 'bg-purple-50'}`}>
-                              <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-purple-300' : 'text-purple-900'}`}>Proof of Community</div>
+                          <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-purple-900/30' : 'bg-purple-50'}`}>
+                            <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-purple-300' : 'text-purple-900'}`}>Club/Society Name</div>
+                            <div className={isDarkMode ? 'text-purple-200' : 'text-purple-800'}>{request.club_name || <span className="italic opacity-50">Not provided</span>}</div>
+                          </div>
+                          <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-purple-900/30' : 'bg-purple-50'}`}>
+                            <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-purple-300' : 'text-purple-900'}`}>Proof of Community</div>
+                            {request.proof_of_community ? (
                               <div className={`break-words ${isDarkMode ? 'text-purple-200' : 'text-purple-800'}`}>{request.proof_of_community}</div>
-                            </div>
-                          )}
+                            ) : (
+                              <div className={`italic opacity-50 ${isDarkMode ? 'text-purple-200' : 'text-purple-800'}`}>Not provided</div>
+                            )}
+                          </div>
+                          <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-purple-900/30' : 'bg-purple-50'}`}>
+                            <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-purple-300' : 'text-purple-900'}`}>Proof Document</div>
+                            {request.proof_document_url ? (
+                              <a
+                                href={request.proof_document_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`inline-flex items-center gap-2 mt-1 px-4 py-2 text-sm font-medium rounded-lg transition ${
+                                  isDarkMode
+                                    ? 'bg-purple-700 hover:bg-purple-600 text-white'
+                                    : 'bg-purple-600 hover:bg-purple-700 text-white'
+                                }`}
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
+                                Download Proof Document
+                              </a>
+                            ) : (
+                              <div className={`italic opacity-50 ${isDarkMode ? 'text-purple-200' : 'text-purple-800'}`}>No document uploaded</div>
+                            )}
+                          </div>
                         </div>
                       )}
 
@@ -172,10 +273,12 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                         </div>
                       )}
 
-                      {/* Interests */}
+                      {/* Interests / Industry Fields */}
                       {request.interests && Array.isArray(request.interests) && request.interests.length > 0 && (
                         <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-emerald-900/30' : 'bg-emerald-50'}`}>
-                          <div className={`text-xs font-semibold uppercase tracking-wide mb-2 ${isDarkMode ? 'text-emerald-300' : 'text-emerald-900'}`}>Interests</div>
+                          <div className={`text-xs font-semibold uppercase tracking-wide mb-2 ${isDarkMode ? 'text-emerald-300' : 'text-emerald-900'}`}>
+                            {request.requested_role === 'sponsor' ? 'Industry Fields' : 'Interests'}
+                          </div>
                           <div className="flex flex-wrap gap-2">
                             {request.interests.map((interest: string) => (
                               <span key={interest} className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${isDarkMode ? 'bg-emerald-900/50 text-emerald-200' : 'bg-emerald-100 text-emerald-800'}`}>
