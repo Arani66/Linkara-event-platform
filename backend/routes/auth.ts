@@ -182,7 +182,12 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
 // EXISTING SIGNIN (KEPT AS-IS, JUST ENHANCED RESPONSE)
 // ============================================================
 router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) => {
-  const { email, password } = req.body || {};
+  const rawEmail = req.body?.email;
+  const rawPassword = req.body?.password;
+
+  const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+  const password = typeof rawPassword === 'string' ? rawPassword.trim() : '';
+
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
 
   try {

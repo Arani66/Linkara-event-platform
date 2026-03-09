@@ -115,38 +115,42 @@ export default function App() {
     setUser(u);
     localStorage.setItem("user", JSON.stringify(u));
 
-    console.log('🔄 Redirecting user:', u.role, { is_approved: u.is_approved, community_id: u.community_id, isAdmin: u.isAdmin });
+    const normalizedRole = (u.role || '').toLowerCase();
+    const isApproved = u.is_approved !== false;
+
+    console.log('🔄 Redirecting user:', normalizedRole, { is_approved: isApproved, community_id: u.community_id, isAdmin: u.isAdmin });
 
     // 🔹 PLATFORM ADMIN
-    if (u.isAdmin) {
+    if (u.isAdmin || normalizedRole === 'platform_admin' || normalizedRole === 'admin') {
       console.log('📊 Redirecting to ADMIN dashboard');
       window.location.href = "/admin";
       return;
     }
 
     // 🔹 COMMUNITY ADMIN (Approved)
-    if (u.role === "community_admin" && u.is_approved && u.community_id) {
+    // community_id can be null in some seed/schema states; still route to dashboard.
+    if (normalizedRole === "community_admin" && isApproved) {
       console.log('🏘️ Redirecting to COMMUNITY ADMIN home');
       window.location.href = "/communityadmin/home";
       return;
     }
 
     // 🔹 SPONSOR (Approved)
-    if (u.role === "sponsor" && u.is_approved) {
+    if (normalizedRole === "sponsor" && isApproved) {
       console.log('💼 Redirecting to SPONSOR proposals');
       window.location.href = "/sponsor/proposals";
       return;
     }
 
     // 🔹 VOLUNTEER / USER (Approved)
-    if ((u.role === "volunteer" || u.role === "user") && u.is_approved) {
+    if ((normalizedRole === "volunteer" || normalizedRole === "user") && isApproved) {
       console.log('👥 Redirecting to USER home');
       window.location.href = "/user/home";  
       return;
     }
 
     // 🔹 PENDING ACCOUNTS
-    if (!u.is_approved && (u.role === "sponsor" || u.role === "community_admin")) {
+    if (!isApproved && (normalizedRole === "sponsor" || normalizedRole === "community_admin")) {
       console.log('⏳ Account pending approval');
       setView("pending");
       return;
