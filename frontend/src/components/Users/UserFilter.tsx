@@ -112,11 +112,14 @@ function Category({ value, onChange, isDarkMode }: SelectProps) {
             }
           `}
         >
-          <option value="">All Categories</option>
+          <option value="">Select category</option>
           <option value="Music">Music</option>
-          <option value="Dance">Dance</option>
           <option value="Sports">Sports</option>
-          <option value="Tech">Tech</option>
+          <option value="Technology">Technology</option>
+          <option value="Art">Art</option>
+          <option value="Environment">Environment</option>
+          <option value="Business">Business</option>
+          <option value="Dance">Dance</option>
         </select>
         <div className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${
           isDarkMode ? "text-gray-400" : "text-[#04445f]"
@@ -129,8 +132,22 @@ function Category({ value, onChange, isDarkMode }: SelectProps) {
     </div>
   );
 }
-
-export default function UserFilter() {
+type UserFilterProps = {
+  filterInstitute: string;
+  filterClub: string;
+  filterCategory: string;
+  onInstituteChange: (val: string) => void;
+  onClubChange: (val: string) => void;
+  onCategoryChange: (val: string) => void;
+};
+export default function UserFilter({
+  filterInstitute,
+  filterClub,
+  filterCategory,
+  onInstituteChange,
+  onClubChange,
+  onCategoryChange,
+}: UserFilterProps) {
   const { isDarkMode } = useTheme();
   const [filter1, setFilter1] = useState("");
   const [filter2, setFilter2] = useState("");
@@ -142,9 +159,9 @@ export default function UserFilter() {
         Filter by
       </label>
 
-      <EducationalInstitute value={filter1} onChange={setFilter1} isDarkMode={isDarkMode} />
-      <ClubAndSociety value={filter2} onChange={setFilter2} isDarkMode={isDarkMode} />
-      <Category value={filter3} onChange={setFilter3} isDarkMode={isDarkMode} />
+      <EducationalInstitute value={filterInstitute} onChange={onInstituteChange} isDarkMode={isDarkMode} />
+      <ClubAndSociety value={filterClub} onChange={onClubChange} isDarkMode={isDarkMode} />
+      <Category value={filterCategory} onChange={onCategoryChange} isDarkMode={isDarkMode} />
     </div>
   );
 }
