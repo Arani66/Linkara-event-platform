@@ -16,7 +16,7 @@ export interface UserEventCardProps {
   onDelete?: (id: number) => void;
 }
 
-const UserEventCard: React.FC<UserEventCardProps> = ({
+const UserSmallEventCard: React.FC<UserEventCardProps> = ({
   id,
   title,
   location,
@@ -55,7 +55,9 @@ const UserEventCard: React.FC<UserEventCardProps> = ({
       return "https://images.pexels.com/photos/1763075/pexels-photo-1763075.jpeg";
     }
     if (url.startsWith("http")) return url;
-    return `http://localhost:5001${url}`;
+    // Fix Windows backslash paths
+    const cleanUrl = url.replace(/\\/g, "/");
+    return `http://localhost:5001/${cleanUrl}`;
   };
 
   return (
@@ -194,4 +196,4 @@ const UserEventCard: React.FC<UserEventCardProps> = ({
   );
 };
 
-export default UserEventCard;
+export default UserSmallEventCard;
