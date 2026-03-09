@@ -1,9 +1,101 @@
 import express from "express";
 import multer from "multer";
 import pool from "../db";
-
+import { authenticate, AuthRequest } from "../middleware/auth";
 const router = express.Router();
 const upload = multer({ dest: "uploads/" });
+
+// GET: Suggested events via collaborative filtering
+router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    // Step 1: Get current user's interests from users table
+    const userResult = await pool.query(
+      `SELECT interests FROM users WHERE id = $1`,
+      [userId]
+    );
+    const userInterests: string[] = userResult.rows[0]?.interests || [];
+
+    if (userInterests.length === 0) {
+      // No interests — return all public events as fallback
+      const fallback = await pool.query(
+        `SELECT e.id, e.heading, e.event_date, e.event_time,
+                e.location, e.access_type, e.category, e.description,
+                e.image_urls, e.community_id, e.created_at,
+                c.name as community_name
+         FROM events1 e
+         LEFT JOIN communities c ON e.community_id = c.id
+         WHERE e.access_type = 'Public'
+         ORDER BY e.event_date ASC
+         LIMIT 10`
+      );
+      return res.json({ success: true, data: fallback.rows });
+    }
+
+    // Step 2: Find similar users from users table
+    const similarUsersResult = await pool.query(
+      `SELECT id FROM users
+       WHERE id != $1
+       AND interests::jsonb ?| $2::text[]`,
+      [userId, userInterests]
+    );
+    const similarUserIds = similarUsersResult.rows.map((r: any) => r.id);
+
+    let suggestedEvents: any[] = [];
+
+    // Step 3: Collaborative filtering — events registered by similar users
+    if (similarUserIds.length > 0) {
+      const result = await pool.query(
+        `SELECT DISTINCT e.id, e.heading, e.event_date, e.event_time,
+                e.location, e.access_type, e.category, e.description,
+                e.image_urls, e.community_id, e.created_at,
+                c.name as community_name,
+                COUNT(er.user_id) as registration_count
+         FROM events1 e
+         LEFT JOIN communities c ON e.community_id = c.id
+         INNER JOIN event_registrations er ON e.id = er.event_id
+         WHERE er.user_id = ANY($1::int[])
+           AND e.access_type = 'Public'
+         GROUP BY e.id, c.name
+         ORDER BY registration_count DESC, e.event_date ASC
+         LIMIT 10`,
+        [similarUserIds]
+      );
+      suggestedEvents = result.rows;
+    }
+
+    // Step 4: Fallback — category matching based on interests
+    if (suggestedEvents.length < 5) {
+      const excludeIds = suggestedEvents.length > 0
+        ? suggestedEvents.map((e) => e.id)
+        : [0];
+
+      const fallback = await pool.query(
+        `SELECT e.id, e.heading, e.event_date, e.event_time,
+                e.location, e.access_type, e.category, e.description,
+                e.image_urls, e.community_id, e.created_at,
+                e.field_name, e.field_link,
+                c.name as community_name
+         FROM events1 e
+         LEFT JOIN communities c ON e.community_id = c.id
+         WHERE e.access_type = 'Public'
+           AND e.id != ALL($1::int[])
+           AND e.category = ANY($2::text[])
+         ORDER BY e.event_date ASC
+         LIMIT $3`,
+        [excludeIds, userInterests, 10 - suggestedEvents.length]
+      );
+      suggestedEvents = [...suggestedEvents, ...fallback.rows];
+    }
+
+    res.json({ success: true, data: suggestedEvents });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch suggested events" });
+  }
+});
 
 router.post(
   "/",
@@ -97,6 +189,55 @@ router.delete("/:id", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).send("Server error");
+  }
+});
+
+
+
+// POST: Register for an event
+router.post("/:id/register", authenticate, async (req: AuthRequest, res) => {
+  try {
+    const userId = req.user?.id;
+    const eventId = parseInt(req.params.id);
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    // Check if already registered
+    const existing = await pool.query(
+      `SELECT id FROM event_registrations WHERE user_id = $1 AND event_id = $2`,
+      [userId, eventId]
+    );
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: "Already registered for this event" });
+    }
+
+    await pool.query(
+      `INSERT INTO event_registrations (user_id, event_id) VALUES ($1, $2)`,
+      [userId, eventId]
+    );
+
+    res.status(201).json({ success: true, message: "Registered successfully" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to register for event" });
+  }
+});
+
+// DELETE: Unregister from an event
+router.delete("/:id/register", authenticate, async (req: AuthRequest, res) => {
+  try {
+    const userId = req.user?.id;
+    const eventId = parseInt(req.params.id);
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    await pool.query(
+      `DELETE FROM event_registrations WHERE user_id = $1 AND event_id = $2`,
+      [userId, eventId]
+    );
+
+    res.json({ success: true, message: "Unregistered successfully" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to unregister from event" });
   }
 });
 
