@@ -20,9 +20,11 @@ import {
 } from "lucide-react";
 import { useTheme } from "../../App";
 import { motion, AnimatePresence } from "framer-motion";
-import type { JoinRequest } from "../../types/notification";
+import type { JoinRequest, AppNotification } from "../../types/notification";
 import { joinRequestAPI } from "../../api/joinRequest.api";
+import { notificationAPI } from "../../api/notification.api";
 import { useNavigate, useLocation } from "react-router-dom";
+import MeetingSettingsModal from "./MeetingSettingsModal";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -102,11 +104,13 @@ const SearchBar: React.FC<{
 
 const NotificationPanel: React.FC<{
   notifications: JoinRequest[];
+  sysNotifications: AppNotification[];
   onAccept?: (id: number) => void;
   onReject?: (id: number) => void;
+  onMarkRead?: (id: number) => void;
   isDarkMode: boolean;
   unreadCount: number;
-}> = ({ notifications, onAccept, onReject, isDarkMode }) => (
+}> = ({ notifications, sysNotifications, onAccept, onReject, onMarkRead, isDarkMode }) => (
   <motion.div
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
@@ -123,20 +127,58 @@ const NotificationPanel: React.FC<{
       }`}
     >
       <span className="text-xs font-bold uppercase tracking-wider">
-        Join Requests
+        Notifications
       </span>
     </div>
     <div className="max-h-80 overflow-y-auto">
-      {notifications.length === 0 ? (
+      {notifications.length === 0 && sysNotifications.length === 0 ? (
         <div className="p-8 text-center text-sm text-gray-500">
-          No join requests
+          No new notifications
         </div>
       ) : (
         <>
-          {/* Only map the first 3 requests */}
+          {/* System/meeting notifications at the top */}
+          {sysNotifications.slice(0, 5).map((n) => {
+            const isMeeting = n.type === "meeting";
+            const formattedTime = new Date(n.created_at).toLocaleString([], {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+            return (
+              <div
+                key={`sys-${n.id}`}
+                onClick={() => !n.is_read && onMarkRead?.(n.id)}
+                className={`p-4 border-b last:border-0 cursor-pointer ${
+                  isDarkMode ? "border-gray-700" : "border-gray-200"
+                } ${!n.is_read ? (isDarkMode ? "bg-gray-700/50" : "bg-blue-50/60") : ""}`}
+              >
+                <div className="flex gap-3 items-start">
+                  <div className="mt-0.5 flex-shrink-0">
+                    {isMeeting ? (
+                      <Calendar size={16} className="text-blue-400" />
+                    ) : (
+                      <Clock size={16} className="text-amber-500" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-xs leading-snug ${isDarkMode ? "text-gray-200" : "text-gray-800"}`}>
+                      {n.message}
+                    </p>
+                    <span className="text-[10px] text-gray-400 mt-1 block">{formattedTime}</span>
+                  </div>
+                  {!n.is_read && (
+                    <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1" />
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {/* Join requests */}
           {notifications.slice(0, 3).map((n) => (
             <div
-              key={n.id}
+              key={`jr-${n.id}`}
               className={`p-4 border-b last:border-0 ${
                 isDarkMode ? "border-gray-700" : "border-gray-200"
               }`}
@@ -176,14 +218,12 @@ const NotificationPanel: React.FC<{
               </div>
             </div>
           ))}
-          {/*'View All' footer if there are more than 3 requests */}
           {notifications.length > 3 && (
             <div
               className={`p-3 text-center border-t ${isDarkMode ? "border-gray-700" : "border-gray-200"}`}
             >
               <button
                 onClick={() => {
-                  //navigate('/admin/requests')
                   console.log("Navigate to full requests page");
                 }}
                 className={`text-xs font-bold hover:underline ${isDarkMode ? "text-blue-400" : "text-blue-600"}`}
@@ -201,7 +241,8 @@ const NotificationPanel: React.FC<{
 const ProfileDropdown: React.FC<{
   isDarkMode: boolean;
   onLogout: () => void;
-}> = ({ isDarkMode, onLogout }) => (
+  onOpenMeeting: () => void;
+}> = ({ isDarkMode, onLogout, onOpenMeeting }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -211,21 +252,27 @@ const ProfileDropdown: React.FC<{
     }`}
   >
     <div className="py-2">
-      {[
-        { icon: CircleUser, label: "My Profile" },
-        { icon: Settings, label: "Settings" },
-      ].map(({ icon: Icon, label }) => (
-        <button
-          key={label}
-          className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
-            isDarkMode
-              ? "hover:bg-gray-700 text-gray-200"
-              : "hover:bg-gray-100 text-[#04445F]"
-          }`}
-        >
-          <Icon size={16} /> {label}
-        </button>
-      ))}
+      <button
+        className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
+          isDarkMode
+            ? "hover:bg-gray-700 text-gray-200"
+            : "hover:bg-gray-100 text-[#04445F]"
+        }`}
+      >
+        <CircleUser size={16} /> My Profile
+      </button>
+
+      <button
+        onClick={onOpenMeeting}
+        className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
+          isDarkMode
+            ? "hover:bg-gray-700 text-gray-200"
+            : "hover:bg-gray-100 text-[#04445F]"
+        }`}
+      >
+        <Settings size={16} /> Meeting
+      </button>
+
       <div
         className={`h-px my-1 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
       />
@@ -250,6 +297,7 @@ const MobileMenu: React.FC<{
   showCreateButton?: boolean;
   onLogout: () => void;
   currentPage: string;
+  onOpenMeeting: () => void;
 }> = ({
   isDarkMode,
   unreadCount,
@@ -259,6 +307,7 @@ const MobileMenu: React.FC<{
   showCreateButton,
   onLogout,
   currentPage,
+  onOpenMeeting,
 }) => {
   const navigate = useNavigate();
 
@@ -322,23 +371,41 @@ const MobileMenu: React.FC<{
           <Calendar size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
           <span className="font-bold">Calendar</span>
         </button>
-        {[
-          { icon: CircleUser, label: "My Profile" },
-          { icon: HelpCircle, label: "Help" },
-          { icon: Settings, label: "Settings" },
-        ].map(({ icon: Icon, label }) => (
-          <button
-            key={label}
-            className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
-              isDarkMode
-                ? "hover:bg-gray-700 text-gray-200"
-                : "hover:bg-gray-100 text-[#04445F]"
-            }`}
-          >
-            <Icon size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
-            <span className="font-bold">{label}</span>
-          </button>
-        ))}
+        <button
+          className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-[#04445F]"
+          }`}
+        >
+          <CircleUser size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
+          <span className="font-bold">My Profile</span>
+        </button>
+
+        <button
+          className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-[#04445F]"
+          }`}
+        >
+          <HelpCircle size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
+          <span className="font-bold">Help</span>
+        </button>
+
+        <button
+          onClick={() => {
+            onOpenMeeting();
+          }}
+          className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-[#04445F]"
+          }`}
+        >
+          <Settings size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
+          <span className="font-bold">Meeting</span>
+        </button>
         <div
           className={`h-px my-2 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
         />
@@ -392,20 +459,22 @@ const CommunityTopBar = forwardRef(
     const [profileOpen, setProfileOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [meetingOpen, setMeetingOpen] = useState(false);
 
     const [joinRequests, setJoinRequests] =
       useState<JoinRequest[]>(notifications);
+    const [sysNotifications, setSysNotifications] = useState<AppNotification[]>([]);
+    const [sysUnreadCount, setSysUnreadCount] = useState(0);
 
     const notifRef = useRef<HTMLDivElement>(null);
     const profileRef = useRef<HTMLDivElement>(null);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
 
-  // Fetch pending requests when the Topbar loads
+  // Fetch pending join requests when the Topbar loads
   useEffect(() => {
     const fetchRequests = async () => {
       try {
-        // This calls the GET route in your joinRequest.ts
         const res = await fetch('/api/joinRequests', {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         });
@@ -417,6 +486,34 @@ const CommunityTopBar = forwardRef(
     };
     fetchRequests();
   }, []);
+
+  // Fetch system notifications (meeting bookings etc.) with polling
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        const notifs = await notificationAPI.getAll();
+        setSysNotifications(notifs);
+        setSysUnreadCount(notifs.filter((n) => !n.is_read).length);
+      } catch (e) {
+        console.error("Failed to fetch notifications", e);
+      }
+    };
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleMarkRead = async (id: number) => {
+    try {
+      await notificationAPI.markAsRead(id);
+      setSysNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
+      );
+      setSysUnreadCount((prev) => Math.max(0, prev - 1));
+    } catch (e) {
+      console.error("Failed to mark notification read", e);
+    }
+  };
 
     useEffect(() => {
       setJoinRequests(notifications);
@@ -498,7 +595,7 @@ const CommunityTopBar = forwardRef(
       }
     };
 
-    const unreadCount = joinRequests.length;
+    const unreadCount = joinRequests.length + sysUnreadCount;
 
     return (
       <div
@@ -631,8 +728,10 @@ const CommunityTopBar = forwardRef(
                 {notifOpen && (
                   <NotificationPanel
                     notifications={joinRequests}
+                    sysNotifications={sysNotifications}
                     onAccept={handleAcceptRequest}
                     onReject={handleRejectRequest}
+                    onMarkRead={handleMarkRead}
                     isDarkMode={isDarkMode}
                     unreadCount={unreadCount}
                   />
@@ -674,6 +773,10 @@ const CommunityTopBar = forwardRef(
                   <ProfileDropdown
                     isDarkMode={isDarkMode}
                     onLogout={handleLogout}
+                    onOpenMeeting={() => {
+                      setProfileOpen(false);
+                      setMeetingOpen(true);
+                    }}
                   />
                 )}
               </AnimatePresence>
@@ -706,6 +809,10 @@ const CommunityTopBar = forwardRef(
                   }}
                   onLogout={handleLogout}
                   currentPage={location.pathname}
+                  onOpenMeeting={() => {
+                    setMobileMenuOpen(false);
+                    setMeetingOpen(true);
+                  }}
                 />
               )}
             </AnimatePresence>
@@ -810,6 +917,11 @@ const CommunityTopBar = forwardRef(
             </AnimatePresence>
           </div>
         </div>
+
+        <MeetingSettingsModal
+          open={meetingOpen}
+          onClose={() => setMeetingOpen(false)}
+        />
       </div>
     );
   },
