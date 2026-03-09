@@ -24,6 +24,7 @@ router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
         `SELECT e.id, e.heading, e.event_date, e.event_time,
                 e.location, e.access_type, e.category, e.description,
                 e.image_urls, e.community_id, e.created_at,
+                e.field_name, e.field_link,
                 c.name as community_name
          FROM events1 e
          LEFT JOIN communities c ON e.community_id = c.id
@@ -51,6 +52,7 @@ router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
         `SELECT DISTINCT e.id, e.heading, e.event_date, e.event_time,
                 e.location, e.access_type, e.category, e.description,
                 e.image_urls, e.community_id, e.created_at,
+                e.field_name, e.field_link,
                 c.name as community_name,
                 COUNT(er.user_id) as registration_count
          FROM events1 e
