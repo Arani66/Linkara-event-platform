@@ -1,43 +1,34 @@
 // src/api/notification.api.ts
 import apiClient from './client';
-
-export interface Notification {
-  id: number;
-  user_id: number;
-  type: 'proposal' | 'meeting' | 'system' | 'join_request' | 'approval_request';
-  title?: string;
-  message: string;
-  related_id?: number;
-  is_read: boolean;
-  created_at: string;
-}
+import type { AppNotification } from '../types/notification';
 
 export const notificationAPI = {
-  // Get all notifications
+  // Get all notifications (apiClient interceptor already returns response.data)
   getAll: async (filters?: {
     is_read?: boolean;
     type?: string;
-  }): Promise<Notification[]> => {
+  }): Promise<AppNotification[]> => {
     const response = await apiClient.get('/notifications', { params: filters });
-    return response.data;
+    // response = { success: true, data: [...] }
+    return (response as any)?.data ?? [];
   },
 
   // Get notification by ID
-  getById: async (id: number): Promise<Notification> => {
+  getById: async (id: number): Promise<AppNotification> => {
     const response = await apiClient.get(`/notifications/${id}`);
-    return response.data;
+    return (response as any)?.data;
   },
 
   // Mark notification as read
-  markAsRead: async (id: number): Promise<Notification> => {
+  markAsRead: async (id: number): Promise<AppNotification> => {
     const response = await apiClient.put(`/notifications/${id}/read`);
-    return response.data;
+    return (response as any)?.data;
   },
 
   // Mark all notifications as read
-  markAllAsRead: async (): Promise<{ success: boolean; count: number }> => {
+  markAllAsRead: async (): Promise<{ count: number }> => {
     const response = await apiClient.put('/notifications/read-all');
-    return response.data;
+    return (response as any)?.data ?? { count: 0 };
   },
 
   // Delete notification
@@ -48,6 +39,7 @@ export const notificationAPI = {
   // Get unread count
   getUnreadCount: async (): Promise<number> => {
     const response = await apiClient.get('/notifications/unread-count');
-    return response.data?.count || 0;
+    // response = { success: true, data: { count: X } }
+    return (response as any)?.data?.count ?? 0;
   },
 };

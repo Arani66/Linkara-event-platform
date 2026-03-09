@@ -1,44 +1,81 @@
 # Root coordinator agent
 from agents.explorer_agent import create_explorer_agent
-from config.settings import settings
+from agents.booker_agent import create_booker_agent, _booker_state_cache
 
-def create_root_agent(sponsor_user_id: int):
+
+def create_root_agent(user_id: int, user_role: str = "sponsor"):
     """
     Root Agent - Coordinator that routes to specialist agents.
-    Currently routes to Explorer Agent.
-    Meeting Agent will be added later.
+    Routes to Explorer Agent and Booker Agent.
     """
     
     # Create specialist agents
-    explorer_chat = create_explorer_agent(sponsor_user_id)
+    explorer_chat = None
+    explorer_init_error = None
+    booker_chat = create_booker_agent(user_id, user_role)
+
+    def get_explorer_chat():
+        nonlocal explorer_chat, explorer_init_error
+
+        if user_role != "sponsor":
+            return None
+
+        if explorer_chat:
+            return explorer_chat
+
+        if explorer_init_error:
+            return None
+
+        try:
+            explorer_chat = create_explorer_agent(user_id)
+            return explorer_chat
+        except Exception as e:
+            explorer_init_error = str(e)
+            return None
     
     def chat(user_message: str, history: list = []) -> dict:
         """
         Route message to appropriate agent based on intent.
         """
         
-        # Keywords for routing
+        # Keywords for routing — intentionally specific to meeting/booking intent.
+        # Avoid generic words like 'time' or 'calendar' that appear in Explorer queries.
         meeting_keywords = [
-            'meeting', 'schedule', 'book', 'calendar', 
-            'appointment', 'availability', 'slot', 'time'
+            'book a meeting', 'book meeting', 'schedule a meeting', 'schedule meeting',
+            'availability', 'reschedule', 'cancel meeting',
+            'time slot', 'time slots', 'open slot', 'open slots',
+            'slot', 'appointment',
         ]
         
         message_lower = user_message.lower()
         
-        # Check if meeting-related (for future Meeting Agent)
-        is_meeting_request = any(
+        # If user has an active booking session (pending slots or in-progress booking),
+        # always route to booker regardless of keywords
+        active_booking_state = _booker_state_cache.get(user_id, {})
+        has_active_booking = bool(
+            active_booking_state.get("last_proposed_slots") or
+            active_booking_state.get("community_id")
+        )
+
+        # Check if meeting-related
+        is_meeting_request = has_active_booking or any(
             keyword in message_lower 
             for keyword in meeting_keywords
         )
         
         if is_meeting_request:
-            # Meeting Agent not built yet - inform user
+            return booker_chat(user_message, history)
+
+        explorer = get_explorer_chat()
+        if explorer:
+            return explorer(user_message, history)
+
+        if explorer_init_error and "api key" in explorer_init_error.lower():
             return {
                 "agent": "root",
-                "response": "Meeting scheduling is coming soon! For now, I can help you find sponsorship opportunities. What kind of events are you looking for? 🔍"
+                "response": "Explorer features are temporarily unavailable because GOOGLE_API_KEY is not configured. Meeting scheduling with Booker is still available."
             }
-        else:
-            # Route to Explorer Agent
-            return explorer_chat(user_message, history)
+
+        return booker_chat(user_message, history)
     
     return chat

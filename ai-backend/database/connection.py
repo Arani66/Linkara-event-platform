@@ -36,6 +36,7 @@ def fetch_one(query: str, params: dict = None):
     with SessionLocal() as session:
         result = session.execute(text(query), params or {})
         row = result.fetchone()
+        session.commit()
         if row:
             return dict(row._mapping)
         return None
