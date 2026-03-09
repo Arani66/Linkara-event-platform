@@ -835,12 +835,15 @@ const CommunityTopBar = forwardRef(
                       </button>
                     </div>
                     <div className="overflow-y-auto h-full pb-20">
-                      <NotificationDropdown
-                        requests={joinRequests}
+                      <NotificationPanel
+                        notifications={joinRequests}
+                        sysNotifications={sysNotifications}
                         onAccept={handleAcceptRequest}
                         onReject={handleRejectRequest}
-                        onClose={() => setNotifOpen(false)}
-                      />
+                        onMarkRead={handleMarkRead}
+                        isDarkMode={isDarkMode}
+                        unreadCount={unreadCount}
+                    />
                     </div>
                   </motion.div>
                 </motion.div>
