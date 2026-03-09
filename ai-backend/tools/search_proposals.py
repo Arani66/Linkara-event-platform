@@ -2,13 +2,27 @@
 from database.connection import fetch_all, fetch_one
 import json
 
-def get_direct_invites(sponsor_user_id: int) -> str:
+def get_direct_invites(sponsor_user_id: int, status: str = None) -> str:
     """
     Get proposals sent directly to this sponsor.
-    Used for: 'Show me my direct invites' or 'Show me proposals waiting for my review'
+    Used for: 'Show me my direct invites' or 'Show me accepted/rejected/pending proposals'
+    status: 'accepted', 'rejected', 'pending', or None for all
     """
     try:
-        query = """
+        # Build status filter
+        # sponsor_decision holds: 'pending', 'accepted', 'rejected'
+        # p.status = 'sent' means it was directly sent to sponsor
+        status_filter = ""
+        params = {'user_id': sponsor_user_id}
+
+        if status:
+            status_lower = status.lower()
+            if status_lower in ('accepted', 'rejected', 'pending'):
+                status_filter = "AND p.sponsor_decision = :sponsor_decision"
+                params['sponsor_decision'] = status_lower
+            # If status = 'all' or anything else, no filter (show everything)
+
+        query = f"""
             SELECT 
                 p.id,
                 p.event_name,
@@ -28,21 +42,24 @@ def get_direct_invites(sponsor_user_id: int) -> str:
             JOIN users u ON c.admin_id = u.id
             WHERE s.user_id = :user_id
             AND p.status = 'sent'
+            {status_filter}
             ORDER BY p.created_at DESC
         """
         
-        results = fetch_all(query, {'user_id': sponsor_user_id})
+        results = fetch_all(query, params)
         
         if not results:
+            status_msg = f" with status '{status}'" if status else ""
             return json.dumps({
                 "found": False,
-                "message": "You have no direct proposals at the moment.",
+                "message": f"You have no direct proposals{status_msg} at the moment.",
                 "proposals": []
             })
         
         return json.dumps({
             "found": True,
             "count": len(results),
+            "filter_applied": status or "all",
             "proposals": [
                 {
                     "id": r['id'],
