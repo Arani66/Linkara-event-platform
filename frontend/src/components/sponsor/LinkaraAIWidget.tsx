@@ -68,6 +68,21 @@ const LinkaraAIWidget: React.FC = () => {
     }
   }, [isOpen]);
 
+  /* ---------- Health check on open ---------- */
+  useEffect(() => {
+    const runHealthCheck = async () => {
+      if (!isOpen) return;
+      try {
+        await aiAgentAPI.checkHealth();
+        setError(null);
+      } catch (err: any) {
+        setError(err?.message || "AI backend is unavailable");
+      }
+    };
+
+    runHealthCheck();
+  }, [isOpen]);
+
   /* ---------- Send Message ---------- */
   const sendMessage = async (text?: string) => {
     const messageText = text || input.trim();
@@ -106,14 +121,22 @@ const LinkaraAIWidget: React.FC = () => {
       ]);
     } catch (err: any) {
       console.error('AI Agent Error:', err);
-      
+
+      const status = err?.status;
+      const message = String(err?.message || '');
+
       let errorMessage = "⚠️ Couldn't connect to the AI assistant.";
-      
-      if (err.message?.includes('401') || err.message?.includes('Unauthorized')) {
+
+      if (status === 401 || message.includes('401') || message.includes('Unauthorized')) {
         errorMessage = "🔒 Session expired. Please log in again.";
-      } else if (err.message?.includes('403') || err.message?.includes('Forbidden')) {
-        errorMessage = "⚠️ You don't have permission to use the AI assistant.";
-      } else if (err.message?.includes('Backend error')) {
+      } else if (
+        status === 403 ||
+        message.includes('403') ||
+        message.includes('Forbidden') ||
+        /access denied|permission/i.test(message)
+      ) {
+        errorMessage = "⚠️ This account can't use AI chat. Please sign in as a sponsor or community admin.";
+      } else if (status === 500 || status === 502 || status === 503 || message.includes('Backend error')) {
         errorMessage = "⚠️ AI backend is unavailable. Please try again later.";
       }
 
@@ -127,7 +150,7 @@ const LinkaraAIWidget: React.FC = () => {
         },
       ]);
       
-      setError(err.message);
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -219,7 +242,7 @@ const LinkaraAIWidget: React.FC = () => {
               <div className="px-4 py-2 bg-red-50 dark:bg-red-900/20 border-b border-red-200 dark:border-red-800 flex items-center gap-2">
                 <AlertCircle size={14} className="text-red-600 dark:text-red-400" />
                 <p className="text-xs text-red-600 dark:text-red-400">
-                  Connection issue - please try again
+                  {error}
                 </p>
               </div>
             )}
