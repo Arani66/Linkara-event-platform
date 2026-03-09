@@ -9,6 +9,7 @@ interface SignUpProps {
 }
 
 export default function SignUp({ onSuccess }: SignUpProps) {
+  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -22,7 +23,7 @@ export default function SignUp({ onSuccess }: SignUpProps) {
       const res = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email, password, full_name: fullName })
       })
       const data = (await res.json()) as AuthResponse
       if (!res.ok) throw new Error(data.error || 'Signup failed')
@@ -47,6 +48,10 @@ export default function SignUp({ onSuccess }: SignUpProps) {
         </div>
 
         <form onSubmit={submit}>
+          <div className="form-row">
+            <label>Full Name</label>
+            <input value={fullName} onChange={e => setFullName(e.target.value)} type="text" placeholder="eg. John Smith" required />
+          </div>
           <div className="form-row">
             <label>Email</label>
             <input value={email} onChange={e => setEmail(e.target.value)} type="email" required />

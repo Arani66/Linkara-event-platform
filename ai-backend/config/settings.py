@@ -2,9 +2,11 @@
 # It controls database connection, api keys, service urls, model selection, embedding dimensions, ports
 
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env", override=True)
 
 class Settings:
     DATABASE_URL: str = os.getenv(

@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   MessageSquare,
   Calendar as CalendarIcon,
+  Users,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -98,44 +99,52 @@ const UserDashboardCommunities2: React.FC = () => {
 
         console.log("📦 Received feed:", feed); // ✅ Debug log
 
+        const allCommunities = await communityAPI.getAll();
+        const activeCommunity = allCommunities.find((c: any) => c.id === finalTargetId);
+        const communityName = activeCommunity ? activeCommunity.name : "Community";
+
         // 5. Transform the Feed
         const transformedEvents =
-          feed.events?.map((e: any) => ({
-            id: e.id,
-            eventName: e.heading,                                // ✅
-            description: e.description,
-            eventDate: e.event_date,                             // ✅ new
-            eventTime: e.event_time,                             // ✅ new
-            location: e.location,                                // ✅ new
-            category: e.category,                                // ✅ new
-            image: e.image_urls?.[0] 
-            ? `${API_BASE_URL}/${e.image_urls[0].replace(/\\/g, '/')}` 
-            : undefined,
-            isPublic: e.access_type === 'Public',                // ✅
-            createdAt: e.created_at,
-            type: "event" as const,
-          })) || [];
+          feed.events?.map((e: any) => {
+            // Check for Cloudinary link OR local link
+            const imgTarget = e.image_urls?.[0] || e.image_url; 
+            const finalImage = imgTarget ? (imgTarget.startsWith('http') ? imgTarget : `${API_BASE_URL}${imgTarget}`) : undefined;
+
+            return {
+              id: e.id,
+              eventName: e.title || e.heading,
+              description: e.description,
+              image: finalImage, 
+              document_urls: e.document_urls || [],
+              communityName,
+              isPublic: e.is_public || e.access_type === 'Public',
+              createdAt: e.created_at,
+              type: "event" as const,
+            };
+          }) || [];
 
         const transformedPosts =
-          feed.posts?.map((p: any) => ({
-            id: p.id,
-            heading: p.heading,
-            description: p.description || p.caption,
-            label: p.label,                    // ✅ new
-            link: p.link,                      // ✅ new
-            document_urls: p.document_urls,    // ✅ new
-            image: p.image_urls?.[0] 
-            ? `${API_BASE_URL}/${p.image_urls[0].replace(/\\/g, '/')}` 
-            : undefined,
-            createdAt: p.created_at,
-            type: "post" as const,
-          })) || [];
+          feed.posts?.map((p: any) => {
+            // Check for Cloudinary link OR local link
+            const imgTarget = p.image_urls?.[0] || p.image_url;
+            const finalImage = imgTarget ? (imgTarget.startsWith('http') ? imgTarget : `${API_BASE_URL}${imgTarget}`) : undefined;
+
+            return {
+              id: p.id,
+              heading: p.caption,
+              description: p.description || p.caption,
+              image: finalImage, 
+              document_urls: p.document_urls || [], 
+              communityName,
+              createdAt: p.created_at,
+              type: "post" as const,
+            };
+          }) || [];
 
         setEvents(transformedEvents);
         setPosts(transformedPosts);
 
-        // 6. Fetch My Communities (Right Sidebar) - Use FRESH community IDs
-        const allCommunities = await communityAPI.getAll();
+        // 6. Filter My Communities
 
         const myComms = allCommunities
           .filter((c: any) => latestCommunityIds.includes(c.id)) // ✅ Use fresh IDs from API
@@ -144,12 +153,16 @@ const UserDashboardCommunities2: React.FC = () => {
             name: c.name,
             institution: "Informatics Institute of Technology",
             logo: c.logo_url
-              ? `${API_BASE_URL}${c.logo_url}`
+              ? (c.logo_url.startsWith('http') ? c.logo_url : `${API_BASE_URL}${c.logo_url}`)
               : "https://via.placeholder.com/150",
             isMember: true,
           }));
 
         setMyCommunities(myComms);
+
+        //getting member count
+        const stats = await communityAPI.getStats(finalTargetId);
+        setMemberCount(stats.member_count);
       } catch (err) {
         console.error("Failed to fetch dashboard data:", err);
       } finally {
@@ -176,12 +189,15 @@ const UserDashboardCommunities2: React.FC = () => {
   const feedData = getFilteredFeed();
 
   // Styling logic for tabs
+  const tabNavBg = isDarkMode ? "bg-gray-900" : "bg-[#04445F]";
   const activeTabStyle = isDarkMode
     ? "bg-gray-700 text-blue-400"
     : "bg-white text-[#04445F]";
   const inactiveTabStyle = isDarkMode
     ? "text-gray-400 hover:bg-gray-800"
-    : "text-slate-600 hover:bg-slate-200";
+    : "text-white/70 hover:text-white hover:bg-white/10";
+
+  const [memberCount, setMemberCount] = useState<number>(0);
 
   const handleLeaveCommunity = async (communityId: number) => {
     if (!window.confirm("Are you sure you want to leave this community?"))
@@ -242,31 +258,110 @@ const UserDashboardCommunities2: React.FC = () => {
                 )}
               </div>
 
+              {/* MOBILE COMMUNITIES CHIP LIST (Visible only on < lg screens) */}
+              <div
+                className="lg:hidden flex overflow-x-auto gap-2 pb-4 mb-2"
+                style={{ scrollbarWidth: "none", msOverflowStyle: "none" }} // Hides ugly scrollbars on mobile
+              >
+                {/* For webkit browsers to hide scrollbar */}
+                <style>{`
+                  .lg\\:hidden::-webkit-scrollbar { display: none; }
+                `}</style>
+
+                {myCommunities.map((card) => (
+                  <CommunityCard
+                    key={`mobile-${card.id}`}
+                    {...card}
+                    isChip={true} // Forces it into your chip style!
+                    isActive={card.id === currentCommunityId}
+                  />
+                ))}
+              </div>
+
               {/* TAB NAVIGATION */}
               <div
-                className={`rounded-2xl overflow-hidden border mb-6 shadow-sm ${isDarkMode ? "border-gray-700 bg-gray-900" : "border-gray-200 bg-white"}`}
+                className={`rounded-2xl overflow-hidden border mb-6 shadow-sm ${
+                  isDarkMode
+                    ? "border-gray-700 bg-gray-900"
+                    : "border-gray-200 bg-white"
+                }`}
               >
                 <div
-                  className={`px-4 py-3 flex gap-2 border-b ${isDarkMode ? "border-slate-800 bg-slate-900" : "border-gray-200 bg-gray-50"}`}
+                  className={`${tabNavBg} px-3 py-2.5 rounded-t-2xl border-b ${isDarkMode ? "border-slate-800" : "border-transparent"}`}
                 >
-                  <button
-                    onClick={() => setActiveTab("all")}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all ${activeTab === "all" ? activeTabStyle : inactiveTabStyle}`}
-                  >
-                    <LayoutGrid size={16} /> All
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("posts")}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all ${activeTab === "posts" ? activeTabStyle : inactiveTabStyle}`}
-                  >
-                    <MessageSquare size={16} /> Posts
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("events")}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all ${activeTab === "events" ? activeTabStyle : inactiveTabStyle}`}
-                  >
-                    <CalendarIcon size={16} /> Events
-                  </button>
+                  <div className="flex items-center gap-1">
+                    {(
+                      [
+                        {
+                          key: "all",
+                          label: "All Activity",
+                          icon: <LayoutGrid size={14} />,
+                          count: null,
+                        },
+                        {
+                          key: "posts",
+                          label: "Posts",
+                          icon: <MessageSquare size={14} />,
+                          count: feedData.filter((item) => item.type === "post")
+                            .length, // Auto-calculates!
+                        },
+                        {
+                          key: "events",
+                          label: "Events",
+                          icon: <CalendarIcon size={14} />,
+                          count: feedData.filter(
+                            (item) => item.type === "event",
+                          ).length, // Auto-calculates!
+                        },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.key}
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
+                          activeTab === tab.key
+                            ? activeTabStyle
+                            : inactiveTabStyle
+                        }`}
+                      >
+                        {tab.icon}
+                        <span>{tab.label}</span>
+                        {/* The little number badge! */}
+                        {tab.count !== null && (
+                          <span
+                            className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                              activeTab === tab.key
+                                ? "bg-[#04445F] text-white"
+                                : isDarkMode
+                                  ? "bg-gray-700 text-gray-300"
+                                  : "bg-white/20 text-white"
+                            }`}
+                          >
+                            {tab.count}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                    {/* Member count pill */}
+                    <div
+                      className={`ml-auto flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold cursor-default
+                        ${isDarkMode ? "text-gray-400" : "text-white/70"}`}
+                    >
+                      <Users size={16} />
+                      <span>Members</span>
+
+                      {/* The exact little number badge style you wanted! */}
+                      <span
+                        className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                          isDarkMode
+                            ? "bg-gray-700 text-gray-300"
+                            : "bg-white/20 text-white"
+                        }`}
+                      >
+                        {memberCount}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 {/* THE ACTUAL FEED */}
@@ -321,7 +416,7 @@ const UserDashboardCommunities2: React.FC = () => {
             </h2>
             <div className="flex flex-col gap-3">
               {" "}
-              {/* ✅ Changed gap-4 to gap-3 for tighter spacing */}
+              {/*  Changed gap-4 to gap-3 for tighter spacing */}
               {myCommunities.map((card) => (
                 <CommunityCard
                   key={card.id}

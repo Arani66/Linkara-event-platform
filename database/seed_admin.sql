@@ -9,7 +9,7 @@
 INSERT INTO users (email, password_hash, full_name, first_name, role, is_admin, is_approved)
 VALUES (
   'nimsararavindu123@gmail.com',
-  '$2b$10$kThXe3wiON9efcRX4U8dEOovY4dbKHx3OBt3Q10JVtlELRXt1ww6q',
+  '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   'Main Admin',
   'Main Admin',
   'platform_admin',
@@ -31,7 +31,7 @@ SET
 INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, is_approved)
 VALUES (
   'testadmin@example.com',
-  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   'Test Admin',
   'Test Admin',
   'community_admin',
@@ -40,7 +40,7 @@ VALUES (
 )
 ON CONFLICT (email) DO UPDATE
 SET 
-  password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  password_hash = '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   role = 'community_admin',
   is_approved = true;
 
@@ -48,7 +48,7 @@ SET
 INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, is_approved)
 VALUES (
   'iitrot.admin@test.com',
-  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   'IIT Rotaract Admin',
   'Rotaract Admin',
   'community_admin',
@@ -56,13 +56,13 @@ VALUES (
   true
 )
 ON CONFLICT (email) DO UPDATE
-SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', role = 'community_admin', is_approved = true;
+SET password_hash = '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i', role = 'community_admin', is_approved = true;
 
 -- Toastmasters Admin
 INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, is_approved)
 VALUES (
   'iittoast.admin@test.com',
-  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   'IIT Toastmasters Admin',
   'Toastmasters Admin',
   'community_admin',
@@ -70,7 +70,7 @@ VALUES (
   true
 )
 ON CONFLICT (email) DO UPDATE
-SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', role = 'community_admin', is_approved = true;  
+SET password_hash = '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i', role = 'community_admin', is_approved = true;  
 
 -- ============================================================
 -- 3. CREATE COMMUNITY FOR TEST ADMIN
@@ -85,10 +85,27 @@ FROM users u
 WHERE u.email = 'testadmin@example.com'
 ON CONFLICT DO NOTHING;
 
--- Update admin's community_id
-UPDATE users 
-SET community_id = (SELECT id FROM communities WHERE admin_id = users.id)
-WHERE email = 'testadmin@example.com';
+-- Create community for Rotaract Admin
+INSERT INTO communities (name, description, admin_id, member_count)
+SELECT 
+  'IIT Rotaract Club',
+  'Rotaract community service club',
+  u.id,
+  0
+FROM users u
+WHERE u.email = 'iitrot.admin@test.com'
+ON CONFLICT DO NOTHING;
+
+-- Create community for Toastmasters Admin
+INSERT INTO communities (name, description, admin_id, member_count)
+SELECT 
+  'IIT Toastmasters',
+  'Public speaking and leadership club',
+  u.id,
+  0
+FROM users u
+WHERE u.email = 'iittoast.admin@test.com'
+ON CONFLICT DO NOTHING;
 
 -- ============================================================
 -- 4. PENDING APPROVAL REQUESTS
@@ -98,7 +115,7 @@ WHERE email = 'testadmin@example.com';
 INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, proof_of_community, is_approved)
 VALUES (
   'communityadmin1@example.com',
-  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   'John Smith',
   'John',
   'community_admin',
@@ -107,7 +124,7 @@ VALUES (
   true
 )
 ON CONFLICT (email) DO UPDATE
-SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
+SET password_hash = '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i';
 
 -- Create community for communityadmin1
 INSERT INTO communities (name, description, admin_id, member_count)
@@ -120,28 +137,37 @@ FROM users u
 WHERE u.email = 'communityadmin1@example.com'
 ON CONFLICT DO NOTHING;
 
--- Update communityadmin1's community_id
-UPDATE users 
-SET community_id = (
-  SELECT id FROM communities WHERE name = 'Tech Community Club'
-)
-WHERE email = 'communityadmin1@example.com';
-
--- Pending Sponsor
+-- Approved Sponsor 1 (for testing)
 INSERT INTO users (email, password_hash, full_name, first_name, role, company_name, is_approved)
 VALUES (
   'sponsor1@example.com',
-  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   'Sarah Johnson',
   'Sarah',
-  NULL,
+  'sponsor',
   'TechCorp Inc.',
-  false
+  true
 )
 ON CONFLICT (email) DO UPDATE
-SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
+SET 
+  password_hash = '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
+  role = 'sponsor',
+  is_approved = true;
 
--- Create approval requests
+-- Create sponsor profile for sponsor1
+INSERT INTO sponsors (user_id, company_name, preferred_categories, min_budget, max_budget, tier)
+SELECT 
+  u.id,
+  'TechCorp Inc.',
+  '["Technology", "Innovation", "Startup"]'::jsonb,
+  40000,
+  180000,
+  'gold'
+FROM users u
+WHERE u.email = 'sponsor1@example.com'
+ON CONFLICT DO NOTHING;
+
+-- Create approval requests (only if none exist for this user+role)
 INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, status)
 SELECT 
   u.id,
@@ -152,19 +178,10 @@ SELECT
   'pending'
 FROM users u
 WHERE u.email = 'communityadmin1@example.com'
-ON CONFLICT DO NOTHING;
+  AND NOT EXISTS (
+    SELECT 1 FROM approval_requests ar WHERE ar.user_id = u.id AND ar.requested_role = 'community_admin'
+  );
 
-INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, status)
-SELECT 
-  u.id,
-  'sponsor',
-  'TechCorp Inc.',
-  NULL,
-  'Business registration document',
-  'pending'
-FROM users u
-WHERE u.email = 'sponsor1@example.com'
-ON CONFLICT DO NOTHING;
 
 -- ============================================================
 -- 5. APPROVED SPONSOR (for testing proposals)
@@ -174,7 +191,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO users (email, password_hash, full_name, first_name, role, company_name, is_approved)
 VALUES (
   'sponsor2@example.com',
-  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   'Green Earth Sponsor',
   'Green',
   'sponsor',
@@ -183,7 +200,7 @@ VALUES (
 )
 ON CONFLICT (email) DO UPDATE
 SET 
-  password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  password_hash = '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   role = 'sponsor',
   is_approved = true;
 
@@ -209,7 +226,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO users (email, password_hash, full_name, first_name, role, company_name, is_approved)
 VALUES (
   'sponsor3@example.com',
-  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   'Tech Innovators Sponsor',
   'Tech',
   'sponsor',
@@ -218,7 +235,7 @@ VALUES (
 )
 ON CONFLICT (email) DO UPDATE
 SET 
-  password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  password_hash = '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   role = 'sponsor',
   is_approved = true;
 
@@ -242,10 +259,24 @@ ON CONFLICT DO NOTHING;
 -- ============================================================
 INSERT INTO users (email, password_hash, full_name, first_name, role, is_approved)
 VALUES
-  ('volunteer1@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Alice Chen', 'Alice', 'volunteer', true),
-  ('volunteer2@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Bob Martinez', 'Bob', 'volunteer', true)
+  ('volunteer1@example.com', '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i', 'Alice Chen', 'Alice', 'volunteer', true),
+  ('volunteer2@example.com', '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i', 'Bob Martinez', 'Bob', 'volunteer', true)
 ON CONFLICT (email) DO UPDATE
-SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
+SET password_hash = '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i';
+
+-- ============================================================
+-- USER ROLE TEST ACCOUNTS (user = volunteer)
+-- Email: user1@example.com, user2@example.com
+-- Password: 123
+-- ============================================================
+INSERT INTO users (email, password_hash, full_name, first_name, role, is_approved)
+VALUES
+  ('user1@example.com', '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i', 'Diana User', 'Diana', 'user', true),
+  ('user2@example.com', '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i', 'Evan User', 'Evan', 'user', true)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
+    role = 'user',
+    is_approved = true;
 
 -- ============================================================
 -- VOLUNTEER TEST ACCOUNT
@@ -263,7 +294,7 @@ INSERT INTO users (
 )
 VALUES (
   'volunteer3@example.com',
-  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   'Charlie Volunteer',
   'Charlie',
   'volunteer',
@@ -271,7 +302,7 @@ VALUES (
 )
 ON CONFLICT (email) DO UPDATE
 SET 
-  password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  password_hash = '$2b$10$5Lj/wgFxn4tr4ZuQDU9jTOqc6CYmzECyagHYeYlEg9MVI93PN350i',
   role = 'volunteer',
   is_approved = true;
 

@@ -8,6 +8,7 @@ import { Filter as FilterIcon, X } from "lucide-react";
 import { sponsorshipAPI } from "../../api/sponsorships.api";
 import ViewProposalModal from "../../components/sponsor/SponsorViewProposalModal";
 import SponsorRightPanel from "../../components/sponsor/SponsorRightPanel";
+import LinkaraAIWidget from "../../components/sponsor/LinkaraAIWidget";
 
 const SponsorshipDashboardSponsorship: React.FC = () => {
   const { isDarkMode } = useTheme();
@@ -66,13 +67,13 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
   const indexOfLastCard = currentPage * cardsPerPage;
   const indexOfFirstCard = indexOfLastCard - cardsPerPage;
   
-// Switched to use filteredSponsorships
+  // Switched to use filteredSponsorships
   const currentCards = filteredSponsorships.slice(indexOfFirstCard, indexOfLastCard);
   const totalPages = Math.ceil(filteredSponsorships.length / cardsPerPage);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchText, filterCategory]); // Add filterCategory here so page resets to 1 when filtering
+  }, [searchText, filterCategory]);
 
   return (
     <div className={`flex h-screen w-full overflow-hidden ${isDarkMode ? "bg-slate-950" : "bg-[#F4F4F4]"}`}>
@@ -121,7 +122,6 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
               {/* Cards Grid & Empty State */}
               <div className="w-full">
                 {filteredSponsorships.length === 0 ? (
-                  // --- UPGRADED EMPTY STATE ---
                   <div className={`flex flex-col items-center justify-center py-24 rounded-2xl border-2 border-dashed ${
                     isDarkMode ? "border-slate-800 bg-slate-900/50" : "border-gray-200 bg-gray-50/50"
                   }`}>
@@ -134,7 +134,6 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
                     </p>
                   </div>
                 ) : (
-                  // --- THE NORMAL GRID ---
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                     {currentCards.map((card) => (
                       <SponOppCard
@@ -184,11 +183,10 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
           </main>
 
           {/* --- RIGHT PANEL (Filter & Calendar) --- */}
-            <SponsorRightPanel
+          <SponsorRightPanel
             isDarkMode={isDarkMode}
             isMobileOpen={isRightPanelOpen}
             onClose={() => setIsRightPanelOpen(false)}
-            // Pass your specific filter options and state:
             categories={categoryOptions}
             filterCategory={filterCategory}
             onCategoryChange={(value) => setFilterCategory(value)}
@@ -221,6 +219,9 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
             className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm transition-opacity"
           />
         )}
+
+        {/* AI Widget */}
+        <LinkaraAIWidget />
 
       </div>
     </div>

@@ -49,21 +49,6 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
       email: user.email,
     };
 
-    // Notify the community admin
-    const communityResult = await db.query(
-      'SELECT admin_id, name FROM communities WHERE id = $1',
-      [community_id]
-    );
-
-    if (communityResult.rows.length > 0) {
-      const adminId = communityResult.rows[0].admin_id;
-      const clubName = communityResult.rows[0].name;
-      await db.query(
-        `INSERT INTO notifications (user_id, type, message) VALUES ($1, 'JOIN_REQUEST', $2)`,
-        [adminId, `New Join Request: ${user.full_name || 'Someone'} requested to join ${clubName}.`]
-      );
-    }
-
     return res.status(201).json({
       success: true,
       data: joinRequest,
@@ -81,7 +66,12 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
 // Get all join requests (community admin)
 router.get('/', authenticate, requireRole('community_admin'), requireApproval, async (req: AuthRequest, res: Response) => {
   try {
-    const community_id = req.user?.community_id;
+    // Allow main admins to specify community_id via query parameter
+    const community_id = req.query.community_id 
+      ? parseInt(req.query.community_id as string) 
+      : req.user?.community_id;
+    
+    if (!community_id) return res.status(400).json({ error: 'Community ID required' });
 
     const result = await db.query(
       `SELECT jr.*, u.full_name as name, u.email
@@ -123,15 +113,18 @@ router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   }
 });
 
-// ✅ Accept join request — UPDATED: Re-added community_members INSERT for many-to-many architecture
+// ✅ Accept join request — WITH USER NOTIFICATION
 router.put('/:id/accept', authenticate, requireRole('community_admin'), requireApproval, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const community_id = req.user?.community_id;
 
-    // 1. Get the request details
+    // 1. Get the request details AND the community name for the notification
     const requestResult = await db.query(
-      'SELECT user_id, community_id, status FROM join_requests WHERE id = $1',
+      `SELECT jr.user_id, jr.community_id, jr.status, c.name as community_name 
+       FROM join_requests jr
+       JOIN communities c ON jr.community_id = c.id
+       WHERE jr.id = $1`,
       [id]
     );
 
@@ -154,24 +147,31 @@ router.put('/:id/accept', authenticate, requireRole('community_admin'), requireA
     // 2. Start the Database Transaction
     await db.query('BEGIN');
     try {
-      // Step A: Update the join request status
+      // Update the join request status
       await db.query(
         'UPDATE join_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
         ['approved', id]
       );
 
-      // Step B: IMPORTANT! Insert the user into the community_members bridge table!
+      // Insert the user into the community_members bridge table!
       await db.query(
         `INSERT INTO community_members (user_id, community_id) 
          VALUES ($1, $2) 
-         ON CONFLICT DO NOTHING`, // Prevent crashing if they are somehow already in it
+         ON CONFLICT DO NOTHING`,
         [joinRequest.user_id, community_id]
       );
 
-      // Step C: Increment member count for community stats
+      // Increment member count for community stats
       await db.query(
         'UPDATE communities SET member_count = member_count + 1 WHERE id = $1',
         [community_id]
+      );
+
+      // NOTIFY THE USER!
+      await db.query(
+        `INSERT INTO notifications (user_id, type, message) 
+         VALUES ($1, 'COMMUNITY', $2)`,
+        [joinRequest.user_id, `Your request to join ${joinRequest.community_name} has been accepted!`]
       );
 
       await db.query('COMMIT');
@@ -187,14 +187,18 @@ router.put('/:id/accept', authenticate, requireRole('community_admin'), requireA
   }
 });
 
-// Reject join request
+// ✅ Reject join request — WITH USER NOTIFICATION
 router.put('/:id/reject', authenticate, requireRole('community_admin'), requireApproval, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const community_id = req.user?.community_id;
 
+    // Get the request details AND the community name
     const requestResult = await db.query(
-      'SELECT community_id, status FROM join_requests WHERE id = $1',
+      `SELECT jr.user_id, jr.community_id, jr.status, c.name as community_name 
+       FROM join_requests jr
+       JOIN communities c ON jr.community_id = c.id
+       WHERE jr.id = $1`,
       [id]
     );
 
@@ -212,12 +216,26 @@ router.put('/:id/reject', authenticate, requireRole('community_admin'), requireA
       return res.status(400).json({ error: 'This request has already been processed' });
     }
 
-    await db.query(
-      'UPDATE join_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
-      ['rejected', id]
-    );
+    await db.query('BEGIN');
+    try {
+      await db.query(
+        'UPDATE join_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+        ['rejected', id]
+      );
 
-    return res.json({ success: true, message: 'Join request rejected' });
+      // NEW - NOTIFY THE USER OF THE REJECTION!
+      await db.query(
+        `INSERT INTO notifications (user_id, type, message) 
+         VALUES ($1, 'SYSTEM', $2)`,
+        [joinRequest.user_id, `Your request to join ${joinRequest.community_name} was declined.`]
+      );
+
+      await db.query('COMMIT');
+      return res.json({ success: true, message: 'Join request rejected' });
+    } catch (error) {
+      await db.query('ROLLBACK');
+      throw error;
+    }
   } catch (error) {
     console.error('Reject join request error:', error);
     return res.status(500).json({ error: 'Failed to reject join request' });

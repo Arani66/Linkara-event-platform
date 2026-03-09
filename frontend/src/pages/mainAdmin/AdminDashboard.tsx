@@ -21,6 +21,7 @@ import AdminSponsorsPage from './AdminSponsorsPage'
 import AdminCommunitiesPage from './AdminCommunitiesPage'
 import { ThemeContext } from '../../App'
 import { useNavigate } from 'react-router-dom'
+import { notificationAPI, type Notification } from '../../api/notification.api'
 
 type ApprovalRequest = {
   id: number
@@ -29,87 +30,15 @@ type ApprovalRequest = {
   first_name: string
   requested_role: string
   company_name: string
+  company_website: string
+  vision_mission: string
   club_name: string
   proof_of_community: string
+  proof_document_url: string
   psychographic: Record<string, string>
   interests: string[]
   status: string
   created_at: string
-}
-
-const mockApprovalStorageKey = 'adminMockApprovals'
-const mockApprovalSessionKey = 'adminMockApprovalsSession'
-
-const generateMockApprovalRequests = (): ApprovalRequest[] => {
-  const baseId = Math.floor(Math.random() * 1000) + 100
-  const now = Date.now()
-  return [
-    {
-      id: baseId + 1,
-      user_id: 2001,
-      email: 'n.carter@example.com',
-      first_name: 'Nina',
-      requested_role: 'sponsor',
-      company_name: 'Aurora Tech',
-      club_name: '',
-      proof_of_community: 'https://example.com/proof/aurora',
-      psychographic: { industry: 'Technology', focus: 'STEM' },
-      interests: ['AI', 'Robotics'],
-      status: 'pending',
-      created_at: new Date(now - 86400000).toISOString()
-    },
-    {
-      id: baseId + 2,
-      user_id: 2002,
-      email: 'r.silva@example.com',
-      first_name: 'Ravi',
-      requested_role: 'community',
-      company_name: '',
-      club_name: 'Tech Innovators Society',
-      proof_of_community: 'https://example.com/proof/tis',
-      psychographic: { campus: 'Main', size: 'Large' },
-      interests: ['Hackathons', 'Startups'],
-      status: 'pending',
-      created_at: new Date(now - 172800000).toISOString()
-    },
-    {
-      id: baseId + 3,
-      user_id: 2003,
-      email: 'l.perera@example.com',
-      first_name: 'Lakshmi',
-      requested_role: 'sponsor',
-      company_name: 'Evergreen Finance',
-      club_name: '',
-      proof_of_community: 'https://example.com/proof/evergreen',
-      psychographic: { industry: 'Finance', focus: 'Education' },
-      interests: ['Workshops', 'Mentorship'],
-      status: 'pending',
-      created_at: new Date(now - 259200000).toISOString()
-    }
-  ]
-}
-
-const loadMockApprovals = () => {
-  const sessionId = sessionStorage.getItem('loginSessionId') || ''
-  const storedSession = sessionStorage.getItem(mockApprovalSessionKey)
-  const storedApprovals = sessionStorage.getItem(mockApprovalStorageKey)
-
-  if (storedApprovals && storedSession === sessionId) {
-    try {
-      return JSON.parse(storedApprovals) as ApprovalRequest[]
-    } catch {
-      sessionStorage.removeItem(mockApprovalStorageKey)
-    }
-  }
-
-  const freshApprovals = generateMockApprovalRequests()
-  sessionStorage.setItem(mockApprovalStorageKey, JSON.stringify(freshApprovals))
-  sessionStorage.setItem(mockApprovalSessionKey, sessionId)
-  return freshApprovals
-}
-
-const persistMockApprovals = (nextApprovals: ApprovalRequest[]) => {
-  sessionStorage.setItem(mockApprovalStorageKey, JSON.stringify(nextApprovals))
 }
 
 interface AdminDashboardProps {
@@ -134,7 +63,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [processing, setProcessing] = useState<number | null>(null)
-  const [useMockApprovals, setUseMockApprovals] = useState(false)
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [unreadApprovalCount, setUnreadApprovalCount] = useState(0)
+  const [highlightRequestId, setHighlightRequestId] = useState<number | null>(null)
 
   const [events, setEvents] = useState<any[]>([
     {
@@ -175,35 +106,54 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false)
   const [communityStatuses, setCommunityStatuses] = useState<Record<string, 'monitored' | 'good' | null>>({})
   const [selectedCommunity, setSelectedCommunity] = useState<string | null>(null)
+  const [adminCommunities, setAdminCommunities] = useState<any[]>([])
 
   const communityFallbackLogo = ieeeLogo
-  const adminCommunities = [
-    {
-      name: 'IEEE',
-      institution: 'Informatics Institute of Technology',
-      logo: ieeeLogo
-    },
-    {
-      name: 'IET',
-      institution: 'Informatics Institute of Technology',
-      logo: ietLogo || communityFallbackLogo
-    },
-    {
-      name: 'Vertex',
-      institution: 'Informatics Institute of Technology',
-      logo: vertexLogo || communityFallbackLogo
-    },
-    {
-      name: 'Robot Nexus',
-      institution: 'Informatics Institute of Technology',
-      logo: robotNexusLogo || communityFallbackLogo
-    }
-  ]
 
   useEffect(() => {
     fetchRequests()
+    fetchNotifications()
+    fetchCommunities()
     setFilteredEvents(events)
   }, [])
+
+  // Fetch communities from API
+  async function fetchCommunities() {
+    try {
+      const token = localStorage.getItem('token')
+      if (!token) return
+
+      const res = await fetch('/api/admin/communities', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+
+      if (!res.ok) throw new Error('Failed to fetch communities')
+
+      const data = await res.json()
+      setAdminCommunities(data.communities || [])
+    } catch (err) {
+      console.error('Failed to fetch communities:', err)
+      // Fallback to empty array on error
+      setAdminCommunities([])
+    }
+  }
+
+  // Fetch notifications for admin
+  async function fetchNotifications() {
+    try {
+      const allNotifications = await notificationAPI.getAll({ is_read: false })
+      setNotifications(allNotifications)
+      
+      // Count unread approval request notifications
+      const approvalCount = allNotifications.filter(
+        n => n.type === 'approval_request' && !n.is_read
+      ).length
+      setUnreadApprovalCount(approvalCount)
+    } catch (err) {
+      console.error('Failed to fetch notifications:', err)
+      setUnreadApprovalCount(0)
+    }
+  }
 
   // Search handlers
   const handleApprovalSearch = (query: string) => {
@@ -262,8 +212,20 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   }
 
   const handleNotifications = () => {
-    alert('Notifications panel - coming soon!\nYou currently have no new notifications.')
-    // TODO: Show notifications panel
+    if (unreadApprovalCount > 0) {
+      alert(`You have ${unreadApprovalCount} new approval request${unreadApprovalCount > 1 ? 's' : ''}!`)
+      setActiveTab('approvals')
+    } else {
+      alert('No new notifications')
+    }
+  }
+
+  // When clicking a specific notification item, navigate to approvals tab and highlight that request
+  const handleNotificationClick = (requestId: number) => {
+    setActiveTab('approvals')
+    setHighlightRequestId(requestId)
+    // Clear highlight after animation
+    setTimeout(() => setHighlightRequestId(null), 3000)
   }
 
   const handleSettings = () => {
@@ -310,10 +272,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     try {
       const token = localStorage.getItem('token')
       if (!token) {
-        const fallbackRequests = loadMockApprovals()
-        setRequests(fallbackRequests)
-        setFilteredRequests(fallbackRequests)
-        setUseMockApprovals(true)
+        setRequests([])
+        setFilteredRequests([])
         setLoading(false)
         return
       }
@@ -329,35 +289,18 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
       const data = await res.json()
       const serverRequests = data.requests || []
-      if (serverRequests.length > 0) {
-        setRequests(serverRequests)
-        setFilteredRequests(serverRequests)
-        setUseMockApprovals(false)
-      } else {
-        const fallbackRequests = loadMockApprovals()
-        setRequests(fallbackRequests)
-        setFilteredRequests(fallbackRequests)
-        setUseMockApprovals(true)
-      }
+      setRequests(serverRequests)
+      setFilteredRequests(serverRequests)
     } catch (err) {
-      const fallbackRequests = loadMockApprovals()
-      setRequests(fallbackRequests)
-      setFilteredRequests(fallbackRequests)
-      setUseMockApprovals(true)
-      setError(null)
+      setError(err instanceof Error ? err.message : 'Failed to fetch requests')
+      setRequests([])
+      setFilteredRequests([])
     } finally {
       setLoading(false)
     }
   }
 
   async function handleApprove(requestId: number) {
-    if (useMockApprovals) {
-      const nextRequests = requests.filter(r => r.id !== requestId)
-      setRequests(nextRequests)
-      setFilteredRequests(nextRequests)
-      persistMockApprovals(nextRequests)
-      return
-    }
     setProcessing(requestId)
     try {
       const token = localStorage.getItem('token')
@@ -370,6 +313,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       })
       if (!res.ok) throw new Error('Failed to approve')
       setRequests(prev => prev.filter(r => r.id !== requestId))
+      setFilteredRequests(prev => prev.filter(r => r.id !== requestId))
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to approve')
     } finally {
@@ -378,13 +322,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   }
 
   async function handleReject(requestId: number) {
-    if (useMockApprovals) {
-      const nextRequests = requests.filter(r => r.id !== requestId)
-      setRequests(nextRequests)
-      setFilteredRequests(nextRequests)
-      persistMockApprovals(nextRequests)
-      return
-    }
     setProcessing(requestId)
     try {
       const token = localStorage.getItem('token')
@@ -394,12 +331,21 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       })
       if (!res.ok) throw new Error('Failed to reject')
       setRequests(prev => prev.filter(r => r.id !== requestId))
+      setFilteredRequests(prev => prev.filter(r => r.id !== requestId))
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to reject')
     } finally {
       setProcessing(null)
     }
   }
+
+  // Convert approval requests to notification format for TopBar bell icon
+  const approvalNotifications = requests.map(req => ({
+    id: req.id,
+    name: req.first_name || 'New User',
+    email: req.email,
+    role: req.requested_role
+  }))
 
   const approvalsContent = (
     <AdminApprovalsPage
@@ -417,6 +363,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       onHelp={handleHelp}
       onNotifications={handleNotifications}
       onSettings={handleSettings}
+      unreadApprovalCount={unreadApprovalCount}
+      notifications={approvalNotifications}
+      onNotificationClick={handleNotificationClick}
+      highlightRequestId={highlightRequestId}
     />
   )
 
@@ -433,12 +383,17 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       onEventDelete={(id) => setEvents(events.filter(e => e.id !== id))}
       onRightPanelOpen={setIsRightPanelOpen}
       isRightPanelOpen={isRightPanelOpen}
+      notifications={approvalNotifications}
+      onNotificationClick={handleNotificationClick}
     />
   )
 
   const sponsorsContent = (
     <>
-      <AdminSponsorsPage />
+      <AdminSponsorsPage
+        notifications={approvalNotifications}
+        onNotificationClick={handleNotificationClick}
+      />
     </>
   )
 
@@ -454,6 +409,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       onNotifications={handleNotifications}
       onSettings={handleSettings}
       communityFallbackLogo={communityFallbackLogo}
+      notifications={approvalNotifications}
+      onNotificationClick={handleNotificationClick}
     />
   )
 

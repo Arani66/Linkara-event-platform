@@ -11,6 +11,7 @@ export { sponsorAPI } from './sponsor.api';
 export { notificationAPI } from './notification.api';
 export { uploadAPI } from './upload.api';
 export { adminAPI } from './admin.api';
+export { volunteerProfileAPI } from './volunteerProfile.api';
 
 // Export types
 export type * from './auth.api';
@@ -23,3 +24,4 @@ export type * from './meeting.api';
 export type * from './sponsor.api';
 export type * from './notification.api';
 export type * from './admin.api';
+export type * from './volunteerProfile.api';

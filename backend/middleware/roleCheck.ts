@@ -8,6 +8,11 @@ export const requireRole = (...allowedRoles: string[]) => {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
+    // Allow main admins to bypass role checks
+    if (req.user.isAdmin) {
+      return next();
+    }
+
     if (!allowedRoles.includes(req.user.role)) {
       return res.status(403).json({ error: 'Forbidden - insufficient permissions' });
     }
@@ -19,6 +24,11 @@ export const requireRole = (...allowedRoles: string[]) => {
 export const requireApproval = (req: AuthRequest, res: Response, next: NextFunction) => {
   if (!req.user) {
     return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  // Allow main admins to bypass approval checks
+  if (req.user.isAdmin) {
+    return next();
   }
 
   const needsApproval = req.user.role === 'sponsor' || req.user.role === 'community_admin';

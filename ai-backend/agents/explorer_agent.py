@@ -54,6 +54,10 @@ How to handle queries:
 - "Tell me about the AI Workshop event" → search_all_listings(keywords="AI Workshop")
 - "Find events with budget 15000" → search_all_listings(min_budget=15000, max_budget=15000)
 - "Show me my direct invites" → get_direct_invites({sponsor_user_id})
+- "Show me accepted direct invites" → get_direct_invites({sponsor_user_id}, status="accepted")
+- "Show me rejected proposals" → get_direct_invites({sponsor_user_id}, status="rejected")
+- "Show me pending direct invites" → get_direct_invites({sponsor_user_id}, status="pending")
+- "Give me all accepted and rejected direct invites" → call get_direct_invites({sponsor_user_id}, status="accepted") then get_direct_invites({sponsor_user_id}, status="rejected") and combine results
 - "Show me proposals waiting for review" → get_pending_proposals({sponsor_user_id})
 - "Who is organizing listing #3?" → get_listing_by_id(3)
 - "Is listing #5 a good match?" → check_match(5, {sponsor_user_id})
@@ -139,13 +143,17 @@ Always:
                 
                 types.FunctionDeclaration(
                     name="get_direct_invites",
-                    description="Get all direct proposal invitations sent to this sponsor",
+                    description="Get direct proposal invitations sent to this sponsor, optionally filtered by status. Use status='accepted' for accepted, status='rejected' for rejected, status='pending' for pending, or omit for all.",
                     parameters=types.Schema(
                         type=types.Type.OBJECT,
                         properties={
                             "sponsor_user_id": types.Schema(
                                 type=types.Type.INTEGER,
                                 description="The sponsor's user ID"
+                            ),
+                            "status": types.Schema(
+                                type=types.Type.STRING,
+                                description="Filter by sponsor_decision status: 'accepted', 'rejected', 'pending', or omit for all invites"
                             )
                         },
                         required=["sponsor_user_id"]
@@ -272,7 +280,10 @@ Always:
                                 result = function_map[function_call.name](
                                     **dict(function_call.args)
                                 )
-                                print(f"📤 Result: {result[:200]}...")
+                                # Truncate result if too large for Gemini
+                                if isinstance(result, str) and len(result) > 3000:
+                                    result = result[:3000] + '... [truncated]'
+                                print(f"📤 Result preview: {str(result)[:300]}")
                             except Exception as e:
                                 result = json.dumps({"error": str(e)})
                         else:

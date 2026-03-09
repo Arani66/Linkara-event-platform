@@ -1,9 +1,8 @@
 import express from "express";
-import multer from "multer";
+import {upload} from '../config/cloudinary';
 import pool from "../db";
 import { authenticate, AuthRequest } from "../middleware/auth";
 const router = express.Router();
-const upload = multer({ dest: "uploads/" });
 
 // GET: Suggested events via collaborative filtering
 router.get("/suggested", authenticate, async (req: AuthRequest, res) => {

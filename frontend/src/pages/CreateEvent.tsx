@@ -399,6 +399,7 @@ function DescriptionField({Des,setDes}:DescriptionFieldprops){
 
 type CreateEventProps = {
   isOpen: boolean;
+  communityId: number | string;
   onSubmit: (data: any) => void;
   onCancel: () => void;
   initialData?: {
@@ -415,7 +416,7 @@ type CreateEventProps = {
   };
 }
 
-function CreateEvent({ isOpen, onSubmit, onCancel, initialData }: CreateEventProps) {
+function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: CreateEventProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { isDarkMode } = useTheme();
   const [name, setName] = useState<string>(initialData?.heading || '');
@@ -468,7 +469,7 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData }: CreateEventPro
     formData.append("access_type", Access);
     formData.append("category", Event);
     formData.append("description", Des);
-    formData.append("community_id", "1");
+    formData.append("community_id", communityId.toString());
     formData.append("field_name", fieldName);
     formData.append("field_link", fieldLink);
 

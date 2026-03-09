@@ -67,20 +67,22 @@ export const communityAPI = {
   },
 
   getStats: async (id?: number): Promise<CommunityStats> => {
-    const url = id ? `/communities/${id}/stats` : '/communities/stats';
-    const response = await apiClient.get(url);
+    const url = '/communities/stats';
+    const response = await apiClient.get(url, { params: id ? { community_id: id } : undefined });
     return response.data;
   },
 
   getMembers: async (id?: number): Promise<CommunityMember[]> => {
-    const url = id ? `/communities/${id}/members` : '/communities/members';
-    const response = await apiClient.get(url);
+    const url = '/communities/members';
+    const response = await apiClient.get(url, { params: id ? { community_id: id } : undefined });
     return response.data;
   },
 
   // Remove a member from community
-  removeMember: async (userId: number): Promise<void> => {
-    await apiClient.delete(`/communities/members/${userId}`);
+  removeMember: async (userId: number, communityId?: number): Promise<void> => {
+    await apiClient.delete(`/communities/members/${userId}`, {
+      params: communityId ? { community_id: communityId } : undefined,
+    });
   },
 
   // Get community feed with full mapping to EventItem/PostItem
@@ -91,9 +93,16 @@ export const communityAPI = {
       type?: 'all' | 'events' | 'posts';
     }
   ): Promise<{ events: EventItem[]; posts: PostItem[] }> => {
-    const url = id ? `/communities/${id}/feed` : '/communities/feed';
-
-    const response = await apiClient.get(url, { params: filters });
+    const url = '/communities/feed';
+    const params: {
+      search?: string;
+      type?: 'all' | 'events' | 'posts';
+      community_id?: number;
+    } = { ...filters };
+    if (id) {
+      params.community_id = id;
+    }
+    const response = await apiClient.get(url, { params });
     console.log("RAW API RESPONSE:", JSON.stringify(response.data));
     const feed = response.data;
     console.log("FEED VARIABLE:", JSON.stringify(feed));

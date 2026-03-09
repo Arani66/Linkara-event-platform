@@ -53,7 +53,7 @@ type JoinRequest = {
 
 type FeedTab = "posts" | "events" | "all";
 
-const CommunityAdminDashboard: React.FC = () => {
+const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ previewCommunityId }) => {
   const { isDarkMode } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -67,6 +67,9 @@ const CommunityAdminDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<FeedTab>("all");
 
   /* ---------- Data State ---------- */
+  const userString = localStorage.getItem('user');
+  const currentUser = userString ? JSON.parse(userString) : {};
+  const currentCommunityId = currentUser.community_id || currentUser.communityId;
   const [searchText, setSearchText] = useState("");
   const [events, setEvents] = useState<Event[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -116,14 +119,19 @@ const CommunityAdminDashboard: React.FC = () => {
 
       const API_BASE_URL = 'http://localhost:5001';
 
-      // 1️⃣ Fetch community stats
-      const stats = await communityAPI.getStats();
+  // 1️⃣ Fetch community stats (use previewCommunityId if provided)
+  const stats = await communityAPI.getStats(previewCommunityId);
       setMemberCount(stats.member_count);
 
-      // 2️⃣ Fetch community feed (events + posts)
-      const feed = await communityAPI.getFeed(undefined, {
+  // 2️⃣ Fetch community feed (events + posts) (use previewCommunityId if provided)
+  const feed = await communityAPI.getFeed(previewCommunityId, {
         type: activeTab === "all" ? "all" : activeTab === "posts" ? "posts" : "events",
       });
+
+      // Fetch communities
+      const allCommunities = await communityAPI.getAll();
+      const activeCommunity = allCommunities.find((c: any) => c.id === currentCommunityId);
+      const communityName = activeCommunity ? activeCommunity.name : "Community";
 
       // 3️⃣ Transform events
       const transformedEvents = feed.events.map((e: any) => ({
@@ -134,7 +142,9 @@ const CommunityAdminDashboard: React.FC = () => {
         eventTime: e.event_time,
         location: e.location,
         category: e.category,
-        image: e.image_urls?.[0] ? `${API_BASE_URL}/${e.image_urls[0]}` : undefined,
+        image: e.image_urls?.[0] ? (e.image_urls[0].startsWith('http') ? e.image_urls[0] : `${API_BASE_URL}/${e.image_urls[0]}`) : undefined,
+        document_urls: e.document_urls || [],
+        communityName,
         isPublic: e.access_type === 'Public',
         createdAt: e.created_at,
       }));
@@ -146,8 +156,10 @@ const CommunityAdminDashboard: React.FC = () => {
         description: p.caption,
         label: p.label,                    // ✅ new
         link: p.link,                      // ✅ new
-        document_urls: p.document_urls, 
-        image: p.image_urls?.[0] ? `${API_BASE_URL}/${p.image_urls[0]}` : undefined,
+      
+        image: p.image_urls?.[0] ? (p.image_urls[0].startsWith('http') ? p.image_urls[0] : `${API_BASE_URL}/${p.image_urls[0]}`) : undefined,
+        document_urls: p.document_urls || [],
+        communityName,
         createdAt: p.created_at,
       }));
 
@@ -155,7 +167,7 @@ const CommunityAdminDashboard: React.FC = () => {
       setPosts(transformedPosts);
 
       // 5️⃣ Fetch join requests
-      const requests = await joinRequestAPI.getAll();
+      const requests = await joinRequestAPI.getAll(previewCommunityId);
       setJoinRequests(requests);
     } catch (err: any) {
       console.error('Failed to fetch dashboard data:', err);
@@ -389,9 +401,10 @@ const CommunityAdminDashboard: React.FC = () => {
                     ))}
 
                     <div className="ml-auto">
-                      <MembersRemove
-                        memberCount={memberCount}
-                        onMemberRemoved={() => setMemberCount((prev) => Math.max(0, prev - 1))}
+                      <MembersRemove 
+                        memberCount={memberCount} 
+                        onMemberRemoved={(newCount) => setMemberCount(newCount)} 
+                        previewCommunityId={previewCommunityId}
                       />
                     </div>
                   </div>
@@ -426,6 +439,7 @@ const CommunityAdminDashboard: React.FC = () => {
             }}
             onCancel={() => handleSetActiveForm(null)}
             isOpen={activeForm === "post"}
+            communityId={currentCommunityId}
             initialData={currentPost ? {
               id: currentPost.id,
               caption: currentPost.heading,
@@ -444,6 +458,7 @@ const CommunityAdminDashboard: React.FC = () => {
             }}
             onCancel={() => handleSetActiveForm(null)}
             isOpen={activeForm === "event"}
+            communityId={currentCommunityId}
             initialData={currentEvent ? {
               id: currentEvent.id,
               heading: currentEvent.eventName,

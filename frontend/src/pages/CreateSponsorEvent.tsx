@@ -95,6 +95,7 @@ function BudgetField({ budget, setBudget }: BudgetFieldProps) {
 export function ImageUpload({ image, setImage }: ImageUploadProps) {
   const { isDarkMode } = useTheme();
 
+  // Handle user selecting a file
   const handleChange = (
     index: number,
     e: React.ChangeEvent<HTMLInputElement>,
@@ -107,6 +108,15 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
     setImage(updatedImages);
   };
 
+  // Clean up memory leaks for Object URLs
+  React.useEffect(() => {
+    const urls = image.map((img) => (img ? URL.createObjectURL(img) : null));
+    return () => {
+      urls.forEach((url) => url && URL.revokeObjectURL(url)); // Clears browser memory when unmounted/changed
+    };
+  }, [image]);
+
+  // For each image in the array, render a clickable box
   return (
     <div className="flex flex-col gap-4">
       <p className="field-label">IMAGE</p>
@@ -114,7 +124,7 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
         {image.map((img, index) => (
           <label
             key={index}
-            className={`flex h-20 w-20 md:h-28 md:w-28 cursor-pointer flex-col items-center justify-center rounded-xl text-center transition-all hover:scale-105 hover:shadow-md ${isDarkMode ? "bg-[#1e2d3d] border border-[#5be23d]/30" : "bg-gray-100 border border-gray-200"}`}
+            className={`flex h-20 w-20 md:h-28 md:w-28 cursor-pointer flex-col items-center justify-center rounded-xl text-center transition-all hover:scale-105 hover:shadow-md focus-within:ring-2 focus-within:ring-blue-500 ${isDarkMode ? "bg-[#1e2d3d] border border-[#5be23d]/30" : "bg-gray-100 border border-gray-200"}`}
           >
             {img ? (
               <img
@@ -123,13 +133,20 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
                 className="h-full w-full object-cover rounded-xl"
               />
             ) : (
-              <Image color={isDarkMode ? "#5be23d" : "#14b8a6"} size={22} />
+              // Show icon + text if empty
+              <div className="flex flex-col items-center gap-1 p-2">
+                <Image color={isDarkMode ? "#5be23d" : "#14b8a6"} size={22} />
+                <span className="text-[10px] md:text-xs text-gray-500 font-medium">
+                  Upload Image
+                </span>
+              </div>
             )}
 
+            {/*sr-only keeps it accessible for keyboard navigation! */}
             <input
               type="file"
-              accept="image/*"
-              className="hidden"
+              accept="image/png, image/jpeg, image/webp"
+              className="sr-only"
               onChange={(e) => handleChange(index, e)}
             />
           </label>
@@ -164,7 +181,7 @@ export function DocumentUpload({
         {documents.map((doc, index) => (
           <label
             key={index}
-            className={`flex h-20 w-20 md:h-28 md:w-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl text-center transition-all hover:scale-105 hover:shadow-md ${isDarkMode ? "bg-[#1e2d3d] border border-[#5be23d]/30" : "bg-gray-100 border border-gray-200"}`}
+            className={`flex h-20 w-20 md:h-28 md:w-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl text-center transition-all hover:scale-105 hover:shadow-md focus-within:ring-2 focus-within:ring-blue-500 ${isDarkMode ? "bg-[#1e2d3d] border border-[#5be23d]/30" : "bg-gray-100 border border-gray-200"}`}
           >
             {doc ? (
               <>
@@ -174,13 +191,19 @@ export function DocumentUpload({
                 </span>
               </>
             ) : (
-              <Book color={isDarkMode ? "#5be23d" : "#14b8a6"} size={22} />
+              <div className="flex flex-col items-center gap-1 p-2">
+                <Book color={isDarkMode ? "#5be23d" : "#14b8a6"} size={22} />
+                <span className="text-[10px] md:text-xs text-gray-500 font-medium">
+                  Upload PDF
+                </span>
+              </div>
             )}
 
+            {/* sr-only keeps it accessible */}
             <input
               type="file"
-              accept=".pdf,.doc,.docx"
-              className="hidden"
+              accept="application/pdf"
+              className="sr-only"
               onChange={(e) => handleChange(index, e)}
             />
           </label>

@@ -13,6 +13,8 @@ export interface EventCardProps {
   category?: string;    
   tags?: string[];
   image?: string;
+  document_urls?: string[];
+  communityName?: string;
   isPublic: boolean;
   createdAt?: string;
   onDelete?: (id: number) => void;
@@ -29,6 +31,8 @@ const NewEventCard: React.FC<EventCardProps> = ({
   category,
   tags = [],
   image,
+  document_urls=[],
+  communityName = "Community", // safe fallback
   isPublic,
   createdAt,
   onDelete,
@@ -174,13 +178,34 @@ const NewEventCard: React.FC<EventCardProps> = ({
   <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
     {description}
   </p>
+  
+  {/* PDF ATTACHMENT SECTION */}
+        {document_urls.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
+            {document_urls.map((doc, index) => {
+              const docLink = doc.startsWith('http') ? doc : `http://localhost:5001/${doc.replace(/^\//, '')}`;
+              return (
+                <a
+                  key={index}
+                  href={docLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${isDarkMode ? "bg-[#0a8ab5]/20 text-[#0a8ab5] hover:bg-[#0a8ab5]/40" : "bg-[#04445f]/10 text-[#04445f] hover:bg-[#04445f]/20"}`}
+                >
+                  📄 View Attachment {document_urls.length > 1 ? index + 1 : ''}
+                </a>
+              );
+            })}
+          </div>
+        )}
+
 </div>
 
       {/* Footer */}
       <div className={`px-5 py-3 border-t ${isDarkMode ? "border-gray-700" : "border-gray-300"}`}>
         <div className="flex items-center justify-between">
           <span className={`text-xs font-medium ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
-            IEEE Student Branch
+            {communityName} 
           </span>
           {createdAt && (
             <span className={`text-xs font-medium flex items-center gap-1 ${isDarkMode ? "text-gray-500" : "text-gray-400"}`}>
