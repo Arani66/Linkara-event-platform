@@ -13,7 +13,7 @@ interface Props {
 }
 
 const NotificationDropdown: React.FC<Props> = ({
-  requests,
+  requests = [],
   sysNotifications = [],
   onAccept,
   onReject,
@@ -33,7 +33,14 @@ const NotificationDropdown: React.FC<Props> = ({
     return () => document.removeEventListener("mousedown", handleClick);
   }, [onClose]);
 
-  const hasAnything = requests.length > 0 || sysNotifications.length > 0;
+  // Force them to be arrays even if the API sends an object
+  const safeRequests = Array.isArray(requests) ? requests : [];
+  const safeSysNotifications = Array.isArray(sysNotifications)
+    ? sysNotifications
+    : [];
+
+  const hasAnything =
+    safeRequests.length > 0 || safeSysNotifications.length > 0;
 
   return (
     <div
@@ -51,7 +58,8 @@ const NotificationDropdown: React.FC<Props> = ({
         </div>
       ) : (
         <div className="max-h-72 overflow-y-auto">
-          {requests.map((req) => (
+          {/* Actionable Join Requests */}
+          {safeRequests.map((req) => (
             <NotificationItem
               key={`jr-${req.id}`}
               type="join_request"
@@ -60,7 +68,8 @@ const NotificationDropdown: React.FC<Props> = ({
               onReject={onReject}
             />
           ))}
-          {sysNotifications.map((n) => (
+          {/* System Notifications (Like Meetings!) */}
+          {safeSysNotifications.map((n) => (
             <NotificationItem
               key={`sys-${n.id}`}
               type={n.type}

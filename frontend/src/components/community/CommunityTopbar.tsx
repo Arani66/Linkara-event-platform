@@ -85,7 +85,6 @@ const SearchBar: React.FC<{
   </div>
 );
 
-
 const NotificationPanel: React.FC<{
   notifications: JoinRequest[];
   sysNotifications: AppNotification[];
@@ -94,7 +93,14 @@ const NotificationPanel: React.FC<{
   onMarkRead?: (id: number) => void;
   isDarkMode: boolean;
   unreadCount: number;
-}> = ({ notifications, sysNotifications, onAccept, onReject, onMarkRead, isDarkMode }) => (
+}> = ({
+  notifications,
+  sysNotifications,
+  onAccept,
+  onReject,
+  onMarkRead,
+  isDarkMode,
+}) => (
   <motion.div
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
@@ -122,43 +128,50 @@ const NotificationPanel: React.FC<{
       ) : (
         <>
           {/* System/meeting notifications at the top */}
-          {sysNotifications.slice(0, 5).map((n) => {
-            const isMeeting = n.type === "meeting";
-            const formattedTime = new Date(n.created_at).toLocaleString([], {
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            });
-            return (
-              <div
-                key={`sys-${n.id}`}
-                onClick={() => !n.is_read && onMarkRead?.(n.id)}
-                className={`p-4 border-b last:border-0 cursor-pointer ${
-                  isDarkMode ? "border-gray-700" : "border-gray-200"
-                } ${!n.is_read ? (isDarkMode ? "bg-gray-700/50" : "bg-blue-50/60") : ""}`}
-              >
-                <div className="flex gap-3 items-start">
-                  <div className="mt-0.5 flex-shrink-0">
-                    {isMeeting ? (
-                      <Calendar size={16} className="text-blue-400" />
-                    ) : (
-                      <Clock size={16} className="text-amber-500" />
+          {sysNotifications
+            .filter((n) => n.type !== "JOIN_REQUEST")
+            .slice(0, 5)
+            .map((n) => {
+              const isMeeting = n.type === "meeting";
+              const formattedTime = new Date(n.created_at).toLocaleString([], {
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              return (
+                <div
+                  key={`sys-${n.id}`}
+                  onClick={() => !n.is_read && onMarkRead?.(n.id)}
+                  className={`p-4 border-b last:border-0 cursor-pointer ${
+                    isDarkMode ? "border-gray-700" : "border-gray-200"
+                  } ${!n.is_read ? (isDarkMode ? "bg-gray-700/50" : "bg-blue-50/60") : ""}`}
+                >
+                  <div className="flex gap-3 items-start">
+                    <div className="mt-0.5 flex-shrink-0">
+                      {isMeeting ? (
+                        <Calendar size={16} className="text-blue-400" />
+                      ) : (
+                        <Clock size={16} className="text-amber-500" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p
+                        className={`text-xs leading-snug ${isDarkMode ? "text-gray-200" : "text-gray-800"}`}
+                      >
+                        {n.message}
+                      </p>
+                      <span className="text-[10px] text-gray-400 mt-1 block">
+                        {formattedTime}
+                      </span>
+                    </div>
+                    {!n.is_read && (
+                      <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1" />
                     )}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-xs leading-snug ${isDarkMode ? "text-gray-200" : "text-gray-800"}`}>
-                      {n.message}
-                    </p>
-                    <span className="text-[10px] text-gray-400 mt-1 block">{formattedTime}</span>
-                  </div>
-                  {!n.is_read && (
-                    <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1" />
-                  )}
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
           {/* Join requests */}
           {notifications.slice(0, 3).map((n) => (
             <div
@@ -169,7 +182,10 @@ const NotificationPanel: React.FC<{
             >
               <div className="flex gap-3">
                 <div className="mt-1">
-                  <NotificationIcon type="JOIN_REQUEST" />
+                  <CircleUser
+                    size={16}
+                    className={isDarkMode ? "text-blue-400" : "text-[#04445F]"}
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p
@@ -362,7 +378,10 @@ const MobileMenu: React.FC<{
               : "hover:bg-gray-100 text-[#04445F]"
           }`}
         >
-          <CircleUser size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
+          <CircleUser
+            size={18}
+            className={isDarkMode ? "" : "text-[#04445F]"}
+          />
           <span className="font-bold">My Profile</span>
         </button>
 
@@ -373,7 +392,10 @@ const MobileMenu: React.FC<{
               : "hover:bg-gray-100 text-[#04445F]"
           }`}
         >
-          <HelpCircle size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
+          <HelpCircle
+            size={18}
+            className={isDarkMode ? "" : "text-[#04445F]"}
+          />
           <span className="font-bold">Help</span>
         </button>
 
@@ -447,7 +469,9 @@ const CommunityTopBar = forwardRef(
 
     const [joinRequests, setJoinRequests] =
       useState<JoinRequest[]>(notifications);
-    const [sysNotifications, setSysNotifications] = useState<AppNotification[]>([]);
+    const [sysNotifications, setSysNotifications] = useState<AppNotification[]>(
+      [],
+    );
     const [sysUnreadCount, setSysUnreadCount] = useState(0);
 
     const notifRef = useRef<HTMLDivElement>(null);
@@ -455,17 +479,15 @@ const CommunityTopBar = forwardRef(
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
 
-    // ✅ FIXED: correct URL /api/join-requests
     useEffect(() => {
       const fetchRequests = async () => {
         try {
-          const res = await fetch("/api/join-requests", {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          });
-          const data = await res.json();
-          if (data.success) setJoinRequests(data.data);
+          // The API helper automatically unwraps the JSON
+          const requests = await joinRequestAPI.getAll();
+
+          if (Array.isArray(requests)) {
+            setJoinRequests(requests);
+          }
         } catch (error) {
           console.error("Failed to fetch requests", error);
         }
@@ -473,33 +495,45 @@ const CommunityTopBar = forwardRef(
       fetchRequests();
     }, []);
 
-  // Fetch system notifications (meeting bookings etc.) with polling
-  useEffect(() => {
-    const fetchNotifications = async () => {
+    // Fetch system notifications (meeting bookings etc.) with polling
+    useEffect(() => {
+      const fetchNotifications = async () => {
+        try {
+          const notifs = await notificationAPI.getAll();
+
+          // Filter out the join request spam
+          const pureSysNotifs = notifs.filter(
+            (n: any) => n.type !== "JOIN_REQUEST",
+          );
+
+          // Now, only save the REAL notifications to state
+          setSysNotifications(pureSysNotifs);
+
+          // And the badge will only count the REAL unread notifications!
+          setSysUnreadCount(
+            pureSysNotifs.filter((n: any) => !n.is_read).length,
+          );
+        } catch (e) {
+          console.error("Failed to fetch notifications", e);
+        }
+      };
+
+      fetchNotifications();
+      const interval = setInterval(fetchNotifications, 30000);
+      return () => clearInterval(interval);
+    }, []);
+
+    const handleMarkRead = async (id: number) => {
       try {
-        const notifs = await notificationAPI.getAll();
-        setSysNotifications(notifs);
-        setSysUnreadCount(notifs.filter((n) => !n.is_read).length);
+        await notificationAPI.markAsRead(id);
+        setSysNotifications((prev) =>
+          prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)),
+        );
+        setSysUnreadCount((prev) => Math.max(0, prev - 1));
       } catch (e) {
-        console.error("Failed to fetch notifications", e);
+        console.error("Failed to mark notification read", e);
       }
     };
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handleMarkRead = async (id: number) => {
-    try {
-      await notificationAPI.markAsRead(id);
-      setSysNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
-      );
-      setSysUnreadCount((prev) => Math.max(0, prev - 1));
-    } catch (e) {
-      console.error("Failed to mark notification read", e);
-    }
-  };
 
     useEffect(() => {
       setJoinRequests(notifications);
@@ -843,7 +877,7 @@ const CommunityTopBar = forwardRef(
                         onMarkRead={handleMarkRead}
                         isDarkMode={isDarkMode}
                         unreadCount={unreadCount}
-                    />
+                      />
                     </div>
                   </motion.div>
                 </motion.div>

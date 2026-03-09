@@ -49,21 +49,6 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
       email: user.email,
     };
 
-    // Notify the community admin
-    const communityResult = await db.query(
-      'SELECT admin_id, name FROM communities WHERE id = $1',
-      [community_id]
-    );
-
-    if (communityResult.rows.length > 0) {
-      const adminId = communityResult.rows[0].admin_id;
-      const clubName = communityResult.rows[0].name;
-      await db.query(
-        `INSERT INTO notifications (user_id, type, message) VALUES ($1, 'JOIN_REQUEST', $2)`,
-        [adminId, `New Join Request: ${user.full_name || 'Someone'} requested to join ${clubName}.`]
-      );
-    }
-
     return res.status(201).json({
       success: true,
       data: joinRequest,
