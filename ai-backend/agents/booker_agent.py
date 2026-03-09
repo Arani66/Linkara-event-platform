@@ -370,6 +370,9 @@ def create_booker_agent(user_id: int, user_role: str = "sponsor"):
             link = booking.get("meeting_link") or meeting.get("meet_link") or meeting.get("meeting_link") or "(No meeting link set by community admin yet)"
 
             start_text = selected.get("label") or selected.get("start_datetime")
+            # ✅ Clear booking session so explorer works again
+            state["last_proposed_slots"] = []
+            state["community_id"] = None
             return {
                 "agent": "booker",
                 "response": f"✅ Meeting booked for {start_text}.\nMeeting link: {link}"
@@ -507,6 +510,9 @@ def create_booker_agent(user_id: int, user_role: str = "sponsor"):
                 link = booking.get("meeting_link") or meeting.get("meet_link") or meeting.get("meeting_link") or "(No meeting link set by community admin yet)"
                 start_dt = datetime.fromisoformat(parsed_time["start_datetime"]).astimezone(COLOMBO_TZ)
                 label = start_dt.strftime("%a, %d %b %Y %I:%M %p")
+                # ✅ Clear booking session so explorer works again
+                state["last_proposed_slots"] = []
+                state["community_id"] = None
                 return {
                     "agent": "booker",
                     "response": f"✅ Meeting booked for {label}.\nMeeting link: {link}"
