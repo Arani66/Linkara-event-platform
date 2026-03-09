@@ -1,5 +1,5 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
@@ -7,17 +7,23 @@ export default defineConfig({
     port: 5000,
     strictPort: true,
     proxy: {
-      '/api': {
-        target: 'http://localhost:5001',
+      "/api": {
+        target: "http://localhost:5001",
         changeOrigin: true,
-        secure: false
+<<<<<<< HEAD
+        secure: false,
       },
-      '/ai-api': {
-        target: 'http://localhost:8000',
+      "/ai": {
+        target: "http://localhost:8000",
         changeOrigin: true,
         secure: false,
-        rewrite: (path) => path.replace(/^\/ai-api/, '')
-      }
-    }
-  }
-})
+        rewrite: (path) => path.replace(/^\/ai/, ""),
+      },
+      "/uploads": {
+        target: "http://localhost:5001",
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
+});

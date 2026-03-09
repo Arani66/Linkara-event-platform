@@ -10,7 +10,9 @@ export interface CommunityProps {
   logo: string;
   isMember: boolean;
   compact?: boolean;
+  isChip?: boolean;
   isActive?: boolean;
+  onLeave?: (id: number) => void;
 }
 
 const CommunityCard: React.FC<CommunityProps> = ({
@@ -20,14 +22,16 @@ const CommunityCard: React.FC<CommunityProps> = ({
   logo,
   isMember,
   compact,
+  isChip,
   isActive,
 }) => {
   const [showPopup, setshowPopup] = useState(false);
   const navigate = useNavigate();
+  const { isDarkMode } = useTheme();
 
   const handleCardClick = () => {
     if (isMember) {
-      //  We pass the specific community ID and Name behind the scenes!
+      // Navigate to the feed for this specific community
       navigate("/user/communities2", {
         state: { activeCommunityId: id, activeCommunityName: name },
       });
@@ -46,9 +50,8 @@ const CommunityCard: React.FC<CommunityProps> = ({
     "idle",
   );
 
-  //  Check if user already requested to join on load ---
+  // Check if user already requested to join on load
   useEffect(() => {
-    // We only need to check if they aren't already a member
     if (!isMember) {
       const checkPendingStatus = async () => {
         try {
@@ -59,7 +62,6 @@ const CommunityCard: React.FC<CommunityProps> = ({
           });
           const data = await response.json();
 
-          // If the backend says they have a pending request, update the UI!
           if (data.success && data.data.has_pending) {
             setRequestStatus("pending");
           }
@@ -73,14 +75,14 @@ const CommunityCard: React.FC<CommunityProps> = ({
   }, [id, isMember]);
 
   const handleRequestToJoin = async (communityId: number) => {
-    setIsJoining(true); // Start loading (disables button)
+    setIsJoining(true);
 
     try {
       const response = await fetch("/api/join-requests", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token")}`, // Send the user's token
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
         body: JSON.stringify({ community_id: communityId }),
       });
@@ -88,24 +90,22 @@ const CommunityCard: React.FC<CommunityProps> = ({
       const data = await response.json();
 
       if (!response.ok) {
-        // If the backend sends an error (like "You already requested"), throw it
         throw new Error(data.error || "Failed to send request");
       }
 
       alert("Join request sent successfully!");
-      setRequestStatus("pending"); // Update UI so the button says "Pending..."
-      setshowPopup(false); 
+      setRequestStatus("pending");
+      setshowPopup(false);
     } catch (error: any) {
-
       console.error("Failed to request to join:", error);
       alert(error.message);
     } finally {
-      setIsJoining(false); // 4. Turn off loading state no matter what happens
+      setIsJoining(false);
     }
   };
 
   const handleCancelRequest = async (communityId: number) => {
-    setIsJoining(true); // Re-using this state to disable the button while loading
+    setIsJoining(true);
 
     try {
       const response = await fetch(`/api/join-requests/cancel/${communityId}`, {
@@ -121,85 +121,116 @@ const CommunityCard: React.FC<CommunityProps> = ({
         throw new Error(data.error || "Failed to cancel request");
       }
 
-      // Success! Reset the UI back to normal
       alert("Join request cancelled.");
-      setRequestStatus("idle"); 
-      setshowPopup(false); 
+      setRequestStatus("idle");
+      setshowPopup(false);
     } catch (error: any) {
       console.error("Failed to cancel request:", error);
       alert(error.message);
     } finally {
-      setIsJoining(false); 
+      setIsJoining(false);
     }
   };
-  const { isDarkMode } = useTheme();
-  // THE COMPACT VIEW (Mobile "Chip" Style)
+
+//  MOBILE CHIP VIEW 
+  if (isChip) {
+    return (
+      <div
+        onClick={handleCardClick}
+        className={`flex items-center justify-center px-4 py-1.5 rounded-full cursor-pointer transition-all duration-200 whitespace-nowrap border text-sm font-medium ${
+          isActive
+            ? isDarkMode
+              ? "bg-blue-500/10 border-blue-500 text-blue-400 shadow-sm" // Active Dark Mode
+              : "bg-[#04445F] border-[#04445F] text-white shadow-sm"     // Active Light Mode
+            : isDarkMode
+              ? "bg-slate-800/50 border-slate-700 text-slate-400 hover:bg-slate-700 hover:text-slate-200" // Inactive Dark Mode
+              : "bg-white border-gray-200 text-gray-500 shadow-sm hover:bg-gray-50 hover:text-gray-900"   // Inactive Light Mode
+        }`}
+      >
+        {name}
+      </div>
+    );
+  }
+
+  // COMPACT VIEW (Sidebar "Pill" Style with Logo)
   if (compact) {
     return (
       <div
         onClick={handleCardClick}
-        className={`flex items-center justify-center px-4 py-2 rounded-full cursor-pointer transition-all whitespace-nowrap border ${
-          isDarkMode
-            ? `bg-slate-800 border-slate-700 hover:bg-slate-700 ${isActive ? "ring-2 ring-blue-500" : ""}`
-            : `bg-white border-gray-200 shadow-sm hover:bg-gray-50 ${isActive ? "ring-2 ring-[#04445F]" : ""}`
+        className={`flex items-center gap-4 px-4 py-3 rounded-lg cursor-pointer transition-all border ${
+          isActive
+            ? isDarkMode
+              ? "bg-blue-900/40 border-blue-500 shadow-md shadow-blue-500/20"
+              : "bg-[#04445F]/10 border-[#04445F] shadow-sm"
+            : isDarkMode
+              ? "bg-slate-800 border-slate-700 hover:bg-slate-700 hover:border-slate-600"
+              : "bg-white border-gray-200 hover:bg-gray-50 hover:border-gray-300"
         }`}
       >
+        {/* ✅ Small Logo */}
+        <img
+          src={logo}
+          alt={name}
+          className="h-6 w-6 rounded-full object-cover flex-shrink-0"
+        />
+        
+        {/* ✅ Community Name */}
         <span
-          className={`font-semibold text-sm ${isDarkMode ? "text-slate-200" : "text-[#04445F]"}`}
+          className={`font-semibold text-xs truncate ${
+            isActive
+              ? isDarkMode
+                ? "text-blue-300"
+                : "text-[#04445F]"
+              : isDarkMode
+                ? "text-slate-300"
+                : "text-gray-700"
+          }`}
         >
           {name}
         </span>
+
+        {/* ✅ Active Indicator Dot */}
+        {isActive && (
+          <div
+            className={`ml-auto w-2 h-2 rounded-full flex-shrink-0 ${
+              isDarkMode ? "bg-blue-400" : "bg-[#4EBE81]"
+            }`}
+          />
+        )}
       </div>
     );
   }
+
+  // NORMAL CARD VIEW (Grid/List)
   return (
     <>
-      {/* 1. CONDITIONAL RENDER: Compact vs Normal View */}
-      {compact ? (
-        <div
-          onClick={handleCardClick}
-          className={`flex items-center justify-center px-4 py-2 rounded-full cursor-pointer transition-all whitespace-nowrap border ${
-            isDarkMode
-              ? `bg-slate-800 border-slate-700 hover:bg-slate-700 ${isActive ? "ring-2 ring-blue-500" : ""}`
-              : `bg-white border-gray-200 shadow-sm hover:bg-gray-50 ${isActive ? "ring-2 ring-[#04445F]" : ""}`
-          }`}
-        >
-          <span
-            className={`font-semibold text-sm ${isDarkMode ? "text-slate-200" : "text-[#04445F]"}`}
+      <div
+        className={`p-4 shadow-sm border-2 flex flex-col rounded-xl cursor-pointer hover:-translate-y-1 max-w-sm transition-transform duration-200 hover:border-[#4CAF50] ${
+          isDarkMode
+            ? "bg-slate-900 border-slate-800"
+            : "bg-white border-gray-200"
+        }`}
+        onClick={handleCardClick}
+      >
+        <div className="flex flex-col gap-3 mb-4">
+          <img
+            src={logo}
+            alt={name}
+            className="h-40 w-40 object-contain rounded-full self-center"
+          />
+          <h3
+            className={`font-bold text-base text-center ${isDarkMode ? "text-slate-100" : "text-gray-900"}`}
           >
             {name}
-          </span>
+          </h3>
+          <p
+            className={`text-sm text-center ${isDarkMode ? "text-slate-400" : "text-gray-600"}`}
+          >
+            {institution}
+          </p>
         </div>
-      ) : (
-        // NORMAL CARD VIEW
-        <div
-          className={`p-4 shadow-sm border-2 flex flex-col rounded-xl cursor-pointer hover:-translate-y-1 max-w-sm transition-transform duration-200 hover:border-[#4CAF50] ${
-            isDarkMode
-              ? "bg-slate-900 border-slate-800"
-              : "bg-white border-gray-200"
-          }`}
-          onClick={handleCardClick}
-        >
-          <div className="flex flex-col gap-3 mb-4">
-            <img
-              src={logo}
-              alt={name}
-              className="h-40 w-40 object-contain rounded-full self-center"
-            />
-            <h3
-              className={`font-bold text-base text-center ${isDarkMode ? "text-slate-100" : "text-gray-900"}`}
-            >
-              {" "}
-              {name}{" "}
-            </h3>
-            <p
-              className={`text-sm text-center ${isDarkMode ? "text-slate-400" : "text-gray-600"}`}
-            >
-              {institution}
-            </p>
-          </div>
-        </div>
-      )}
+      </div>
+
       {/* THE POPUP */}
       {showPopup && (
         <div
@@ -211,11 +242,9 @@ const CommunityCard: React.FC<CommunityProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <p className="text-center mb-6 text-gray-800">
-              {" "}
               You are not a member of {name} community
             </p>
             <div className="flex gap-3 mt-2 w-full">
-              {/* If pending, show the Cancel button. If idle, show the Join button. */}
               {requestStatus === "pending" ? (
                 <button
                   onClick={() => handleCancelRequest(id)}
@@ -246,8 +275,7 @@ const CommunityCard: React.FC<CommunityProps> = ({
                 className="flex-1 border border-gray-300 hover:bg-gray-200 bg-white font-medium text-sm py-2.5 text-gray-700"
                 onClick={handleClosePopup}
               >
-                {" "}
-                Cancel
+                Close
               </Button>
             </div>
           </div>
@@ -256,4 +284,5 @@ const CommunityCard: React.FC<CommunityProps> = ({
     </>
   );
 };
+
 export default CommunityCard;

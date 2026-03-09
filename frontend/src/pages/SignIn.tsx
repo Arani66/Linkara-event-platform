@@ -43,6 +43,15 @@ export default function SignIn({ onSuccess, onNavigateToSignup }: SignInProps) {
       // ✅ FIX: Access nested data structure
       const { user, token } = response.data
       
+      // DEBUG: Log user data
+      console.log('🔐 User data from login:', user)
+      console.log('  - id:', user.id)
+      console.log('  - email:', user.email)
+      console.log('  - role:', user.role)
+      console.log('  - is_approved:', user.is_approved)
+      console.log('  - community_id:', user.community_id)
+      console.log('  - isAdmin:', user.isAdmin)
+      
       // Store token and user in localStorage
       localStorage.setItem('token', token)
       localStorage.setItem('user', JSON.stringify(user))

@@ -20,6 +20,20 @@ const migrateSchema = async () => {
       ADD COLUMN IF NOT EXISTS events INTEGER DEFAULT 0,
       ADD COLUMN IF NOT EXISTS people_reached TEXT DEFAULT '0';
     `);
+
+    await pool.query(`
+      ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS company_website TEXT,
+      ADD COLUMN IF NOT EXISTS vision_mission TEXT,
+      ADD COLUMN IF NOT EXISTS proof_document_url TEXT;
+    `);
+
+    await pool.query(`
+      ALTER TABLE approval_requests
+      ADD COLUMN IF NOT EXISTS company_website TEXT,
+      ADD COLUMN IF NOT EXISTS vision_mission TEXT,
+      ADD COLUMN IF NOT EXISTS proof_document_url TEXT;
+    `);
     
     console.log('✅ Schema migration completed!');
     

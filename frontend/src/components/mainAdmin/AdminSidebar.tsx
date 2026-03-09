@@ -24,6 +24,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
   const isDarkMode = themeContext?.isDarkMode ?? false
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const textColor = isDarkMode ? "text-gray-200" : "text-primary";
+  const hoverBg = isDarkMode ? "hover:bg-gray-800" : "hover:bg-primary";
+  const activeBg = isDarkMode ? "bg-gray-800" : "bg-primary";
+
   const toggleMobile = () => setMobileOpen((prev) => !prev);
 
   const handleSelect = (key: AdminNavKey) => {
@@ -49,7 +53,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
           transition-all duration-300 ease-in-out
           ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
           md:translate-x-0
-          ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-gray-100'}
+          ${isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'}
         `}
       >
         <div className={`flex items-center border-b px-4 h-14 sm:h-16 ${isDarkMode ? 'border-gray-700' : 'border-slate-200'}`}>
@@ -69,9 +73,9 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
                 onClick={() => handleSelect(key)}
                 className={`
                   group relative flex w-full items-center h-12 rounded-full px-3
-                  transition-all duration-300 text-primary
+                  transition-all duration-300
                   justify-start
-                  ${isActive ? "bg-primary text-white" : isDarkMode ? "hover:bg-slate-800 hover:text-primary" : "hover:bg-primary hover:text-white"}
+                  ${isActive ? `${activeBg} text-white` : `${textColor} ${hoverBg} hover:text-white`}
                 `}
               >
                 <Icon className="h-5 w-5 shrink-0 transition-transform duration-300 group-hover:scale-110" />
@@ -91,7 +95,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
             className={`
               group relative flex h-12 w-full items-center rounded-full px-3 transition
               justify-start
-              ${isDarkMode ? 'text-red-400 hover:bg-red-900/20 hover:text-red-300' : 'text-red-500 hover:bg-red-50 hover:text-red-600'}
+              ${isDarkMode ? 'text-red-400 hover:bg-red-500 hover:text-white' : 'text-red-500 hover:bg-red-50 hover:text-red-600'}
             `}
           >
             <LogOut className="h-5 w-5 shrink-0 transition-transform duration-300 group-hover:scale-110" />

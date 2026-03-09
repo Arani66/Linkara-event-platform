@@ -23,14 +23,15 @@ def get_direct_invites(sponsor_user_id: int) -> str:
                 u.email as admin_email,
                 u.full_name as admin_name
             FROM proposals p
+            JOIN sponsors s ON p.sponsor_id = s.id
             JOIN communities c ON p.community_id = c.id
             JOIN users u ON c.admin_id = u.id
-            WHERE p.sponsor_id = :sponsor_id
+            WHERE s.user_id = :user_id
             AND p.status = 'sent'
             ORDER BY p.created_at DESC
         """
         
-        results = fetch_all(query, {'sponsor_id': sponsor_user_id})
+        results = fetch_all(query, {'user_id': sponsor_user_id})
         
         if not results:
             return json.dumps({
@@ -83,15 +84,16 @@ def get_pending_proposals(sponsor_user_id: int) -> str:
                 c.name as community_name,
                 u.email as admin_email
             FROM proposals p
+            JOIN sponsors s ON p.sponsor_id = s.id
             JOIN communities c ON p.community_id = c.id
             JOIN users u ON c.admin_id = u.id
-            WHERE p.sponsor_id = :sponsor_id
+            WHERE s.user_id = :user_id
             AND p.status = 'sent'
             AND p.sponsor_decision = 'pending'
             ORDER BY p.deadline ASC
         """
         
-        results = fetch_all(query, {'sponsor_id': sponsor_user_id})
+        results = fetch_all(query, {'user_id': sponsor_user_id})
         
         if not results:
             return json.dumps({

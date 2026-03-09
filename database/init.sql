@@ -19,7 +19,7 @@ DROP TABLE IF EXISTS sponsorship_opportunities CASCADE;
 -- EXISTING TABLES (KEPT AS-IS)
 -- ============================================================
 
--- 1. Users table (EXISTING - Enhanced with new fields)
+-- 1. Users table (Updated for Many-to-Many Communities)
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
@@ -28,13 +28,17 @@ CREATE TABLE IF NOT EXISTS users (
   full_name TEXT,
   role TEXT,
   company_name TEXT,
+  company_website TEXT,
+  vision_mission TEXT,
   club_name TEXT,
   proof_of_community TEXT,
+  proof_document_url TEXT,
   psychographic JSONB,
   interests JSONB,
+  profile_image_url TEXT,
   is_admin BOOLEAN DEFAULT false,
   is_approved BOOLEAN DEFAULT false,
-  community_id INTEGER,
+  -- ❌ REMOVED: community_id INTEGER (Moved to junction table below!)
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
@@ -48,8 +52,11 @@ CREATE TABLE IF NOT EXISTS approval_requests (
   user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
   requested_role TEXT NOT NULL,
   company_name TEXT,
+  company_website TEXT,
+  vision_mission TEXT,
   club_name TEXT,
   proof_of_community TEXT,
+  proof_document_url TEXT,
   psychographic JSONB,
   interests JSONB,
   status TEXT DEFAULT 'pending',
@@ -99,6 +106,19 @@ CREATE INDEX idx_communities_admin ON communities(admin_id);
 ALTER TABLE users ADD CONSTRAINT fk_users_community 
   FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE SET NULL;
 
+-- ==========================================
+-- JUNCTION TABLE: Users <-> Communities
+-- ==========================================
+CREATE TABLE IF NOT EXISTS community_members (
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  community_id INTEGER REFERENCES communities(id) ON DELETE CASCADE,
+  joined_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  PRIMARY KEY (user_id, community_id) -- A user can only join the same community once
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_members_user_id ON community_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_community_members_community_id ON community_members(community_id);  
+
 -- 5. Join requests table
 CREATE TABLE IF NOT EXISTS join_requests (
   id SERIAL PRIMARY KEY,
@@ -127,6 +147,7 @@ CREATE TABLE IF NOT EXISTS sponsors (
   total_sponsored_amount DECIMAL(15, 2) DEFAULT 0,
   events INTEGER DEFAULT 0,
   people_reached TEXT DEFAULT '0',
+  logo_url TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
@@ -288,7 +309,7 @@ CREATE TABLE IF NOT EXISTS sponsorship_opportunities (
 CREATE INDEX idx_sponsorship_opportunities_community ON sponsorship_opportunities(community_id);
 CREATE INDEX idx_sponsorship_opportunities_category ON sponsorship_opportunities(category);
 
--- ✅ ADDED: pgvector index for semantic similarity search
+-- ✅ pgvector index for semantic similarity search on sponsorship_opportunities
 CREATE INDEX idx_sponsorship_opportunities_embedding
 ON sponsorship_opportunities USING ivfflat (embedding vector_cosine_ops)
 WITH (lists = 100);
@@ -297,6 +318,19 @@ WITH (lists = 100);
 -- ALTER TABLE sponsorship_opportunities ADD COLUMN IF NOT EXISTS embedding vector(768);
 -- CREATE INDEX IF NOT EXISTS idx_sponsorship_opportunities_embedding
 --   ON sponsorship_opportunities USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
+
+--13. Volunteer bookmarked events
+CREATE TABLE IF NOT EXISTS volunteer_bookmarked_events (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT,
+  event_date DATE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  UNIQUE (user_id, title, event_date)
+);
+
+CREATE INDEX idx_volunteer_bookmarked_user ON volunteer_bookmarked_events(user_id);
 
 
 -- ============================================================

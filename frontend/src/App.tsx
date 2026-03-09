@@ -12,9 +12,9 @@ import SponsorProposalRepository from "./pages/sponsor/SponsorProposalRepository
 import UserDashboardCommunities1 from "./pages/User/UserDashboardCommunities1";
 import SponsorshipDashboardSponsorship from "./pages/sponsor/SponsorDashboardSponsorship";
 import UserDashboardCommunities2 from "./pages/User/UserDashboardCommunities2";
-import CommunityAdminEventsPage from "./pages/community/CommunityAdminEventsPage";
 import UserHomePage from "./pages/User/UserHomePage"
 import CreateSponsorEvent from "./pages/CreateSponsorEvent";
+import VolunteerProfilePage from "./pages/Volunteer/VolunteerProfilePage";
 import CommunityAdminSponsorship from "./pages/community/CommunityAdminSponsorship";
 import CommunityAdminsSponsors from "./pages/community/CommunityAdminSponsors";
 import UserSponsorPage from "./pages/User/UserSponsorPage";
@@ -115,37 +115,45 @@ export default function App() {
     setUser(u);
     localStorage.setItem("user", JSON.stringify(u));
 
+    console.log('🔄 Redirecting user:', u.role, { is_approved: u.is_approved, community_id: u.community_id, isAdmin: u.isAdmin });
+
     // 🔹 PLATFORM ADMIN
     if (u.isAdmin) {
+      console.log('📊 Redirecting to ADMIN dashboard');
       window.location.href = "/admin";
       return;
     }
 
     // 🔹 COMMUNITY ADMIN (Approved)
     if (u.role === "community_admin" && u.is_approved && u.community_id) {
+      console.log('🏘️ Redirecting to COMMUNITY ADMIN home');
       window.location.href = "/communityadmin/home";
       return;
     }
 
     // 🔹 SPONSOR (Approved)
     if (u.role === "sponsor" && u.is_approved) {
+      console.log('💼 Redirecting to SPONSOR proposals');
       window.location.href = "/sponsor/proposals";
       return;
     }
 
-    // 🔹 VOLUNTEER (Approved)
-    if (u.role === "volunteer" && u.is_approved) {
+    // 🔹 VOLUNTEER / USER (Approved)
+    if ((u.role === "volunteer" || u.role === "user") && u.is_approved) {
+      console.log('👥 Redirecting to USER home');
       window.location.href = "/user/home";  
       return;
     }
 
     // 🔹 PENDING ACCOUNTS
     if (!u.is_approved && (u.role === "sponsor" || u.role === "community_admin")) {
+      console.log('⏳ Account pending approval');
       setView("pending");
       return;
     }
 
     // 🔹 DEFAULT FALLBACK
+    console.log('⚠️ No matching redirect condition - using fallback');
     window.location.href = "/home";
   }
 
@@ -178,7 +186,6 @@ export default function App() {
         <Route path="/communityadmin/home/create-event" element={<CommunityAdminHomePage />} />
         <Route path="/communityadmin/proposal" element={<CommunityAdminProposalRepository />} />
         <Route path="/communityadmin/proposal/create-proposal" element={<CommunityAdminProposalRepository />} />
-        <Route path="/communityadmin/home/events" element={<CommunityAdminEventsPage />} />
         <Route path="/communityadmin/sponsorship" element={<CommunityAdminSponsorship />} />
         <Route path="/communityadmin/sponsors" element={<CommunityAdminsSponsors/>} />
         <Route path="/communityadmin/createsponsorevent" element={<CreateSponsorEvent isOpen={true} onSubmit={() => {}} onCancel={() => {}}/>} />
@@ -192,6 +199,7 @@ export default function App() {
         <Route path="/user/home" element={<UserHomePage/>} />  
         <Route path="/user/communities" element={<UserDashboardCommunities1/>} />  
         <Route path="/user/communities2" element={<UserDashboardCommunities2 />} />
+        <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />
         <Route path="/user/sponsors" element={<UserSponsorPage/>} /> 
         <Route path="/user/userevents" element={<UserEventDashboard />} />
 

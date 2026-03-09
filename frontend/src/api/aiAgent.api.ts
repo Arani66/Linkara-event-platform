@@ -1,7 +1,4 @@
-// frontend/src/api/aiAgent.api.ts
-// Secure API calls for AI Agent using existing axios client
-
-import apiClient from './client'; // Your existing axios client with interceptors
+import axios from 'axios';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -13,33 +10,31 @@ export interface ChatResponse {
   response: string;
 }
 
+const aiClient = axios.create({
+  baseURL: '',
+  headers: { 'Content-Type': 'application/json' },
+  timeout: 30000,
+});
+
+aiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token && config.headers) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 export const aiAgentAPI = {
-  /**
-   * Send message to AI agent (secure - JWT automatically added by interceptor)
-   * @param message - User's message
-   * @param history - Conversation history
-   */
   sendMessage: async (
     message: string,
     history: ChatMessage[] = []
   ): Promise<ChatResponse> => {
-    // Note: JWT token is automatically added by axios interceptor in client.ts
-    // Your interceptor adds: Authorization: Bearer <token>
-    
-    const response = await apiClient.post('/ai/chat', {
-      message,
-      history,
-    });
-
-    // apiClient already unwraps response.data in interceptor
-    return response;
+    const response = await aiClient.post('/ai/api/chat', { message, history });
+    return response.data;
   },
 
-  /**
-   * Check AI backend health
-   */
   checkHealth: async (): Promise<{ status: string }> => {
-    const response = await apiClient.get('/ai/health');
-    return response;
+    const response = await aiClient.get('/ai/health');
+    return response.data;
   },
 };

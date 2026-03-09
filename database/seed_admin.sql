@@ -44,6 +44,34 @@ SET
   role = 'community_admin',
   is_approved = true;
 
+-- Rotaract Admin
+INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, is_approved)
+VALUES (
+  'iitrot.admin@test.com',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  'IIT Rotaract Admin',
+  'Rotaract Admin',
+  'community_admin',
+  'IIT Rotaract Club',
+  true
+)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', role = 'community_admin', is_approved = true;
+
+-- Toastmasters Admin
+INSERT INTO users (email, password_hash, full_name, first_name, role, club_name, is_approved)
+VALUES (
+  'iittoast.admin@test.com',
+  '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+  'IIT Toastmasters Admin',
+  'Toastmasters Admin',
+  'community_admin',
+  'IIT Toastmasters',
+  true
+)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', role = 'community_admin', is_approved = true;  
+
 -- ============================================================
 -- 3. CREATE COMMUNITY FOR TEST ADMIN
 -- ============================================================
@@ -52,15 +80,32 @@ SELECT
   'IEEE Student Branch',
   'Technology and innovation community',
   u.id,
-  2
+  0
 FROM users u
 WHERE u.email = 'testadmin@example.com'
 ON CONFLICT DO NOTHING;
 
--- Update admin's community_id
-UPDATE users 
-SET community_id = (SELECT id FROM communities WHERE admin_id = users.id)
-WHERE email = 'testadmin@example.com';
+-- Create community for Rotaract Admin
+INSERT INTO communities (name, description, admin_id, member_count)
+SELECT 
+  'IIT Rotaract Club',
+  'Rotaract community service club',
+  u.id,
+  0
+FROM users u
+WHERE u.email = 'iitrot.admin@test.com'
+ON CONFLICT DO NOTHING;
+
+-- Create community for Toastmasters Admin
+INSERT INTO communities (name, description, admin_id, member_count)
+SELECT 
+  'IIT Toastmasters',
+  'Public speaking and leadership club',
+  u.id,
+  0
+FROM users u
+WHERE u.email = 'iittoast.admin@test.com'
+ON CONFLICT DO NOTHING;
 
 -- ============================================================
 -- 4. PENDING APPROVAL REQUESTS
@@ -81,6 +126,17 @@ VALUES (
 ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
+-- Create community for communityadmin1
+INSERT INTO communities (name, description, admin_id, member_count)
+SELECT 
+  'Tech Community Club',
+  'Technology and innovation community',
+  u.id,
+  0
+FROM users u
+WHERE u.email = 'communityadmin1@example.com'
+ON CONFLICT DO NOTHING;
+
 -- Pending Sponsor
 INSERT INTO users (email, password_hash, full_name, first_name, role, company_name, is_approved)
 VALUES (
@@ -95,7 +151,7 @@ VALUES (
 ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
 
--- Create approval requests
+-- Create approval requests (only if none exist for this user+role)
 INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, status)
 SELECT 
   u.id,
@@ -106,7 +162,9 @@ SELECT
   'pending'
 FROM users u
 WHERE u.email = 'communityadmin1@example.com'
-ON CONFLICT DO NOTHING;
+  AND NOT EXISTS (
+    SELECT 1 FROM approval_requests ar WHERE ar.user_id = u.id AND ar.requested_role = 'community_admin'
+  );
 
 INSERT INTO approval_requests (user_id, requested_role, company_name, club_name, proof_of_community, status)
 SELECT 
@@ -118,7 +176,9 @@ SELECT
   'pending'
 FROM users u
 WHERE u.email = 'sponsor1@example.com'
-ON CONFLICT DO NOTHING;
+  AND NOT EXISTS (
+    SELECT 1 FROM approval_requests ar WHERE ar.user_id = u.id AND ar.requested_role = 'sponsor'
+  );
 
 -- ============================================================
 -- 5. APPROVED SPONSOR (for testing proposals)
@@ -200,6 +260,20 @@ VALUES
   ('volunteer2@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Bob Martinez', 'Bob', 'volunteer', true)
 ON CONFLICT (email) DO UPDATE
 SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK';
+
+-- ============================================================
+-- USER ROLE TEST ACCOUNTS (user = volunteer)
+-- Email: user1@example.com, user2@example.com
+-- Password: 123
+-- ============================================================
+INSERT INTO users (email, password_hash, full_name, first_name, role, is_approved)
+VALUES
+  ('user1@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Diana User', 'Diana', 'user', true),
+  ('user2@example.com', '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK', 'Evan User', 'Evan', 'user', true)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = '$2b$10$wJ6JpKYkRQdSqwc.D8SKdelKhRpQLawFq3i0i/ZLDByohcFN51PLK',
+    role = 'user',
+    is_approved = true;
 
 -- ============================================================
 -- VOLUNTEER TEST ACCOUNT
