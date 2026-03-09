@@ -25,7 +25,7 @@ type SigninBody = {
 };
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+const yJWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 const SALT_ROUNDS = 10;
 
 // ============================================================
@@ -107,7 +107,7 @@ router.post('/signup', async (req: Request<{}, {}, SignupBody>, res: Response) =
       );
     }
 
-    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ userId: user.id, email: user.email }, yJWT_SECRET, { expiresIn: '7d' });
 
     // NEW: Enhanced response format to match frontend API
     return res.status(201).json({
@@ -154,7 +154,7 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(401).json({ error: 'Invalid credentials' });
 
-    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ userId: user.id, email: user.email }, yJWT_SECRET, { expiresIn: '7d' });
 
     // ✅ FIXED: Get ALL community IDs for the user!
     let communityIds: number[] = [];
