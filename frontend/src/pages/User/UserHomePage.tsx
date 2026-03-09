@@ -8,7 +8,7 @@ import shopbanner from '../../assets/shopbanner.jpg';
 import AutoCarousel from "../../components/Users/Slider";
 import { useEffect, useState, useMemo } from "react";
 import UserSmallEventCard from "../../components/Users/UserEventCard";
-import UserEventCard from "../../components/Users/UserEventCard";
+import UserEventCard from "../../components/UserEventCard";
 import { eventsAPI, EventItem } from "../../api/events.api";
 
 function UserHomePage() {
