@@ -8,6 +8,12 @@ interface UserRightPanelProps {
   isMobileOpen?: boolean;
   onClose?: () => void;
   onDateClick?: (date: Date) => void;
+  filterInstitute: string;
+  filterClub: string;
+  filterCategory: string;
+  onInstituteChange: (val: string) => void;
+  onClubChange: (val: string) => void;
+  onCategoryChange: (val: string) => void;
 }
 
 const UserRightPanel: React.FC<UserRightPanelProps> = ({
@@ -15,6 +21,12 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
   isMobileOpen = false,
   onClose = () => {},
   onDateClick,
+  filterInstitute,        // ✅ destructure
+  filterClub,             // ✅ destructure
+  filterCategory,         // ✅ destructure
+  onInstituteChange,      // ✅ destructure
+  onClubChange,           // ✅ destructure
+  onCategoryChange,       // ✅ destructure
 }) => {
   const bg       = isDarkMode ? "bg-slate-900"    : "bg-white";
   const border   = isDarkMode ? "border-gray-700" : "border-gray-200";
@@ -27,7 +39,16 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
     <>
       {/* DESKTOP */}
       <aside className={`hidden lg:flex flex-col flex-shrink-0 w-80 border-l ${border} ${bg} overflow-hidden`}>
-        <PanelContent isDarkMode={isDarkMode} onDateClick={onDateClick} />
+        <PanelContent
+          isDarkMode={isDarkMode}
+          onDateClick={onDateClick}
+          filterInstitute={filterInstitute}
+          filterClub={filterClub}
+          filterCategory={filterCategory}
+          onInstituteChange={onInstituteChange}
+          onClubChange={onClubChange}
+          onCategoryChange={onCategoryChange}
+        />
       </aside>
 
       {/* MOBILE */}
@@ -52,7 +73,16 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
           </button>
         </div>
         <div className="flex-1 overflow-hidden">
-          <PanelContent isDarkMode={isDarkMode} onDateClick={onDateClick} />
+          <PanelContent
+            isDarkMode={isDarkMode}
+            onDateClick={onDateClick}
+            filterInstitute={filterInstitute}
+            filterClub={filterClub}
+            filterCategory={filterCategory}
+            onInstituteChange={onInstituteChange}
+            onClubChange={onClubChange}
+            onCategoryChange={onCategoryChange}
+          />
         </div>
       </aside>
 
@@ -67,14 +97,29 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
   );
 };
 
-// ─── Inner content ────────────────────────────────────────────────────────────
+// ─── Inner content ─────────────────────────────────────────────────────────
 
 interface PanelContentProps {
   isDarkMode: boolean;
   onDateClick?: (date: Date) => void;
+  filterInstitute: string;       // ✅ add
+  filterClub: string;            // ✅ add
+  filterCategory: string;        // ✅ add
+  onInstituteChange: (val: string) => void;  // ✅ add
+  onClubChange: (val: string) => void;       // ✅ add
+  onCategoryChange: (val: string) => void;   // ✅ add
 }
 
-const PanelContent: React.FC<PanelContentProps> = ({ isDarkMode, onDateClick }) => {
+const PanelContent: React.FC<PanelContentProps> = ({
+  isDarkMode,
+  onDateClick,
+  filterInstitute,
+  filterClub,
+  filterCategory,
+  onInstituteChange,
+  onClubChange,
+  onCategoryChange,
+}) => {
   const sectionBg     = isDarkMode ? "bg-slate-800/50"  : "bg-gray-50";
   const sectionBorder = isDarkMode ? "border-slate-700" : "border-gray-100";
   const labelColor    = isDarkMode ? "text-slate-400"   : "text-slate-500";
@@ -87,7 +132,14 @@ const PanelContent: React.FC<PanelContentProps> = ({ isDarkMode, onDateClick }) 
         <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${labelColor}`}>
           Filters
         </p>
-        <UserFilter />
+        <UserFilter                              // ✅ pass all filter props
+          filterInstitute={filterInstitute}
+          filterClub={filterClub}
+          filterCategory={filterCategory}
+          onInstituteChange={onInstituteChange}
+          onClubChange={onClubChange}
+          onCategoryChange={onCategoryChange}
+        />
       </div>
 
       {/* Calendar section */}
