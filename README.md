@@ -35,6 +35,15 @@ PORT=5001
 JWT_SECRET=replace_with_secure_secret
 ```
 
+Then create `ai-backend/.env` (copy from `ai-backend/.env.example`) and make sure these two values match `backend/.env` exactly:
+
+```env
+DATABASE_URL=<same as backend/.env>
+JWT_SECRET=<same as backend/.env>
+AI_BACKEND_PORT=8000
+GOOGLE_API_KEY=your_google_api_key_here
+```
+
 **Note:** The Supabase database is already set up with all tables, schemas, and sample data. No additional database setup is required!
 
 ### Step 3: Navigate Back to Project Root
@@ -87,6 +96,8 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5002/sdgp
 PORT=5001
 JWT_SECRET=your_secure_random_string_here
 ```
+
+Create `ai-backend/.env` as well, and keep `DATABASE_URL` + `JWT_SECRET` identical to `backend/.env`.
 
 ### Step 2: Start Docker Database
 
@@ -152,6 +163,7 @@ npm run dev
 ## Environment Variables
 
 The backend requires a `.env` file in the `backend/` directory. 
+The AI backend requires a `.env` file in `ai-backend/`.
 
 **For Supabase Setup:**
 - See Step 2 in "Quick Start with Supabase" section above for the complete configuration
@@ -164,11 +176,18 @@ The backend requires a `.env` file in the `backend/` directory.
 - `PORT` - Backend server port (default: 5001)
 - `JWT_SECRET` - Secret key for JWT token generation
 
+**AI Backend Required Variables:**
+- `DATABASE_URL` - Must match `backend/.env` for shared user/meeting data
+- `JWT_SECRET` - Must match `backend/.env` for JWT verification
+- `AI_BACKEND_PORT` - AI service port (default: 8000)
+- `GOOGLE_API_KEY` - Required for Explorer features
+
 **Important Notes:**
 - The `.env` file is **not committed to Git** (it's in `.gitignore`)
 - For Supabase: The shared database is already configured with all tables and data
 - Never share your `.env` file publicly or commit it to version control
 - The app automatically handles SSL configuration for Supabase connections
+- Start from `backend/.env.example` and `ai-backend/.env.example` to avoid config drift
 
 ## Available NPM Commands
 
@@ -192,6 +211,67 @@ To access the admin dashboard for managing approval requests:
 
 **Note:** The admin user already exists in the shared Supabase database. If using a local Docker database instead, run the `database/seed_admin.sql` script to create the admin user. For more details about admin features and approval workflows, see [ADMIN_SETUP.md](ADMIN_SETUP.md).
 
+## Booker Agent MVP (Meeting Scheduler)
+
+The AI backend now supports meeting scheduling through the same chat endpoint used by `LinkaraAIWidget`.
+
+### 1) Run the DB migration
+
+Apply:
+
+```bash
+database/meeting_scheduler_migration.sql
+```
+
+This adds/updates:
+- `admin_availability_rules`
+- meeting scheduler fields/indexes in `meetings`
+- meeting notification fields/indexes in `notifications`
+- `communities.primary_admin_id` and `communities.default_meeting_link`
+
+### 2) Start AI backend
+
+```bash
+cd ai-backend
+pip install -r requirements.txt
+python main.py
+```
+
+Before starting, ensure `ai-backend/.env` exists and `DATABASE_URL` + `JWT_SECRET` match `backend/.env`.
+
+Chat endpoint remains:
+- `POST http://localhost:8000/api/chat`
+
+### 3) Quick chat commands
+
+**Community admin (availability setup):**
+- `Set my availability Mon-Fri 9am-5pm, slot 30 mins, link https://meet.google.com/xxx`
+
+**Sponsor (slot suggestions):**
+- `Book a meeting for community 1 next week`
+- `Schedule a meeting for community 1 Friday afternoon`
+
+**Sponsor (confirm selected slot):**
+- `1` (reply with slot number)
+
+**Sponsor (direct datetime booking):**
+- `Book a meeting for community 1 tomorrow 3pm agenda: Sponsorship package discussion`
+
+### 4) Expected MVP behavior
+
+- Slot suggestions are returned in a numbered list (Asia/Colombo).
+- Booking confirmation includes the meeting link in the same response.
+- Admin receives a notification row in `notifications` on successful booking.
+
+### 5) Sanity check script
+
+```bash
+python ai-backend/test_booker_sanity.py
+```
+
+Expected output:
+- `✅ Booker sanity checks passed`
+
 ## Troubleshooting
 
 ### "Internal Server Error" on Login
@@ -204,6 +284,23 @@ To access the admin dashboard for managing approval requests:
 3. For Supabase: Ensure you copied the complete connection string exactly as shown in Step 2
 4. For Docker: Ensure the container is running with `docker ps`
 5. Check backend terminal logs for specific error messages
+6. If AI chat fails, verify `ai-backend/.env` uses the same `DATABASE_URL` and `JWT_SECRET` as `backend/.env`
+
+### AI Chat Returns 401 / Invalid token
+
+**Problem:** AI proxy is reachable but `/api/ai/chat` returns token signature errors.
+
+**Solution:**
+- Ensure `JWT_SECRET` is identical in `backend/.env` and `ai-backend/.env`
+- Restart both services after env changes
+
+### AI Chat Returns 500 / Backend Error
+
+**Problem:** AI chat fails because AI backend cannot query the same DB.
+
+**Solution:**
+- Ensure `DATABASE_URL` is identical in `backend/.env` and `ai-backend/.env`
+- Confirm AI health: `GET http://localhost:5001/api/ai/health`
 
 ### SSL Certificate Error with Supabase
 
