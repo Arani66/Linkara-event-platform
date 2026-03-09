@@ -26,7 +26,7 @@ export const aiAgentAPI = {
     // Note: JWT token is automatically added by axios interceptor in client.ts
     // Your interceptor adds: Authorization: Bearer <token>
     
-    const response = await apiClient.post('http://localhost:8000/api/chat', {
+    const response = await apiClient.post('/ai/chat', {
       message,
       history,
     });
@@ -39,7 +39,7 @@ export const aiAgentAPI = {
    * Check AI backend health
    */
   checkHealth: async (): Promise<{ status: string }> => {
-    const response = await apiClient.get('http://localhost:8000/health');
+    const response = await apiClient.get('/ai/health');
     return response;
   },
 };
