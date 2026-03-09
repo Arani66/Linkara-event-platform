@@ -6,14 +6,18 @@ import json
 import numpy as np
 import requests
 
-# Initialize Gemini client for embeddings
-client = genai.Client(api_key=settings.GOOGLE_API_KEY)
+# Initialize Gemini client lazily to avoid startup crash if key is missing
+client = None
 
 from config.settings import settings
 
 def get_embedding(text: str) -> list:
     """Generate embedding for text using Gemini REST API"""
     try:
+        if not settings.GOOGLE_API_KEY:
+            print("GOOGLE_API_KEY is not configured. Embedding generation is unavailable.")
+            return None
+
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key={settings.GOOGLE_API_KEY}"
         
         headers = {"Content-Type": "application/json"}
