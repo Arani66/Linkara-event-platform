@@ -18,9 +18,8 @@ export interface UserEventCardProps {
     clubInstitution?: string;
     imageUrl?: string;
     onInterested?: (id: number) => void;
-    onClose?: (id: number) => void;
+    onClose?: () => void;
     isInterested?: boolean;
-     
 }
 
 const UserEventCard: React.FC<UserEventCardProps> = ({
@@ -45,16 +44,14 @@ const UserEventCard: React.FC<UserEventCardProps> = ({
     const { isDarkMode } = useTheme();
 
     return (
-        <div
-            className={`relative flex flex-col sm:flex-row rounded-2xl overflow-hidden shadow-sm border transition-shadow hover:shadow-md ${isDarkMode
-                    ? "bg-slate-900 border-slate-700"
-                    : "bg-white border-gray-100"
-                }`}
-        >
+        <div className={`relative flex flex-col sm:flex-row rounded-2xl overflow-hidden shadow-lg border max-w-2xl w-full ${
+            isDarkMode ? "bg-slate-900 border-slate-700" : "bg-white border-gray-100"
+        }`}>
+
             {/* Close Button */}
             {onClose && (
                 <button
-                    onClick={() => onClose(id)}
+                    onClick={onClose}
                     className={`absolute top-3 right-3 z-10 p-1.5 rounded-full transition-all ${
                         isDarkMode
                             ? "bg-slate-700 hover:bg-slate-600 text-slate-300"
@@ -78,6 +75,7 @@ const UserEventCard: React.FC<UserEventCardProps> = ({
 
             {/* Right: Content */}
             <div className="flex flex-col flex-1 p-5 gap-3">
+
                 {/* Club Info */}
                 <div className="flex items-center gap-2">
                     {clubLogo && (
@@ -100,7 +98,7 @@ const UserEventCard: React.FC<UserEventCardProps> = ({
                 </div>
 
                 {/* Title */}
-                <h2 className={`text-base font-bold leading-snug ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
+                <h2 className={`text-base font-bold leading-snug pr-6 ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
                     {title}
                 </h2>
 
@@ -147,12 +145,7 @@ const UserEventCard: React.FC<UserEventCardProps> = ({
                 {onInterested && (
                     <div className="mt-auto pt-2 flex items-center gap-3">
                         <button
-                            onClick={() => {
-                                onInterested(id);
-                                if (isInterested && onClose) {
-                                    onClose(id);
-                                }
-                            }}
+                            onClick={() => onInterested(id)}
                             className={`px-5 py-2 text-sm font-semibold rounded-lg transition-all ${
                                 isInterested
                                     ? "bg-green-600 text-white hover:bg-red-500"
@@ -164,7 +157,7 @@ const UserEventCard: React.FC<UserEventCardProps> = ({
 
                         {isInterested && onClose && (
                             <button
-                                onClick={() => onClose(id)}
+                                onClick={onClose}
                                 className={`px-4 py-2 text-sm font-medium rounded-lg border transition-all ${
                                     isDarkMode
                                         ? "border-slate-600 text-slate-400 hover:bg-slate-700"
