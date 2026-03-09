@@ -11,9 +11,8 @@ export interface EventPostCardProps {
   document_urls?: string[];
   communityName?: string;
   createdAt?: string;
-  label?: string;           
-  link?: string;            
-  document_urls?: string[]; 
+  label?: string;
+  link?: string;
   onEdit?: (id: number) => void;
   onDelete?: (id: number) => void;
 }
@@ -29,7 +28,6 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
   createdAt,
   label,
   link,
-  document_urls = [],
   onEdit,
   onDelete,
 }) => {
@@ -68,7 +66,6 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
     }
   };
 
-  // ✅ Match middle panel background color
   const cardBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
   const textColor = isDarkMode ? "text-gray-200" : "text-gray-800";
   const descColor = isDarkMode ? "text-gray-300" : "text-gray-700";
@@ -78,7 +75,7 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
 
   return (
     <div className={`${cardBg} rounded-xl overflow-hidden relative`}>
-      {/* ✅ Three Dot Menu - Top Right */}
+      {/* Three Dot Menu - Top Right */}
       <div className="absolute top-3 right-3 z-10">
         <button
           onClick={() => setMenuOpen((prev) => !prev)}
@@ -122,6 +119,7 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
           </div>
         )}
       </div>
+
       {/* Post Image */}
       {image && (
         <img src={image} alt={heading} className="w-full h-72 object-cover" />
@@ -133,7 +131,8 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
         <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
           {description}
         </p>
-        {/* ✅ Link */}
+
+        {/* Link */}
         {link && (
           <a
             href={link}
@@ -145,39 +144,8 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
             {label || link}
           </a>
         )}
-           {/* ✅ PDFs */}
-        {document_urls.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-4">
-            {document_urls.map((docUrl, idx) => (
-              <a
-                key={idx}
-                href={`http://localhost:5001/${docUrl}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  isDarkMode
-                    ? "bg-gray-700 text-gray-300 hover:bg-gray-600"
-                    : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                }`}
-              >
-                <FileText size={12} />
-                Document {idx + 1}
-              </a>
-            ))}
-          </div>
-        )}
 
-        {tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-4">
-            {tags.map((tag, idx) => (
-              <span key={idx} className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}>
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* PDF ATTACHMENT SECTION */}
+        {/* PDF Attachments */}
         {document_urls.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
             {document_urls.map((doc, index) => {
@@ -188,12 +156,27 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
                   href={docLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${isDarkMode ? "bg-[#0a8ab5]/20 text-[#0a8ab5] hover:bg-[#0a8ab5]/40" : "bg-[#04445f]/10 text-[#04445f] hover:bg-[#04445f]/20"}`}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    isDarkMode
+                      ? "bg-[#0a8ab5]/20 text-[#0a8ab5] hover:bg-[#0a8ab5]/40"
+                      : "bg-[#04445f]/10 text-[#04445f] hover:bg-[#04445f]/20"
+                  }`}
                 >
-                  View Attachment {document_urls.length > 1 ? index + 1 : ''}
+                  <FileText size={12} />
+                  {document_urls.length > 1 ? `Document ${index + 1}` : 'Document'}
                 </a>
               );
             })}
+          </div>
+        )}
+
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {tags.map((tag, idx) => (
+              <span key={idx} className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}>
+                {tag}
+              </span>
+            ))}
           </div>
         )}
       </div>
