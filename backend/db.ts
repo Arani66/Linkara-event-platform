@@ -1,7 +1,8 @@
 import { Pool } from 'pg'
 import dotenv from 'dotenv'
 
-dotenv.config()
+const useSupabase = process.env.USE_SUPABASE === 'true'
+dotenv.config({ path: useSupabase ? '.env.supabase' : '.env' })
 
 const connectionUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5002/sdgp'
 const isSupabase = connectionUrl.includes('supabase')

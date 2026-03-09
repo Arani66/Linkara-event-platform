@@ -100,6 +100,51 @@ sleep 5  # Wait for DB to be ready
 - **Full Setup Guide**: [ADMIN_SETUP.md](ADMIN_SETUP.md)
 - **Complete Summary**: [ADMIN_SUMMARY.md](ADMIN_SUMMARY.md)
 
+## Booker Agent (MVP) Quick Test
+
+### 1) Apply migration
+
+Run SQL file:
+
+```bash
+database/meeting_scheduler_migration.sql
+```
+
+### 2) Start AI backend
+
+Create env files from templates first:
+
+```bash
+cp /workspaces/SDGP/backend/.env.example /workspaces/SDGP/backend/.env
+cp /workspaces/SDGP/ai-backend/.env.example /workspaces/SDGP/ai-backend/.env
+```
+
+Important: keep `DATABASE_URL` and `JWT_SECRET` the same in both files.
+
+```bash
+cd /workspaces/SDGP/ai-backend
+pip install -r requirements.txt
+python main.py
+```
+
+### 3) Test from chat widget / API
+
+**Admin command:**
+- `Set my availability Mon-Fri 9am-5pm, slot 30 mins, link https://meet.google.com/xxx`
+
+**Sponsor commands:**
+- `Book a meeting for community 1 next week`
+- Reply with slot number: `1`
+
+### 4) Quick sanity check
+
+```bash
+python /workspaces/SDGP/ai-backend/test_booker_sanity.py
+```
+
+Expected:
+- `✅ Booker sanity checks passed`
+
 ---
 
 **Ready to go!** 🎉 

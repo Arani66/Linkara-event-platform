@@ -7,7 +7,7 @@
     "db:stop": "docker-compose down",
     "db:restart": "npm run db:stop && npm run db:start",
     "dev": "npm run db:start && npx concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
-    "dev:supabase": "npx concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:supabase": "USE_SUPABASE=true npx concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev -- --host"
   },

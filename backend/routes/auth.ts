@@ -28,7 +28,7 @@ type SigninBody = {
 };
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+const yJWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 const SALT_ROUNDS = 10;
 
 // ============================================================
@@ -149,7 +149,7 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
       }
     }
 
-    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ userId: user.id, email: user.email }, yJWT_SECRET, { expiresIn: '7d' });
 
     // NEW: Enhanced response format to match frontend API
     return res.status(201).json({
@@ -182,7 +182,12 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
 // EXISTING SIGNIN (KEPT AS-IS, JUST ENHANCED RESPONSE)
 // ============================================================
 router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) => {
-  const { email, password } = req.body || {};
+  const rawEmail = req.body?.email;
+  const rawPassword = req.body?.password;
+
+  const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+  const password = typeof rawPassword === 'string' ? rawPassword.trim() : '';
+
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
 
   try {
@@ -201,7 +206,7 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
       return res.status(403).json({ error: 'Your account is pending admin approval. Please wait for approval before signing in.' });
     }
 
-    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ userId: user.id, email: user.email }, yJWT_SECRET, { expiresIn: '7d' });
 
     // ✅ FIXED: Get ALL community IDs for the user!
     let communityIds: number[] = [];
