@@ -50,7 +50,7 @@ type JoinRequest = {
 
 type FeedTab = "posts" | "events" | "all";
 
-const CommunityAdminDashboard: React.FC = () => {
+const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ previewCommunityId }) => {
   const { isDarkMode } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -116,12 +116,12 @@ const CommunityAdminDashboard: React.FC = () => {
 
       const API_BASE_URL = 'http://localhost:5001';
 
-      // 1️⃣ Fetch community stats
-      const stats = await communityAPI.getStats();
+  // 1️⃣ Fetch community stats (use previewCommunityId if provided)
+  const stats = await communityAPI.getStats(previewCommunityId);
       setMemberCount(stats.member_count);
 
-      // 2️⃣ Fetch community feed (events + posts)
-      const feed = await communityAPI.getFeed(undefined, {
+  // 2️⃣ Fetch community feed (events + posts) (use previewCommunityId if provided)
+  const feed = await communityAPI.getFeed(previewCommunityId, {
         type: activeTab === "all" ? "all" : activeTab === "posts" ? "posts" : "events",
       });
 
@@ -161,7 +161,7 @@ const CommunityAdminDashboard: React.FC = () => {
       setPosts(transformedPosts);
 
       // 5️⃣ Fetch join requests
-      const requests = await joinRequestAPI.getAll();
+      const requests = await joinRequestAPI.getAll(previewCommunityId);
       setJoinRequests(requests);
     } catch (err: any) {
       console.error('Failed to fetch dashboard data:', err);
@@ -398,6 +398,7 @@ const CommunityAdminDashboard: React.FC = () => {
                       <MembersRemove 
                         memberCount={memberCount} 
                         onMemberRemoved={(newCount) => setMemberCount(newCount)} 
+                        previewCommunityId={previewCommunityId}
                       />
                     </div>
                   </div>

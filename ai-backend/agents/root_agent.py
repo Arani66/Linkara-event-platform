@@ -42,9 +42,10 @@ def create_root_agent(user_id: int, user_role: str = "sponsor"):
         # Avoid generic words like 'time' or 'calendar' that appear in Explorer queries.
         meeting_keywords = [
             'book a meeting', 'book meeting', 'schedule a meeting', 'schedule meeting',
+            'can you book', 'can you schedule', 'book a', 'set up a meeting',
             'availability', 'reschedule', 'cancel meeting',
             'time slot', 'time slots', 'open slot', 'open slots',
-            'slot', 'appointment',
+            'slot', 'appointment', 'meet with', 'meeting with',
         ]
         
         message_lower = user_message.lower()
@@ -53,8 +54,9 @@ def create_root_agent(user_id: int, user_role: str = "sponsor"):
         # always route to booker regardless of keywords
         active_booking_state = _booker_state_cache.get(user_id, {})
         has_active_booking = bool(
-            active_booking_state.get("last_proposed_slots") or
-            active_booking_state.get("community_id")
+            active_booking_state.get("last_proposed_slots")
+            # community_id alone doesn't mean active booking session
+            # only treat as active if there are pending slots to confirm
         )
 
         # Check if meeting-related

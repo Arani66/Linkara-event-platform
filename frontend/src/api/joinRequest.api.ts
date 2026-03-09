@@ -19,8 +19,9 @@ export const joinRequestAPI = {
   },
 
   // Community Admin - Get all join requests for their community
-  getAll: async (): Promise<JoinRequest[]> => {
-    const response: { success: boolean; data: JoinRequest[] } = await apiClient.get('/join-requests');
+  getAll: async (community_id?: number): Promise<JoinRequest[]> => {
+    const url = community_id ? `/join-requests?community_id=${community_id}` : '/join-requests';
+    const response: { success: boolean; data: JoinRequest[] } = await apiClient.get(url);
     return response.data; // ✅ Access .data from backend response
   },
 

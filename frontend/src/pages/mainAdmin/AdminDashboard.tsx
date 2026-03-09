@@ -106,36 +106,37 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false)
   const [communityStatuses, setCommunityStatuses] = useState<Record<string, 'monitored' | 'good' | null>>({})
   const [selectedCommunity, setSelectedCommunity] = useState<string | null>(null)
+  const [adminCommunities, setAdminCommunities] = useState<any[]>([])
 
   const communityFallbackLogo = ieeeLogo
-  const adminCommunities = [
-    {
-      name: 'IEEE',
-      institution: 'Informatics Institute of Technology',
-      logo: ieeeLogo
-    },
-    {
-      name: 'IET',
-      institution: 'Informatics Institute of Technology',
-      logo: ietLogo || communityFallbackLogo
-    },
-    {
-      name: 'Vertex',
-      institution: 'Informatics Institute of Technology',
-      logo: vertexLogo || communityFallbackLogo
-    },
-    {
-      name: 'Robot Nexus',
-      institution: 'Informatics Institute of Technology',
-      logo: robotNexusLogo || communityFallbackLogo
-    }
-  ]
 
   useEffect(() => {
     fetchRequests()
     fetchNotifications()
+    fetchCommunities()
     setFilteredEvents(events)
   }, [])
+
+  // Fetch communities from API
+  async function fetchCommunities() {
+    try {
+      const token = localStorage.getItem('token')
+      if (!token) return
+
+      const res = await fetch('/api/admin/communities', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+
+      if (!res.ok) throw new Error('Failed to fetch communities')
+
+      const data = await res.json()
+      setAdminCommunities(data.communities || [])
+    } catch (err) {
+      console.error('Failed to fetch communities:', err)
+      // Fallback to empty array on error
+      setAdminCommunities([])
+    }
+  }
 
   // Fetch notifications for admin
   async function fetchNotifications() {

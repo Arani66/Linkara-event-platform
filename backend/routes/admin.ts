@@ -412,28 +412,38 @@ router.get("/help", verifyAdmin, async (req: Request, res: Response) => {
 // Get communities for admin
 router.get("/communities", verifyAdmin, async (req: Request, res: Response) => {
   try {
-    // Get all approved community admins
+    // Get all communities from the communities table
     const result = await db.query(
-      `SELECT DISTINCT id, club_name, email FROM users 
-       WHERE is_approved = true AND role = 'community_admin' 
-       ORDER BY club_name ASC`,
+      `SELECT 
+        c.id, 
+        c.name, 
+        c.description, 
+        c.logo_url, 
+        c.admin_id,
+        c.member_count,
+        c.created_at,
+        u.email as admin_email,
+        u.full_name as admin_name
+       FROM communities c
+       LEFT JOIN users u ON c.admin_id = u.id
+       ORDER BY c.created_at ASC`,
     );
 
-    const communities = result.rows;
-
-    // Split into "My Communities" and "Suggested" (for now, all are suggested)
-    // In a full implementation, you could track which communities the admin manages
-    const myCommunities = communities.slice(
-      0,
-      Math.ceil(communities.length / 2),
-    );
-    const suggestedCommunities = communities.slice(
-      Math.ceil(communities.length / 2),
-    );
+    const communities = result.rows.map(row => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      institution: 'Informatics Institute of Technology', // You can add this field to communities table if needed
+      logo: row.logo_url,
+      adminId: row.admin_id,
+      adminEmail: row.admin_email,
+      adminName: row.admin_name,
+      memberCount: row.member_count,
+      createdAt: row.created_at,
+    }));
 
     return res.json({
-      myCommunities,
-      suggestedCommunities,
+      communities,
       total: communities.length,
     });
   } catch (err) {

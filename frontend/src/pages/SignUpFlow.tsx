@@ -267,6 +267,18 @@ export default function SignUpFlow({ onBack, onCreated, initialRole = 'user' }: 
             <h2 style={{ fontSize: '1.5rem', marginBottom: '24px', color: '#0f172a' }}>Sign up as {getRoleLabel(role)}</h2>
 
             <form onSubmit={e => { e.preventDefault(); proceedFromAccountCreation() }}>
+              {role === 'user' && (
+                <div className="form-row">
+                  <label>Full Name</label>
+                  <input 
+                    value={form.first_name} 
+                    onChange={e => updateField('first_name', e.target.value)} 
+                    type="text" 
+                    placeholder="eg. John Smith" 
+                    required 
+                  />
+                </div>
+              )}
               <div className="form-row">
                 <label>Email address</label>
                 <input 
