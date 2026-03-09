@@ -194,9 +194,12 @@ const CommunityAdminProposalRepository: React.FC = () => {
 
   const handleViewPDF = (p: Proposal) => {
     if (!p.pdfFile) return;
-    const fileURL = p.pdfFile instanceof File
-      ? URL.createObjectURL(p.pdfFile)
-      : `http://localhost:5001${p.pdfFile}`;
+    let fileURL: string;
+    if (p.pdfFile instanceof File) {
+      fileURL = URL.createObjectURL(p.pdfFile);  // local file upload
+    } else {
+      fileURL = p.pdfFile.startsWith('http') ? p.pdfFile : `http://localhost:5001${p.pdfFile}`;  // Cloudinary URL
+    }
     window.open(fileURL, "_blank");
   };
 
