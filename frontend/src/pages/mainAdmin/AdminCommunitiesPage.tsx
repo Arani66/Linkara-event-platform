@@ -4,6 +4,7 @@ import CommunityAdminHomePage from '../community/CommunityAdminHomePage';
 import { useTheme } from '../../App';
 
 interface Community {
+  id: number;
   name: string;
   institution: string;
   logo: string;
@@ -39,7 +40,7 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
   onNotificationClick,
 }) => {
   const { isDarkMode } = useTheme();
-  const [selectedCommunity, setSelectedCommunity] = useState<string | null>(null);
+  const [selectedCommunity, setSelectedCommunity] = useState<{ id: number; name: string } | null>(null);
 
   return (
     <>
@@ -60,7 +61,7 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
           <div className="admin-community-preview">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
-                <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{selectedCommunity}</h2>
+                <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{selectedCommunity.name}</h2>
                 <p className={isDarkMode ? 'text-slate-400' : 'text-gray-600'}>Community feed preview</p>
               </div>
               <button
@@ -78,7 +79,7 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
               {`.admin-community-preview aside { display: none !important; }`}
             </style>
             <div className="rounded-xl overflow-hidden border border-transparent">
-              <CommunityAdminHomePage />
+              <CommunityAdminHomePage previewCommunityId={selectedCommunity.id} />
             </div>
           </div>
         ) : (
@@ -94,11 +95,11 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
                     key={community.name}
                     role="button"
                     tabIndex={0}
-                    onClick={() => setSelectedCommunity(community.name)}
+                    onClick={() => setSelectedCommunity({ id: community.id, name: community.name })}
                     onKeyDown={(event) => {
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault()
-                        setSelectedCommunity(community.name)
+                        setSelectedCommunity({ id: community.id, name: community.name })
                       }
                     }}
                     className={`text-left p-4 rounded-xl border shadow-sm transition-transform hover:-translate-y-1 ${isDarkMode

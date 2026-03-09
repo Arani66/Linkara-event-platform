@@ -81,7 +81,12 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
 // Get all join requests (community admin)
 router.get('/', authenticate, requireRole('community_admin'), requireApproval, async (req: AuthRequest, res: Response) => {
   try {
-    const community_id = req.user?.community_id;
+    // Allow main admins to specify community_id via query parameter
+    const community_id = req.query.community_id 
+      ? parseInt(req.query.community_id as string) 
+      : req.user?.community_id;
+    
+    if (!community_id) return res.status(400).json({ error: 'Community ID required' });
 
     const result = await db.query(
       `SELECT jr.*, u.full_name as name, u.email

@@ -24,7 +24,11 @@ router.get('/', async (req, res: Response) => {
 // Get current user's community stats
 router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const community_id = req.user?.community_id;
+    // Allow main admins to specify community_id via query parameter
+    const community_id = req.query.community_id 
+      ? parseInt(req.query.community_id as string) 
+      : req.user?.community_id;
+    
     if (!community_id) return res.status(400).json({ error: 'Community ID required' });
 
     const memberResult = await db.query(`
@@ -54,7 +58,11 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
 // Get current user's community members
 router.get('/members', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const community_id = req.user?.community_id;
+    // Allow main admins to specify community_id via query parameter
+    const community_id = req.query.community_id 
+      ? parseInt(req.query.community_id as string) 
+      : req.user?.community_id;
+    
     if (!community_id) return res.status(400).json({ error: 'Community ID required' });
 
     const result = await db.query(`
@@ -79,19 +87,27 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-    // Get user's first community from community_members table
-    const userCommunityResult = await db.query(`
-      SELECT community_id FROM community_members WHERE user_id = $1
-      UNION
-      SELECT id as community_id FROM communities WHERE admin_id = $1
-      LIMIT 1
-    `, [userId]);
+    let community_id: number;
 
-    if (userCommunityResult.rows.length === 0) {
-      return res.status(400).json({ error: 'You are not a member of any community' });
+    // Allow main admins to specify community_id via query parameter
+    if (req.query.community_id) {
+      community_id = parseInt(req.query.community_id as string);
+    } else {
+      // Get user's first community from community_members table
+      const userCommunityResult = await db.query(`
+        SELECT community_id FROM community_members WHERE user_id = $1
+        UNION
+        SELECT id as community_id FROM communities WHERE admin_id = $1
+        LIMIT 1
+      `, [userId]);
+
+      if (userCommunityResult.rows.length === 0) {
+        return res.status(400).json({ error: 'You are not a member of any community' });
+      }
+
+      community_id = userCommunityResult.rows[0].community_id;
     }
 
-    const community_id = userCommunityResult.rows[0].community_id;
     const { search } = req.query;
     const searchString = typeof search === 'string' ? search : undefined;
 
@@ -354,7 +370,9 @@ router.delete('/:id/leave', authenticate, async (req: AuthRequest, res: Response
 // DELETE: Admin removes a member
 router.delete('/members/:userId', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const community_id = req.user?.community_ids?.[0] || req.user?.community_id;
+    const community_id = req.query.community_id
+      ? parseInt(req.query.community_id as string)
+      : (req.user?.community_ids?.[0] || req.user?.community_id);
     const { userId } = req.params;
 
     if (!community_id) return res.status(400).json({ error: 'Community ID required' });
