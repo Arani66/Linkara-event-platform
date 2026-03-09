@@ -249,9 +249,12 @@ function EventField({Event,setEvent}:EventFieldprops){
           <option value="">Select category</option>
           <option value="Music">Music</option>
           <option value="Sports">Sports</option>
-          <option value="Tech">Tech</option>
+          <option value="Technology">Technology</option>
+          <option value="Art">Art</option>
+          <option value="Environment">Environment</option>
+          <option value="Business">Business</option>
           <option value="Dance">Dance</option>
-          <option value="Entertainment">Entertainment</option>
+           
         </select>
         <div className='iconholder-select'>
           <ChevronDown size={16} color='white'/>
