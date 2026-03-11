@@ -28,6 +28,9 @@ type Event = {
   createdAt?: string;
   eventDate?: string;
   eventTime?: string;
+  link?: string;
+  label?: string;
+  document_urls?: string[];
   location?: string;
   category?: string;
 };
@@ -149,8 +152,11 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
       // 4️⃣ Transform posts
       const transformedPosts = feed.posts.map((p: any) => ({
         id: p.id,
-        heading: p.caption,
+        heading: p.heading,
         description: p.caption,
+        label: p.label,                    // ✅ new
+        link: p.link,                      // ✅ new
+      
         image: p.image_urls?.[0] ? (p.image_urls[0].startsWith('http') ? p.image_urls[0] : `${API_BASE_URL}/${p.image_urls[0]}`) : undefined,
         document_urls: p.document_urls || [],
         communityName,
@@ -439,6 +445,8 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
               caption: currentPost.heading,
               label: currentPost.label,
               link: currentPost.link,
+              heading: currentPost.heading,
+              
             } : undefined}
           />
         )}

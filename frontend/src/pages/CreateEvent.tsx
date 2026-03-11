@@ -11,6 +11,8 @@ import { X } from 'lucide-react';
 import { Send } from 'lucide-react';
 import { useTheme } from "../App"; 
 import { createPortal } from 'react-dom'; 
+import { LinkIcon, TagIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 
 type NameFieldprops={
@@ -62,6 +64,59 @@ type ImageUploadProps={
 type EmailFieldProps={
   email:string;
   setEmail:React.Dispatch<React.SetStateAction<string>>
+}
+
+
+type FieldNameProps = {
+  fieldName: string;
+  setFieldName: React.Dispatch<React.SetStateAction<string>>;
+}
+
+type FieldLinkProps = {
+  fieldLink: string;
+  setFieldLink: React.Dispatch<React.SetStateAction<string>>;
+}
+
+function FieldNameField({ fieldName, setFieldName }: FieldNameProps) {
+  return (
+    <div className='gap-2 flex flex-col'>
+      <p className='field-label'>LINK NAME</p>
+      <div className='flex items-center'>
+        <div className='iconholder'>
+          <TagIcon color='white' size={18} />
+        </div>
+        <input 
+          type='text' 
+          name="field_name" 
+          className="BoxField" 
+          placeholder="e.g. Register Here"
+          value={fieldName} 
+          onChange={(e) => setFieldName(e.target.value)} 
+        />
+      </div>
+    </div>
+  );
+}
+
+function FieldLinkField({ fieldLink, setFieldLink }: FieldLinkProps) {
+  return (
+    <div className='gap-2 flex flex-col'>
+      <p className='field-label'>LINK URL</p>
+      <div className='flex items-center'>
+        <div className='iconholder'>
+          <LinkIcon color='white' size={18} />
+        </div>
+        <input 
+          type='url' 
+          name="field_link" 
+          className="BoxField" 
+          placeholder="e.g. https://forms.google.com/..."
+          value={fieldLink} 
+          onChange={(e) => setFieldLink(e.target.value)} 
+        />
+      </div>
+    </div>
+  );
 }
 
 
@@ -195,9 +250,12 @@ function EventField({Event,setEvent}:EventFieldprops){
           <option value="">Select category</option>
           <option value="Music">Music</option>
           <option value="Sports">Sports</option>
-          <option value="Tech">Tech</option>
+          <option value="Technology">Technology</option>
+          <option value="Art">Art</option>
+          <option value="Environment">Environment</option>
+          <option value="Business">Business</option>
           <option value="Dance">Dance</option>
-          <option value="Entertainment">Entertainment</option>
+           
         </select>
         <div className='iconholder-select'>
           <ChevronDown size={16} color='white'/>
@@ -244,18 +302,72 @@ function TimeField({Time,setTime}:TimeFieldprops){
     );
 }
 
-function LocationField({Location,setLocation}:LocationFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
-            <p className='field-label'>LOCATION</p>
-            <div className='flex items-center'>
-              <div className='iconholder'>
-                <Locate color='white' size={16} className=''/>
-              </div>
-              <input className="BoxField" name="location" type='text' value={Location} onChange={(e)=>setLocation(e.target.value)} placeholder='Enter location...'/>
-            </div>
+function LocationField({Location, setLocation}: LocationFieldprops){
+  const inputRef = useRef<HTMLInputElement>(null);
+  const autocompleteRef = useRef<any>(null);
+
+  useEffect(() => {
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    if (!apiKey || !inputRef.current) return;
+
+    // Check if script already loaded
+    if ((window as any).google?.maps?.places) {
+      initAutocomplete();
+      return;
+    }
+
+    // Load Google Maps script
+    const existingScript = document.getElementById('google-maps-script');
+    if (!existingScript) {
+      const script = document.createElement('script');
+      script.id = 'google-maps-script';
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+      script.onload = () => initAutocomplete();
+    }
+
+    function initAutocomplete() {
+      if (!inputRef.current) return;
+      autocompleteRef.current = new (window as any).google.maps.places.Autocomplete(
+        inputRef.current,
+        {
+          types: ['geocode', 'establishment'],
+          fields: ['formatted_address', 'name'],
+        }
+      );
+
+      autocompleteRef.current.addListener('place_changed', () => {
+        const place = autocompleteRef.current.getPlace();
+        if (place.formatted_address) {
+          setLocation(place.formatted_address);
+        } else if (place.name) {
+          setLocation(place.name);
+        }
+      });
+    }
+  }, []);
+
+  return (
+    <div className='gap-2 flex flex-col'>
+      <p className='field-label'>LOCATION</p>
+      <div className='flex items-center'>
+        <div className='iconholder'>
+          <Locate color='white' size={16} className=''/>
         </div>
-    )
+        <input
+          ref={inputRef}
+          className="BoxField"
+          name="location"
+          type='text'
+          value={Location}
+          placeholder='Search for a location...'
+          onChange={(e) => setLocation(e.target.value)}
+        />
+      </div>
+    </div>
+  );
 }
 
 function AccessField({Access,setAccess}:AccessFieldprops){
@@ -299,6 +411,8 @@ type CreateEventProps = {
     access_type?: string;
     category?: string;
     description?: string;
+    field_name?: string;   
+    field_link?: string;
   };
 }
 
@@ -314,6 +428,8 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: Cr
   const [Event, setEvent] = useState<string>(initialData?.category || '');
   const [documents, setDocuments] = useState<(File | null)[]>([null, null]);
   const [image, setImage] = useState<(File | null)[]>([null, null]);
+  const [fieldName, setFieldName] = useState<string>(initialData?.field_name || '');
+  const [fieldLink, setFieldLink] = useState<string>(initialData?.field_link || '');
 
   if (!isOpen) return null;
 
@@ -354,6 +470,8 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: Cr
     formData.append("category", Event);
     formData.append("description", Des);
     formData.append("community_id", communityId.toString());
+    formData.append("field_name", fieldName);
+    formData.append("field_link", fieldLink);
 
     image.forEach((img) => { if (img) formData.append("image", img); });
     documents.forEach((doc) => { if (doc) formData.append("documents", doc); });
@@ -541,6 +659,11 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: Cr
           color: #9ca3af;
           transition: background 0.2s, color 0.2s, transform 0.2s;
         }
+        .pac-container {
+          z-index: 99999 !important;
+          border-radius: 8px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
         .ce-close-btn:hover {
           background: #fee2e2;
           color: #ef4444;
@@ -580,6 +703,8 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: Cr
             <AccessField Access={Access} setAccess={setAccess} />
             <EventField Event={Event} setEvent={setEvent} />
             <DescriptionField Des={Des} setDes={setDes} />
+            <FieldNameField fieldName={fieldName} setFieldName={setFieldName} />
+            <FieldLinkField fieldLink={fieldLink} setFieldLink={setFieldLink} />
 
             <div className="flex flex-col md:flex-row gap-8 mt-2">
               <ImageUpload image={image} setImage={setImage} />

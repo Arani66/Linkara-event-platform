@@ -1,4 +1,5 @@
-import { Clock, MoreVertical } from "lucide-react";
+import { Clock, MoreVertical, LinkIcon, FileText } from "lucide-react";
+
 import { useTheme } from "../App";
 import React, { useState, useRef, useEffect } from "react";
 export interface EventPostCardProps {
@@ -10,6 +11,8 @@ export interface EventPostCardProps {
   document_urls?: string[];
   communityName?: string;
   createdAt?: string;
+  label?: string;
+  link?: string;
   onEdit?: (id: number) => void;
   onDelete?: (id: number) => void;
 }
@@ -23,6 +26,8 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
   document_urls = [],
   communityName = "Community",
   createdAt,
+  label,
+  link,
   onEdit,
   onDelete,
 }) => {
@@ -61,7 +66,6 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
     }
   };
 
-  // ✅ Match middle panel background color
   const cardBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
   const textColor = isDarkMode ? "text-gray-200" : "text-gray-800";
   const descColor = isDarkMode ? "text-gray-300" : "text-gray-700";
@@ -71,7 +75,7 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
 
   return (
     <div className={`${cardBg} rounded-xl overflow-hidden relative`}>
-      {/* ✅ Three Dot Menu - Top Right */}
+      {/* Three Dot Menu - Top Right */}
       <div className="absolute top-3 right-3 z-10">
         <button
           onClick={() => setMenuOpen((prev) => !prev)}
@@ -115,6 +119,7 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
           </div>
         )}
       </div>
+
       {/* Post Image */}
       {image && (
         <img src={image} alt={heading} className="w-full h-72 object-cover" />
@@ -122,21 +127,25 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
 
       {/* Post Content */}
       <div className="p-5">
-        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>{heading}</h3>
+        <h3 className={`text-xl font-bold mb-3 ${textColor}`}>{heading || description}</h3>
         <p className={`text-sm whitespace-pre-line leading-relaxed ${descColor}`}>
           {description}
         </p>
-        {tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-4">
-            {tags.map((tag, idx) => (
-              <span key={idx} className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}>
-                {tag}
-              </span>
-            ))}
-          </div>
+
+        {/* Link */}
+        {link && (
+          <a
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`flex items-center gap-2 mt-4 text-sm font-medium text-blue-500 hover:text-blue-600 hover:underline transition-colors`}
+          >
+            <LinkIcon size={14} />
+            {label || link}
+          </a>
         )}
 
-        {/* PDF ATTACHMENT SECTION */}
+        {/* PDF Attachments */}
         {document_urls.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
             {document_urls.map((doc, index) => {
@@ -147,12 +156,27 @@ const EventPostCard: React.FC<EventPostCardProps> = ({
                   href={docLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${isDarkMode ? "bg-[#0a8ab5]/20 text-[#0a8ab5] hover:bg-[#0a8ab5]/40" : "bg-[#04445f]/10 text-[#04445f] hover:bg-[#04445f]/20"}`}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    isDarkMode
+                      ? "bg-[#0a8ab5]/20 text-[#0a8ab5] hover:bg-[#0a8ab5]/40"
+                      : "bg-[#04445f]/10 text-[#04445f] hover:bg-[#04445f]/20"
+                  }`}
                 >
-                  View Attachment {document_urls.length > 1 ? index + 1 : ''}
+                  <FileText size={12} />
+                  {document_urls.length > 1 ? `Document ${index + 1}` : 'Document'}
                 </a>
               );
             })}
+          </div>
+        )}
+
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {tags.map((tag, idx) => (
+              <span key={idx} className={`text-xs font-medium px-3 py-1 rounded-full ${tagBg} ${tagText}`}>
+                {tag}
+              </span>
+            ))}
           </div>
         )}
       </div>
