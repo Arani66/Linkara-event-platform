@@ -4,7 +4,8 @@ import { ChevronDown, Send } from 'lucide-react';
 import SponsorTopBar from '../../components/sponsor/SponsorTopbar';
 import SponsorSidebar from '../../components/sponsor/SponsorSidebar';
 import { adminAPI, AdminSponsor } from '../../api/admin.api';
-import LinkaraAIWidget from '../../components/sponsor/LinkaraAIWidget';
+import ChatbotWidget from '../../components/sponsor/ChatbotWidget';
+import { useTheme } from '../../App';
 
 // --- Types ---
 interface Sponsor {
@@ -102,12 +103,12 @@ const LeaderboardGrid = styled.div`
     }
 `;
 
-const LeaderboardCard = styled.div<{ $tier: string }>`
+const LeaderboardCard = styled.div<{ $tier: string; $dark: boolean }>`
     position: relative;
     background-color: white;
     border-radius: 1rem;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    border: 2px solid ${(props: { $tier: string }) => getTierStyles(props.$tier).border};
+    border: 2px solid ${({ $tier }) => getTierStyles($tier).border};
     padding: 1.5rem;
     transition: transform 0.2s;
 
@@ -117,7 +118,7 @@ const LeaderboardCard = styled.div<{ $tier: string }>`
 `;
 
 const TierBadge = styled.span<{ $tier: string }>`
-    background-color: ${(props: { $tier: string }) => getTierStyles(props.$tier).bg};
+    background-color: ${({ $tier }) => getTierStyles($tier).bg};
     color: white;
     font-size: 0.75rem;
     font-weight: 600;
@@ -162,7 +163,7 @@ const LargeLogo = styled.div`
 const SponsorName = styled.h3`
     font-size: 1.25rem;
     font-weight: 700;
-    color: #1f2937;
+    color: ${({ $dark }) => ($dark ? '#f9fafb' : '#1f2937')};
     margin-bottom: 0.25rem;
 `;
 
@@ -185,16 +186,16 @@ const StatRow = styled.div`
     font-size: 0.875rem;
 `;
 
-const StatLabel = styled.span`
-    color: #4b5563;
+const StatLabel = styled.span<{ $dark: boolean }>`
+    color: ${({ $dark }) => ($dark ? '#9ca3af' : '#4b5563')};
 `;
 
-const StatValue = styled.span`
+const StatValue = styled.span<{ $dark: boolean }>`
     font-weight: 600;
-    color: #1f2937;
+    color: ${({ $dark }) => ($dark ? '#f9fafb' : '#1f2937')};
 `;
 
-const MoreInfoButton = styled.button`
+const MoreInfoButton = styled.button<{ $dark: boolean }>`
     margin-top: 1rem;
     font-size: 0.875rem;
     color: #2563eb;
@@ -213,7 +214,7 @@ const MoreInfoButton = styled.button`
 const RotateIcon = styled.div<{ $expanded: boolean }>`
     display: flex;
     transition: transform 0.2s;
-    transform: ${(props: { $expanded: boolean }) => props.$expanded ? 'rotate(180deg)' : 'rotate(0deg)'};
+    transform: ${({ $expanded }) => ($expanded ? 'rotate(180deg)' : 'rotate(0deg)')};
 `;
 
 const AllSponsorsSection = styled.div`
@@ -234,7 +235,7 @@ const SectionTitleIcon = styled.div`
 const SectionTitle = styled.h2`
     font-size: 1.25rem;
     font-weight: 700;
-    color: #1f2937;
+    color: ${({ $dark }) => ($dark ? '#f9fafb' : '#1f2937')};
 
     @media (min-width: 768px) {
         font-size: 1.5rem;
@@ -308,14 +309,14 @@ const NameRow = styled.div`
 const RowSponsorName = styled.h3`
     font-size: 1.125rem;
     font-weight: 700;
-    color: #1f2937;
+    color: ${({ $dark }) => ($dark ? '#f9fafb' : '#1f2937')};
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 `;
 
 const RowTierBadge = styled.span<{ $tier: string }>`
-    background-color: ${(props: { $tier: string }) => getTierStyles(props.$tier).bg};
+    background-color: ${({ $tier }) => getTierStyles($tier).bg};
     color: white;
     font-size: 0.75rem;
     font-weight: 600;
@@ -368,6 +369,7 @@ const SendProposalButton = styled.button`
 
 // --- Component ---
 const SponsorDashboard = () => {
+    const { isDarkMode } = useTheme();
     const [expandedCard, setExpandedCard] = useState<string | null>(null);
 
     const defaultSponsors: Sponsor[] = [
@@ -427,7 +429,7 @@ const SponsorDashboard = () => {
     const allSponsors = sponsors.slice(3);
 
     return (
-        <div className="flex h-screen bg-gray-100">
+        <div className={`flex h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gray-100'}`}>
             <SponsorSidebar />
             <div className="flex-1 flex flex-col h-full relative">
                 <SponsorTopBar />
@@ -437,16 +439,16 @@ const SponsorDashboard = () => {
                         <HeaderSection>
                             <HeaderTitleRow>
                                 <TitleIcon>🏆</TitleIcon>
-                                <Title>Top Sponsors LeaderBoard</Title>
+                                <Title $dark={isDarkMode}>Top Sponsors LeaderBoard</Title>
                             </HeaderTitleRow>
-                            <Subtitle>
+                            <Subtitle $dark={isDarkMode}>
                                 Celebrating our amazing sponsors who make incredible events possible. Their support help us
                                 bring communities together and create unforgettable experiences
                             </Subtitle>
                         </HeaderSection>
 
                         {loading && (
-                            <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>
+                            <div style={{ textAlign: 'center', padding: '2rem', color: isDarkMode ? '#9ca3af' : '#6b7280' }}>
                                 Loading sponsors...
                             </div>
                         )}
@@ -472,16 +474,16 @@ const SponsorDashboard = () => {
                                             <SponsorCategory>{sponsor.category}</SponsorCategory>
                                             <StatsContainer>
                                                 <StatRow>
-                                                    <StatLabel>Total sponsored</StatLabel>
-                                                    <StatValue>{sponsor.totalSponsored}</StatValue>
+                                                    <StatLabel $dark={isDarkMode}>Total sponsored</StatLabel>
+                                                    <StatValue $dark={isDarkMode}>{sponsor.totalSponsored}</StatValue>
                                                 </StatRow>
                                                 <StatRow>
-                                                    <StatLabel>Events</StatLabel>
-                                                    <StatValue>{sponsor.events}</StatValue>
+                                                    <StatLabel $dark={isDarkMode}>Events</StatLabel>
+                                                    <StatValue $dark={isDarkMode}>{sponsor.events}</StatValue>
                                                 </StatRow>
                                                 <StatRow>
-                                                    <StatLabel>People reached</StatLabel>
-                                                    <StatValue>{sponsor.peopleReached}</StatValue>
+                                                    <StatLabel $dark={isDarkMode}>People reached</StatLabel>
+                                                    <StatValue $dark={isDarkMode}>{sponsor.peopleReached}</StatValue>
                                                 </StatRow>
                                             </StatsContainer>
                                             <MoreInfoButton onClick={() => setExpandedCard(expandedCard === sponsor.id ? null : sponsor.id)}>
@@ -501,11 +503,11 @@ const SponsorDashboard = () => {
                             <AllSponsorsSection>
                                 <SectionHeader>
                                     <SectionTitleIcon>🎁</SectionTitleIcon>
-                                    <SectionTitle>All Sponsors</SectionTitle>
+                                    <SectionTitle $dark={isDarkMode}>All Sponsors</SectionTitle>
                                 </SectionHeader>
                                 <SponsorsList>
                                     {allSponsors.map((sponsor) => (
-                                        <SponsorRowCard key={sponsor.id}>
+                                        <SponsorRowCard key={sponsor.id} $dark={isDarkMode}>
                                             <RowContent>
                                                 <SponsorInfoGroup>
                                                     <LogoCircle>{sponsor.logo}</LogoCircle>
@@ -514,21 +516,21 @@ const SponsorDashboard = () => {
                                                             <RowSponsorName>{sponsor.name}</RowSponsorName>
                                                             <RowTierBadge $tier={sponsor.tier}>{sponsor.tier}</RowTierBadge>
                                                         </NameRow>
-                                                        <SponsorCategory style={{ margin: 0 }}>{sponsor.category}</SponsorCategory>
+                                                        <SponsorCategory $dark={isDarkMode} style={{ margin: 0 }}>{sponsor.category}</SponsorCategory>
                                                     </NameTierGroup>
                                                 </SponsorInfoGroup>
                                                 <StatsGroup>
                                                     <StatItem>
-                                                        <StatItemLabel>Sponsored</StatItemLabel>
-                                                        <StatValue>{sponsor.totalSponsored}</StatValue>
+                                                        <StatItemLabel $dark={isDarkMode}>Sponsored</StatItemLabel>
+                                                        <StatValue $dark={isDarkMode}>{sponsor.totalSponsored}</StatValue>
                                                     </StatItem>
                                                     <StatItem>
-                                                        <StatItemLabel>Events</StatItemLabel>
-                                                        <StatValue>{sponsor.events}</StatValue>
+                                                        <StatItemLabel $dark={isDarkMode}>Events</StatItemLabel>
+                                                        <StatValue $dark={isDarkMode}>{sponsor.events}</StatValue>
                                                     </StatItem>
                                                     <StatItem>
-                                                        <StatItemLabel>Reach</StatItemLabel>
-                                                        <StatValue>{sponsor.peopleReached}</StatValue>
+                                                        <StatItemLabel $dark={isDarkMode}>Reach</StatItemLabel>
+                                                        <StatValue $dark={isDarkMode}>{sponsor.peopleReached}</StatValue>
                                                     </StatItem>
                                                     <SendProposalButton>
                                                         <Send size={16} />
