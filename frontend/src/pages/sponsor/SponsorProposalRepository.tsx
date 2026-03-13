@@ -148,7 +148,8 @@ const SponsorProposalRepository: React.FC = () => {
   };
 
   const handleViewPDF = (pdfUrl: string) => {
-    window.open(`http://localhost:5001${pdfUrl}`, "_blank");
+    const url = pdfUrl.startsWith('http') ? pdfUrl : `http://localhost:5001${pdfUrl}`;
+    window.open(url, "_blank");
   };
 
   /* ---------- Inline cards renderer ---------- */

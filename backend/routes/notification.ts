@@ -5,7 +5,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-// Get all notifications
+// Get all notifications for the logged-in user
 router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const user_id = req.user?.id;
@@ -41,6 +41,50 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   }
 });
 
+// IMPORTANT: specific named routes MUST come before /:id to avoid Express
+// matching the literal string as an id parameter.
+
+// Get unread notification count
+router.get('/unread-count', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const user_id = req.user?.id;
+
+    const result = await db.query(
+      'SELECT COUNT(*) as count FROM notifications WHERE user_id = $1 AND is_read = false',
+      [user_id]
+    );
+
+    return res.json({
+      success: true,
+      data: { count: parseInt(result.rows[0]?.count) || 0 },
+    });
+  } catch (error) {
+    console.error('Get unread count error:', error);
+    return res.status(500).json({ error: 'Failed to get unread count' });
+  }
+});
+
+// Mark all notifications as read
+router.put('/read-all', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const user_id = req.user?.id;
+
+    const result = await db.query(
+      'UPDATE notifications SET is_read = true WHERE user_id = $1 AND is_read = false RETURNING id',
+      [user_id]
+    );
+
+    return res.json({
+      success: true,
+      data: { count: result.rows.length },
+      message: `${result.rows.length} notifications marked as read`,
+    });
+  } catch (error) {
+    console.error('Mark all read error:', error);
+    return res.status(500).json({ error: 'Failed to mark all as read' });
+  }
+});
+
 // Get notification by ID
 router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -56,17 +100,14 @@ router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Notification not found' });
     }
 
-    return res.json({
-      success: true,
-      data: result.rows[0],
-    });
+    return res.json({ success: true, data: result.rows[0] });
   } catch (error) {
     console.error('Get notification error:', error);
     return res.status(500).json({ error: 'Failed to fetch notification' });
   }
 });
 
-// Mark notification as read
+// Mark a single notification as read
 router.put('/:id/read', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -92,28 +133,7 @@ router.put('/:id/read', authenticate, async (req: AuthRequest, res: Response) =>
   }
 });
 
-// Mark all notifications as read
-router.put('/read-all', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const user_id = req.user?.id;
-
-    const result = await db.query(
-      'UPDATE notifications SET is_read = true WHERE user_id = $1 AND is_read = false RETURNING id',
-      [user_id]
-    );
-
-    return res.json({
-      success: true,
-      data: { count: result.rows.length },
-      message: `${result.rows.length} notifications marked as read`,
-    });
-  } catch (error) {
-    console.error('Mark all read error:', error);
-    return res.status(500).json({ error: 'Failed to mark all as read' });
-  }
-});
-
-// Delete notification
+// Delete a notification
 router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -128,35 +148,10 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Notification not found' });
     }
 
-    return res.json({
-      success: true,
-      message: 'Notification deleted',
-    });
+    return res.json({ success: true, message: 'Notification deleted' });
   } catch (error) {
     console.error('Delete notification error:', error);
     return res.status(500).json({ error: 'Failed to delete notification' });
-  }
-});
-
-// Get unread count
-router.get('/unread-count', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const user_id = req.user?.id;
-
-    const result = await db.query(
-      'SELECT COUNT(*) as count FROM notifications WHERE user_id = $1 AND is_read = false',
-      [user_id]
-    );
-
-    return res.json({
-      success: true,
-      data: {
-        count: parseInt(result.rows[0]?.count) || 0,
-      },
-    });
-  } catch (error) {
-    console.error('Get unread count error:', error);
-    return res.status(500).json({ error: 'Failed to get unread count' });
   }
 });
 

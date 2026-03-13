@@ -20,9 +20,11 @@ import {
 } from "lucide-react";
 import { useTheme } from "../../App";
 import { motion, AnimatePresence } from "framer-motion";
-import type { JoinRequest } from "../../types/notification";
+import type { JoinRequest, AppNotification } from "../../types/notification";
 import { joinRequestAPI } from "../../api/joinRequest.api";
+import { notificationAPI } from "../../api/notification.api";
 import { useNavigate, useLocation } from "react-router-dom";
+import MeetingSettingsModal from "./MeetingSettingsModal";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -57,23 +59,6 @@ const IconButton: React.FC<IconButtonProps> = ({
   );
 };
 
-const NotificationIcon = ({ type }: { type: string }) => {
-  const { isDarkMode } = useTheme();
-  const icons = {
-    JOIN_REQUEST: (
-      <CircleUser
-        size={16}
-        className={`${isDarkMode ? "text-blue-400" : "text-[#04445F]"} flex-shrink-0`}
-      />
-    ),
-    PROPOSAL: (
-      <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />
-    ),
-    SYSTEM: <Clock size={16} className="text-amber-500 flex-shrink-0" />,
-  };
-  return icons[type as keyof typeof icons] || icons.SYSTEM;
-};
-
 const SearchBar: React.FC<{
   searchText: string;
   setSearchText: (text: string) => void;
@@ -102,11 +87,20 @@ const SearchBar: React.FC<{
 
 const NotificationPanel: React.FC<{
   notifications: JoinRequest[];
+  sysNotifications: AppNotification[];
   onAccept?: (id: number) => void;
   onReject?: (id: number) => void;
+  onMarkRead?: (id: number) => void;
   isDarkMode: boolean;
   unreadCount: number;
-}> = ({ notifications, onAccept, onReject, isDarkMode }) => (
+}> = ({
+  notifications,
+  sysNotifications,
+  onAccept,
+  onReject,
+  onMarkRead,
+  isDarkMode,
+}) => (
   <motion.div
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
@@ -123,26 +117,75 @@ const NotificationPanel: React.FC<{
       }`}
     >
       <span className="text-xs font-bold uppercase tracking-wider">
-        Join Requests
+        Notifications
       </span>
     </div>
     <div className="max-h-80 overflow-y-auto">
-      {notifications.length === 0 ? (
+      {notifications.length === 0 && sysNotifications.length === 0 ? (
         <div className="p-8 text-center text-sm text-gray-500">
-          No join requests
+          No new notifications
         </div>
       ) : (
         <>
+          {/* System/meeting notifications at the top */}
+          {sysNotifications
+            .filter((n) => n.type !== "JOIN_REQUEST")
+            .slice(0, 5)
+            .map((n) => {
+              const isMeeting = n.type === "meeting";
+              const formattedTime = new Date(n.created_at).toLocaleString([], {
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              return (
+                <div
+                  key={`sys-${n.id}`}
+                  onClick={() => !n.is_read && onMarkRead?.(n.id)}
+                  className={`p-4 border-b last:border-0 cursor-pointer ${
+                    isDarkMode ? "border-gray-700" : "border-gray-200"
+                  } ${!n.is_read ? (isDarkMode ? "bg-gray-700/50" : "bg-blue-50/60") : ""}`}
+                >
+                  <div className="flex gap-3 items-start">
+                    <div className="mt-0.5 flex-shrink-0">
+                      {isMeeting ? (
+                        <Calendar size={16} className="text-blue-400" />
+                      ) : (
+                        <Clock size={16} className="text-amber-500" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p
+                        className={`text-xs leading-snug ${isDarkMode ? "text-gray-200" : "text-gray-800"}`}
+                      >
+                        {n.message}
+                      </p>
+                      <span className="text-[10px] text-gray-400 mt-1 block">
+                        {formattedTime}
+                      </span>
+                    </div>
+                    {!n.is_read && (
+                      <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1" />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          {/* Join requests */}
           {notifications.slice(0, 3).map((n) => (
             <div
-              key={n.id}
+              key={`jr-${n.id}`}
               className={`p-4 border-b last:border-0 ${
                 isDarkMode ? "border-gray-700" : "border-gray-200"
               }`}
             >
               <div className="flex gap-3">
                 <div className="mt-1">
-                  <NotificationIcon type="JOIN_REQUEST" />
+                  <CircleUser
+                    size={16}
+                    className={isDarkMode ? "text-blue-400" : "text-[#04445F]"}
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p
@@ -180,7 +223,9 @@ const NotificationPanel: React.FC<{
               className={`p-3 text-center border-t ${isDarkMode ? "border-gray-700" : "border-gray-200"}`}
             >
               <button
-                onClick={() => console.log("Navigate to full requests page")}
+                onClick={() => {
+                  console.log("Navigate to full requests page");
+                }}
                 className={`text-xs font-bold hover:underline ${isDarkMode ? "text-blue-400" : "text-blue-600"}`}
               >
                 View all {notifications.length} requests
@@ -196,7 +241,8 @@ const NotificationPanel: React.FC<{
 const ProfileDropdown: React.FC<{
   isDarkMode: boolean;
   onLogout: () => void;
-}> = ({ isDarkMode, onLogout }) => (
+  onOpenMeeting: () => void;
+}> = ({ isDarkMode, onLogout, onOpenMeeting }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -206,21 +252,27 @@ const ProfileDropdown: React.FC<{
     }`}
   >
     <div className="py-2">
-      {[
-        { icon: CircleUser, label: "My Profile" },
-        { icon: Settings, label: "Settings" },
-      ].map(({ icon: Icon, label }) => (
-        <button
-          key={label}
-          className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
-            isDarkMode
-              ? "hover:bg-gray-700 text-gray-200"
-              : "hover:bg-gray-100 text-[#04445F]"
-          }`}
-        >
-          <Icon size={16} /> {label}
-        </button>
-      ))}
+      <button
+        className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
+          isDarkMode
+            ? "hover:bg-gray-700 text-gray-200"
+            : "hover:bg-gray-100 text-[#04445F]"
+        }`}
+      >
+        <CircleUser size={16} /> My Profile
+      </button>
+
+      <button
+        onClick={onOpenMeeting}
+        className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
+          isDarkMode
+            ? "hover:bg-gray-700 text-gray-200"
+            : "hover:bg-gray-100 text-[#04445F]"
+        }`}
+      >
+        <Settings size={16} /> Meeting
+      </button>
+
       <div
         className={`h-px my-1 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
       />
@@ -245,6 +297,7 @@ const MobileMenu: React.FC<{
   showCreateButton?: boolean;
   onLogout: () => void;
   currentPage: string;
+  onOpenMeeting: () => void;
 }> = ({
   isDarkMode,
   unreadCount,
@@ -254,6 +307,7 @@ const MobileMenu: React.FC<{
   showCreateButton,
   onLogout,
   currentPage,
+  onOpenMeeting,
 }) => {
   const navigate = useNavigate();
 
@@ -317,23 +371,47 @@ const MobileMenu: React.FC<{
           <Calendar size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
           <span className="font-bold">Calendar</span>
         </button>
-        {[
-          { icon: CircleUser, label: "My Profile" },
-          { icon: HelpCircle, label: "Help" },
-          { icon: Settings, label: "Settings" },
-        ].map(({ icon: Icon, label }) => (
-          <button
-            key={label}
-            className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
-              isDarkMode
-                ? "hover:bg-gray-700 text-gray-200"
-                : "hover:bg-gray-100 text-[#04445F]"
-            }`}
-          >
-            <Icon size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
-            <span className="font-bold">{label}</span>
-          </button>
-        ))}
+        <button
+          className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-[#04445F]"
+          }`}
+        >
+          <CircleUser
+            size={18}
+            className={isDarkMode ? "" : "text-[#04445F]"}
+          />
+          <span className="font-bold">My Profile</span>
+        </button>
+
+        <button
+          className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-[#04445F]"
+          }`}
+        >
+          <HelpCircle
+            size={18}
+            className={isDarkMode ? "" : "text-[#04445F]"}
+          />
+          <span className="font-bold">Help</span>
+        </button>
+
+        <button
+          onClick={() => {
+            onOpenMeeting();
+          }}
+          className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-[#04445F]"
+          }`}
+        >
+          <Settings size={18} className={isDarkMode ? "" : "text-[#04445F]"} />
+          <span className="font-bold">Meeting</span>
+        </button>
         <div
           className={`h-px my-2 ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}
         />
@@ -387,29 +465,75 @@ const CommunityTopBar = forwardRef(
     const [profileOpen, setProfileOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [meetingOpen, setMeetingOpen] = useState(false);
 
-    const [joinRequests, setJoinRequests] = useState<JoinRequest[]>(notifications);
+    const [joinRequests, setJoinRequests] =
+      useState<JoinRequest[]>(notifications);
+    const [sysNotifications, setSysNotifications] = useState<AppNotification[]>(
+      [],
+    );
+    const [sysUnreadCount, setSysUnreadCount] = useState(0);
 
     const notifRef = useRef<HTMLDivElement>(null);
     const profileRef = useRef<HTMLDivElement>(null);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
 
-    // ✅ FIXED: correct URL /api/join-requests (was /api/joinRequests)
     useEffect(() => {
       const fetchRequests = async () => {
         try {
-          const res = await fetch('/api/join-requests', {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-          });
-          const data = await res.json();
-          if (data.success) setJoinRequests(data.data);
+          // The API helper automatically unwraps the JSON
+          const requests = await joinRequestAPI.getAll();
+
+          if (Array.isArray(requests)) {
+            setJoinRequests(requests);
+          }
         } catch (error) {
           console.error("Failed to fetch requests", error);
         }
       };
       fetchRequests();
     }, []);
+
+    // Fetch system notifications (meeting bookings etc.) with polling
+    useEffect(() => {
+      const fetchNotifications = async () => {
+        try {
+          const notifs = await notificationAPI.getAll();
+
+          // Filter out the join request spam
+          const pureSysNotifs = notifs.filter(
+            (n: any) => n.type !== "JOIN_REQUEST",
+          );
+
+          // Now, only save the REAL notifications to state
+          setSysNotifications(pureSysNotifs);
+
+          // And the badge will only count the REAL unread notifications!
+          setSysUnreadCount(
+            pureSysNotifs.filter((n: any) => !n.is_read).length,
+          );
+        } catch (e) {
+          console.error("Failed to fetch notifications", e);
+        }
+      };
+
+      fetchNotifications();
+      const interval = setInterval(fetchNotifications, 30000);
+      return () => clearInterval(interval);
+    }, []);
+
+    const handleMarkRead = async (id: number) => {
+      try {
+        await notificationAPI.markAsRead(id);
+        setSysNotifications((prev) =>
+          prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)),
+        );
+        setSysUnreadCount((prev) => Math.max(0, prev - 1));
+      } catch (e) {
+        console.error("Failed to mark notification read", e);
+      }
+    };
 
     useEffect(() => {
       setJoinRequests(notifications);
@@ -428,7 +552,8 @@ const CommunityTopBar = forwardRef(
           setSearchOpen(false);
       };
       document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
+      return () =>
+        document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
     // Delegate to parent — CommunityAdminHomePage handles the API call
@@ -437,18 +562,18 @@ const CommunityTopBar = forwardRef(
       onAccept?.(id);
     };
 
-const handleRejectRequest = (id: number) => {
+    const handleRejectRequest = (id: number) => {
       // 1. Stop and ask for confirmation FIRST!
       const isConfirmed = window.confirm(
-        "Are you sure you want to reject this request? \n\nWarning: This will permanently block this user from ever requesting to join this community again."
+        "Are you sure you want to reject this request? \n\nWarning: This will permanently block this user from ever requesting to join this community again.",
       );
 
       // 2. If they click "Cancel", stop everything. Don't remove it, don't tell the backend.
-      if (!isConfirmed) return; 
+      if (!isConfirmed) return;
 
       // 3. If they click "OK", instantly hide the notification from the screen (Optimistic UI)
       setJoinRequests((prev) => prev.filter((req) => req.id !== id));
-      
+
       // 4. Tell the backend to officially ban them
       onReject?.(id);
     };
@@ -472,7 +597,10 @@ const handleRejectRequest = (id: number) => {
       });
     }, []);
 
-    const handleNotificationAction = (id: number, action: "accept" | "reject") => {
+    const handleNotificationAction = (
+      id: number,
+      action: "accept" | "reject",
+    ) => {
       if (action === "accept") {
         handleAcceptRequest(id);
       } else {
@@ -480,7 +608,7 @@ const handleRejectRequest = (id: number) => {
       }
     };
 
-    const unreadCount = joinRequests.length;
+    const unreadCount = joinRequests.length + sysUnreadCount;
 
     return (
       <div
@@ -556,8 +684,16 @@ const handleRejectRequest = (id: number) => {
                         isDarkMode ? "text-gray-200" : "text-[#04445F]"
                       }`}
                     />
-                    <button onClick={() => setSearchOpen(false)} className="ml-2">
-                      <X size={20} className={isDarkMode ? "text-gray-400" : "text-gray-600"} />
+                    <button
+                      onClick={() => setSearchOpen(false)}
+                      className="ml-2"
+                    >
+                      <X
+                        size={20}
+                        className={
+                          isDarkMode ? "text-gray-400" : "text-gray-600"
+                        }
+                      />
                     </button>
                   </div>
                 </motion.div>
@@ -588,7 +724,10 @@ const handleRejectRequest = (id: number) => {
           <IconButton icon={isDarkMode ? Sun : Moon} onClick={toggleTheme} />
 
           <div className="hidden md:block xl:hidden">
-            <IconButton icon={Calendar} onClick={() => setIsRightPanelOpen(true)} />
+            <IconButton
+              icon={Calendar}
+              onClick={() => setIsRightPanelOpen(true)}
+            />
           </div>
 
           <div className="hidden md:flex items-center gap-2">
@@ -602,8 +741,10 @@ const handleRejectRequest = (id: number) => {
                 {notifOpen && (
                   <NotificationPanel
                     notifications={joinRequests}
+                    sysNotifications={sysNotifications}
                     onAccept={handleAcceptRequest}
                     onReject={handleRejectRequest}
+                    onMarkRead={handleMarkRead}
                     isDarkMode={isDarkMode}
                     unreadCount={unreadCount}
                   />
@@ -621,7 +762,9 @@ const handleRejectRequest = (id: number) => {
               }}
             >
               <div className="text-right cursor-default hidden lg:block">
-                <p className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
+                <p
+                  className={`text-xs font-bold leading-none ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
+                >
                   {userInfo.name}
                 </p>
                 <span className="text-[10px] text-gray-500 font-medium">
@@ -640,7 +783,14 @@ const handleRejectRequest = (id: number) => {
               </button>
               <AnimatePresence>
                 {profileOpen && (
-                  <ProfileDropdown isDarkMode={isDarkMode} onLogout={handleLogout} />
+                  <ProfileDropdown
+                    isDarkMode={isDarkMode}
+                    onLogout={handleLogout}
+                    onOpenMeeting={() => {
+                      setProfileOpen(false);
+                      setMeetingOpen(true);
+                    }}
+                  />
                 )}
               </AnimatePresence>
             </div>
@@ -672,6 +822,10 @@ const handleRejectRequest = (id: number) => {
                   }}
                   onLogout={handleLogout}
                   currentPage={location.pathname}
+                  onOpenMeeting={() => {
+                    setMobileMenuOpen(false);
+                    setMeetingOpen(true);
+                  }}
                 />
               )}
             </AnimatePresence>
@@ -700,64 +854,30 @@ const handleRejectRequest = (id: number) => {
                           : "border-gray-200 bg-gray-50"
                       }`}
                     >
-                      <span className={`text-sm font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}>
+                      <span
+                        className={`text-sm font-bold ${isDarkMode ? "text-white" : "text-[#04445F]"}`}
+                      >
                         Join Requests
                       </span>
                       <button onClick={() => setNotifOpen(false)}>
-                        <X size={20} className={isDarkMode ? "text-gray-400" : "text-[#04445F]"} />
+                        <X
+                          size={20}
+                          className={
+                            isDarkMode ? "text-gray-400" : "text-[#04445F]"
+                          }
+                        />
                       </button>
                     </div>
                     <div className="overflow-y-auto h-full pb-20">
-                      {joinRequests.length === 0 ? (
-                        <div className="p-8 text-center text-sm text-gray-500">
-                          No join requests
-                        </div>
-                      ) : (
-                        joinRequests.map((n) => (
-                          <div
-                            key={n.id}
-                            className={`p-4 border-b last:border-0 ${
-                              isDarkMode ? "border-gray-700" : "border-gray-200"
-                            }`}
-                          >
-                            <div className="flex gap-3">
-                              <div className="mt-1">
-                                <NotificationIcon type="JOIN_REQUEST" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className={`text-sm font-bold leading-snug break-words ${
-                                  isDarkMode ? "text-gray-200" : "text-[#04445F]"
-                                }`}>
-                                  {n.name} wants to join
-                                </p>
-                                <span className="text-xs text-gray-500 mt-1 block">
-                                  {n.email}
-                                </span>
-                                <div className="flex gap-2 mt-3">
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleNotificationAction(n.id, "accept");
-                                    }}
-                                    className="flex-1 px-3 py-2 bg-green-600 text-white text-xs font-bold rounded-lg active:bg-green-700"
-                                  >
-                                    Accept
-                                  </button>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleNotificationAction(n.id, "reject");
-                                    }}
-                                    className="flex-1 px-3 py-2 bg-red-600 text-white text-xs font-bold rounded-lg active:bg-red-700"
-                                  >
-                                    Reject
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ))
-                      )}
+                      <NotificationPanel
+                        notifications={joinRequests}
+                        sysNotifications={sysNotifications}
+                        onAccept={handleAcceptRequest}
+                        onReject={handleRejectRequest}
+                        onMarkRead={handleMarkRead}
+                        isDarkMode={isDarkMode}
+                        unreadCount={unreadCount}
+                      />
                     </div>
                   </motion.div>
                 </motion.div>
@@ -765,6 +885,11 @@ const handleRejectRequest = (id: number) => {
             </AnimatePresence>
           </div>
         </div>
+
+        <MeetingSettingsModal
+          open={meetingOpen}
+          onClose={() => setMeetingOpen(false)}
+        />
       </div>
     );
   },

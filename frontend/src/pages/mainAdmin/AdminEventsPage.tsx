@@ -25,6 +25,8 @@ interface AdminEventsPageProps {
   onEventDelete: (id: number) => void;
   onRightPanelOpen: (open: boolean) => void;
   isRightPanelOpen: boolean;
+  notifications?: { id: number; name: string; email: string; role?: string }[];
+  onNotificationClick?: (id: number) => void;
 }
 
 const AdminEventsPage: React.FC<AdminEventsPageProps> = ({
@@ -39,6 +41,8 @@ const AdminEventsPage: React.FC<AdminEventsPageProps> = ({
   onEventDelete,
   onRightPanelOpen,
   isRightPanelOpen,
+  notifications = [],
+  onNotificationClick,
 }) => {
   const { isDarkMode } = useTheme();
 
@@ -54,6 +58,8 @@ const AdminEventsPage: React.FC<AdminEventsPageProps> = ({
         onSettings={onSettings}
         onCreate={onCreate}
         setIsRightPanelOpen={onRightPanelOpen}
+        notifications={notifications}
+        onNotificationClick={onNotificationClick}
       />
 
       <div className="flex flex-1 overflow-hidden bg-inherit">

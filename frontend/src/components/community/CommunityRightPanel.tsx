@@ -50,7 +50,7 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
 
   return (
     <>
-      {/* DESKTOP */}
+      {/* DESKTOP — wider panel to fit calendar properly */}
       <aside className={`hidden lg:flex flex-col flex-shrink-0 w-80 border-l ${border} ${bg} overflow-hidden`}>
         <PanelContent
           isDarkMode={isDarkMode}
@@ -111,22 +111,25 @@ const PanelContent: React.FC<PanelContentProps> = ({
   const labelColor    = isDarkMode ? "text-slate-400"   : "text-slate-500";
 
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-3 p-3">
 
-      {/* Filter section — always shown; dropdowns show "No data available" when empty */}
-      <div className={`rounded-xl border p-4 ${sectionBg} ${sectionBorder}`}>
+      {/* Filter section */}
+      <div className={`rounded-xl border p-3 ${sectionBg} ${sectionBorder}`}>
         <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${labelColor}`}>
           Filters
         </p>
         <CommunityAdminFilter {...filterProps} />
       </div>
 
-      {/* Calendar section */}
-      <div className={`rounded-xl border p-4 ${sectionBg} ${sectionBorder}`}>
-        <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${labelColor}`}>
+      {/* Calendar section — full width, reduced padding so calendar breathes */}
+      <div className={`rounded-xl border p-2 pb-3 ${sectionBg} ${sectionBorder}`}>
+        <p className={`text-xs font-bold uppercase tracking-widest mb-1 px-1 ${labelColor}`}>
           Calendar
         </p>
-        <Calendar onDateClick={onDateClick} />
+        {/* Let calendar fill the full container width naturally */}
+        <div className="w-full">
+          <Calendar onDateClick={onDateClick} />
+        </div>
       </div>
 
     </div>

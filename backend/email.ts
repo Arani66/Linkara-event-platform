@@ -162,7 +162,70 @@ export async function sendRejectionEmail(
 
     return { success: true, messageId: info.messageId }
   } catch (error) {
-    console.error('Error sending email:', error)
+    console.error('Error sending rejection email:', error)
+    return { success: false, error }
+  }
+}
+
+export async function sendSuspensionEmail(
+  toEmail: string,
+  firstName: string,
+  role: string
+) {
+  try {
+    const transporter = await createTransporter()
+
+    const roleDisplay = role === 'community_admin' ? 'Community Admin' : 'Sponsor'
+
+    const mailOptions = {
+      from: process.env.EMAIL_FROM || '"Linkara" <noreply@linkara.com>',
+      to: toEmail,
+      subject: 'Your Linkara Account Has Been Suspended',
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: #dc2626; color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+            .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+            .footer { text-align: center; margin-top: 20px; color: #666; font-size: 14px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>Account Suspended</h1>
+            </div>
+            <div class="content">
+              <p>Hi ${firstName || 'there'},</p>
+              
+              <p>We are writing to inform you that your <strong>${roleDisplay}</strong> account on Linkara has been suspended by an administrator.</p>
+              
+              <p>Your account and associated data have been removed from the platform. If you believe this was done in error, please contact our support team for further assistance.</p>
+              
+              <p>Best regards,<br>The Linkara Team</p>
+            </div>
+            <div class="footer">
+              <p>This email was sent by Linkara. Please do not reply to this email.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `
+    }
+
+    const info = await transporter.sendMail(mailOptions)
+    
+    if (process.env.NODE_ENV === 'development' && !process.env.SMTP_HOST) {
+      console.log('📧 Suspension email sent! Preview URL: ' + nodemailer.getTestMessageUrl(info))
+    }
+
+    return { success: true, messageId: info.messageId }
+  } catch (error) {
+    console.error('Error sending suspension email:', error)
     return { success: false, error }
   }
 }

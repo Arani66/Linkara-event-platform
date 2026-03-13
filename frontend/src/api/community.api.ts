@@ -25,81 +25,124 @@ export interface CommunityMember {
   joined_at: string;
 }
 
+export interface EventItem {
+  id: number;
+  heading: string;
+  event_date: string;
+  event_time: string;
+  location: string;
+  access_type: string;
+  category: string;
+  description?: string;
+  image_urls: string[];
+  document_urls: string[];
+  created_at: string;
+}
+
+export interface PostItem {
+  id: number;
+  caption: string;
+  label?: string;
+  link?: string;
+  image_urls: string[];
+  document_urls: string[];
+  created_at: string;
+}
+
 export interface FeedItem {
   type: 'event' | 'post';
-  data: any;
+  data: EventItem | PostItem;
 }
 
 export const communityAPI = {
-  // Get all communities (public)
+
   getAll: async (): Promise<Community[]> => {
     const response = await apiClient.get('/communities');
     return response.data;
   },
 
-  // Get community by ID
   getById: async (id: number): Promise<Community> => {
     const response = await apiClient.get(`/communities/${id}`);
     return response.data;
   },
 
-  // Get community stats
   getStats: async (id?: number): Promise<CommunityStats> => {
-    const url = id ? `/communities/${id}/stats` : '/communities/stats';
-    const response = await apiClient.get(url);
+    const url = '/communities/stats';
+    const response = await apiClient.get(url, { params: id ? { community_id: id } : undefined });
     return response.data;
   },
 
-  // Get community members
   getMembers: async (id?: number): Promise<CommunityMember[]> => {
-    const url = id ? `/communities/${id}/members` : '/communities/members';
-    const response = await apiClient.get(url);
+    const url = '/communities/members';
+    const response = await apiClient.get(url, { params: id ? { community_id: id } : undefined });
     return response.data;
   },
 
-  // ✅ NEW: Remove a member from community
-  removeMember: async (userId: number): Promise<void> => {
-    await apiClient.delete(`/communities/members/${userId}`);
-  },
-
-  // Get community feed (events + posts)
-  getFeed: async (id?: number, filters?: {
-    search?: string;
-    type?: 'all' | 'events' | 'posts';
-  }): Promise<{ events: any[]; posts: any[] }> => {
-    const url = id ? `/communities/${id}/feed` : '/communities/feed';
-    const response = await apiClient.get(url, { params: filters });
-    return response.data;
-  },
-
-  // Create community (admin only)
-  create: async (data: {
-    name: string;
-    description?: string;
-    logo?: File;
-  }): Promise<Community> => {
-    const formData = new FormData();
-    formData.append('name', data.name);
-    if (data.description) formData.append('description', data.description);
-    if (data.logo) formData.append('logo', data.logo);
-
-    const response = await apiClient.post('/communities', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+  // Remove a member from community
+  removeMember: async (userId: number, communityId?: number): Promise<void> => {
+    await apiClient.delete(`/communities/members/${userId}`, {
+      params: communityId ? { community_id: communityId } : undefined,
     });
-    return response.data;
+  },
+
+  // Get community feed with full mapping to EventItem/PostItem
+  getFeed: async (
+    id?: number,
+    filters?: {
+      search?: string;
+      type?: 'all' | 'events' | 'posts';
+    }
+  ): Promise<{ events: EventItem[]; posts: PostItem[] }> => {
+    const url = '/communities/feed';
+    const params: {
+      search?: string;
+      type?: 'all' | 'events' | 'posts';
+      community_id?: number;
+    } = { ...filters };
+    if (id) {
+      params.community_id = id;
+    }
+    const response = await apiClient.get(url, { params });
+    console.log("RAW API RESPONSE:", JSON.stringify(response.data));
+    const feed = response.data;
+    console.log("FEED VARIABLE:", JSON.stringify(feed));
+
+    if (!feed) {
+      return { events: [], posts: [] };
+    }
+
+    const events: EventItem[] =
+      feed.events?.map((e: any) => ({
+        id: e.id,
+        heading: e.heading || e.title,
+        event_date: e.event_date,
+        event_time: e.event_time,
+        location: e.location,
+        access_type: e.access_type,
+        category: e.category,
+        description: e.description,
+        image_urls: e.image_urls || (e.image_url ? [e.image_url] : []),
+        document_urls: e.document_urls || [],
+        created_at: e.created_at,
+      })) || [];
+
+    const posts: PostItem[] =
+      feed.posts?.map((p: any) => ({
+        id: p.id,
+        heading: p.heading,
+        caption: p.caption,
+        label: p.label,
+        link: p.link,
+        image_urls: p.image_urls || (p.image_url ? [p.image_url] : []),
+        document_urls: p.document_urls || [],
+        created_at: p.created_at,
+      })) || [];
+
+    return { events, posts };
   },
 
   // Update community
-  update: async (id: number, data: {
-    name?: string;
-    description?: string;
-    logo?: File;
-  }): Promise<Community> => {
-    const formData = new FormData();
-    if (data.name) formData.append('name', data.name);
-    if (data.description) formData.append('description', data.description);
-    if (data.logo) formData.append('logo', data.logo);
-
+  update: async (id: number, formData: FormData): Promise<Community> => {
     const response = await apiClient.put(`/communities/${id}`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
@@ -111,10 +154,10 @@ export const communityAPI = {
     await apiClient.delete(`/communities/${id}`);
   },
 
-  // Leave a community (users)
+  // Leave a community
   leaveCommunity: async (communityId: number) => {
-    // We pass the communityId into the URL just like we did in the backend route
     const response = await apiClient.delete(`/communities/${communityId}/leave`);
     return response.data;
   },
+
 };

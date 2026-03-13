@@ -6,10 +6,11 @@ import { communityAPI, CommunityMember } from "../../api/community.api";
 
 type MembersRemoveProps = {
   memberCount: number;
-  onMemberRemoved: () => void;
+  onMemberRemoved: (newCount: number) => void;
+  previewCommunityId?: number;
 };
 
-const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount, onMemberRemoved }) => {
+const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount, onMemberRemoved, previewCommunityId }) => {
   const { isDarkMode } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [members, setMembers] = useState<CommunityMember[]>([]);
@@ -37,7 +38,7 @@ const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount, onMemberRemo
       setLoading(true);
       setError("");
       try {
-        const response = await communityAPI.getMembers();
+        const response = await communityAPI.getMembers(previewCommunityId);
         // Handle both { data: [...] } and [...] response shapes
         const data = (response as any).data ?? response;
         setMembers(Array.isArray(data) ? data : []);
@@ -48,15 +49,19 @@ const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount, onMemberRemo
       }
     };
     fetchMembers();
-  }, [isOpen]);
+  }, [isOpen, previewCommunityId]);
 
   const handleRemove = async (memberId: number, memberName: string) => {
     if (!confirm(`Remove ${memberName} from the community?`)) return;
     setRemovingId(memberId);
     try {
-      await communityAPI.removeMember(memberId);
-      setMembers((prev) => prev.filter((m) => m.id !== memberId));
-      onMemberRemoved();
+      await communityAPI.removeMember(memberId, previewCommunityId);
+      // Calculate the new array and send its length to the parent
+      setMembers((prev) => {
+        const newArray = prev.filter((m) => m.id !== memberId);
+        onMemberRemoved(newArray.length); 
+        return newArray;
+      });
     } catch (err: any) {
       alert(err?.response?.data?.error || err.message || "Failed to remove member");
     } finally {

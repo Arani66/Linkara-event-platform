@@ -29,7 +29,7 @@ app.add_middleware(
 )
 
 # JWT Configuration
-JWT_SECRET = os.getenv("JWT_SECRET", "your-secret-key-from-nodejs-backend")
+JWT_SECRET = os.getenv("JWT_SECRET", "dev_secret_change_me")
 JWT_ALGORITHM = "HS256"
 
 # ============================================================
@@ -62,19 +62,51 @@ def verify_jwt_token(authorization: str = Header(None)) -> int:
         raise HTTPException(status_code=401, detail=f"Authentication failed: {str(e)}")
 
 
-def verify_sponsor_access(user_id: int) -> dict:
-    sponsor = fetch_one(
-        """SELECT s.*, u.email, u.full_name 
-           FROM sponsors s 
-           JOIN users u ON s.user_id = u.id 
-           WHERE s.user_id = :user_id""",
-        {'user_id': user_id}
+def get_chat_user_context(user_id: int) -> dict:
+    user = fetch_one(
+        """
+        SELECT id, email, full_name, role, is_admin
+        FROM users
+        WHERE id = :user_id
+        """,
+        {"user_id": user_id}
     )
-    
-    if not sponsor:
-        raise HTTPException(status_code=403, detail="Access denied. Sponsor account required.")
-    
-    return sponsor
+
+    if not user:
+        raise HTTPException(status_code=403, detail="Access denied. User not found.")
+
+    sponsor = fetch_one(
+        """
+        SELECT id, company_name
+        FROM sponsors
+        WHERE user_id = :user_id
+        """,
+        {"user_id": user_id}
+    )
+
+    user_role = (user.get("role") or "").lower()
+
+    if sponsor:
+        return {
+            "id": user["id"],
+            "email": user.get("email"),
+            "full_name": user.get("full_name") or "User",
+            "role": "sponsor",
+            "sponsor_id": sponsor.get("id")
+        }
+
+    if user_role in ["community_admin", "admin", "platform_admin"] or bool(user.get("is_admin")):
+        return {
+            "id": user["id"],
+            "email": user.get("email"),
+            "full_name": user.get("full_name") or "User",
+            "role": "community_admin"
+        }
+
+    raise HTTPException(
+        status_code=403,
+        detail="Access denied. Sponsor or community admin account required."
+    )
 
 # ============================================================
 # HEALTH CHECK
@@ -85,7 +117,7 @@ async def root():
     return {
         "status": "Linkara AI Backend Running",
         "version": "1.0.0",
-        "agents": ["Explorer Agent"],
+        "agents": ["Explorer Agent", "Booker Agent"],
         "security": "JWT Authentication Enabled"
     }
 
@@ -109,14 +141,14 @@ async def chat_rest(
     authenticated_user_id = verify_jwt_token(authorization)
     print(f"✅ Authenticated user ID: {authenticated_user_id}")
     
-    sponsor = verify_sponsor_access(authenticated_user_id)
-    print(f"✅ Sponsor verified: {sponsor['full_name']} ({sponsor['email']})")
+    user_context = get_chat_user_context(authenticated_user_id)
+    print(f"✅ Chat user verified: {user_context['full_name']} ({user_context['email']}) role={user_context['role']}")
     
-    root_agent = create_root_agent(authenticated_user_id)
+    root_agent = create_root_agent(authenticated_user_id, user_context["role"])
     
     try:
         result = root_agent(request.message, request.history)
-        print(f"📤 Response sent to sponsor {authenticated_user_id}")
+        print(f"📤 Response sent to user {authenticated_user_id}")
         return result
     except Exception as e:
         print(f"❌ Error processing message: {e}")
@@ -149,14 +181,14 @@ async def websocket_chat(websocket: WebSocket):
             await websocket.close(code=1008)
             return
         
-        sponsor = verify_sponsor_access(user_id)
-        print(f"✅ WebSocket: Sponsor {user_id} connected")
+        user_context = get_chat_user_context(user_id)
+        print(f"✅ WebSocket: User {user_id} connected role={user_context['role']}")
         
-        root_agent = create_root_agent(user_id)
+        root_agent = create_root_agent(user_id, user_context["role"])
         
         await websocket.send_json({
             "agent": "system",
-            "message": f"👋 Welcome, {sponsor['full_name']}! I'm your AI assistant."
+            "message": f"👋 Welcome, {user_context['full_name']}! I'm your AI assistant."
         })
         
         history = []

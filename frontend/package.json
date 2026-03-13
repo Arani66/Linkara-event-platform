@@ -10,8 +10,10 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@googlemaps/js-api-loader": "^2.0.2",
     "@mui/icons-material": "^7.3.6",
     "@mui/material": "^7.3.6",
+    "@supabase/supabase-js": "^2.97.0",
     "@types/styled-components": "^5.1.36",
     "axios": "^1.13.5",
     "flowbite": "^4.0.1",
