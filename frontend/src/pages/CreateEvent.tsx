@@ -602,7 +602,7 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData, communityId }: C
           font-size: 0.9rem;
           line-height: 1.6;
           background: #f9fafb;
-          color: #111827;
+          color: #111827 !important;
           outline: none;
           transition: border-color 0.2s, box-shadow 0.2s;
         }
