@@ -112,8 +112,15 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
       const isTodayDay = isToday(day);
       const hasEvent = hasEventOnDay(day);
 
+      let hasPast = false;
+      let hasPresent = false;
+      let hasFuture = false;
       let hasOwn = false;
       let hasOther = false;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
       if (hasEvent) {
         events.forEach(event => {
           const d = getEventDate(event);
@@ -124,6 +131,13 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
           ) {
             if (event.is_own_event === false) hasOther = true;
             else hasOwn = true;
+
+            const eventTime = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+            const todayTime = today.getTime();
+
+            if (eventTime < todayTime) hasPast = true;
+            else if (eventTime === todayTime) hasPresent = true;
+            else hasFuture = true;
           }
         });
       }
@@ -176,18 +190,21 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
 
           {/* Event indicator dots */}
           {hasEvent && (
-            <Box sx={{ display: 'flex', gap: '4px', height: 6, mt: 0.5, alignItems: 'center', position: 'absolute', bottom: 4 }}>
+            <Box sx={{ display: 'flex', gap: '3px', height: 6, mt: 0.5, alignItems: 'center', position: 'absolute', bottom: 4 }}>
+              {hasPast && (
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#EF4444' }} title="Finished Event" />
+              )}
+              {hasPresent && (
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981' }} title="In Process Event" />
+              )}
+              {hasFuture && (
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#3B82F6' }} title="New Event" />
+              )}
               {hasOwn && (
-                <Box sx={{
-                  width: 6, height: 6, borderRadius: '50%',
-                  backgroundColor: '#3B82F6', // blue = own event
-                }} />
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#EAB308' }} title="My Event" />
               )}
               {hasOther && (
-                <Box sx={{
-                  width: 6, height: 6, borderRadius: '50%',
-                  backgroundColor: '#8B5CF6', // purple = other event
-                }} />
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#A855F7' }} title="Other's Event" />
               )}
             </Box>
           )}
