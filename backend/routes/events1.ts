@@ -252,7 +252,7 @@ router.get('/month', authenticate, async (req: AuthRequest, res) => {
     if (!year || !month) return res.status(400).json({ error: 'Year and month required' });
 
     const result = await pool.query(
-      `SELECT e.id, e.heading as "eventName", e.description, e.event_date as "eventDate", e.event_time as "eventTime", e.access_type,
+      `SELECT e.id, e.heading as "eventName", e.description, TO_CHAR(e.event_date, 'YYYY-MM-DD') as "eventDate", e.event_time as "eventTime", e.access_type,
               e.created_by, u.full_name as creator_name,
               (e.created_by = $4) AS is_own_event
        FROM events1 e
@@ -289,7 +289,7 @@ router.get('/date', authenticate, async (req: AuthRequest, res) => {
     if (!date) return res.status(400).json({ error: 'Date required' });
 
     const result = await pool.query(
-      `SELECT e.id, e.heading as "eventName", e.description, e.event_date as "eventDate", e.event_time as "eventTime", e.access_type,
+      `SELECT e.id, e.heading as "eventName", e.description, TO_CHAR(e.event_date, 'YYYY-MM-DD') as "eventDate", e.event_time as "eventTime", e.access_type,
               e.created_by, u.full_name as creator_name,
               (e.created_by = $3) AS is_own_event
        FROM events1 e
