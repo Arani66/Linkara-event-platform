@@ -1,5 +1,5 @@
 import React from "react";
-import { X, Filter as FilterIcon } from "lucide-react";
+import { X, Filter as FilterIcon, Info } from "lucide-react";
 import Calendar from "../Calendar";
 import CommunityAdminFilter from "./Communityadminfilter";
 
@@ -133,9 +133,24 @@ const PanelContent: React.FC<PanelContentProps> = ({
 
       {/* Calendar section — full width, reduced padding so calendar breathes */}
       <div className={`rounded-xl border p-2 pb-3 ${sectionBg} ${sectionBorder}`}>
-        <p className={`text-xs font-bold uppercase tracking-widest mb-1 px-1 ${labelColor}`}>
-          Calendar
-        </p>
+        <div className="flex items-center justify-between mb-1 px-1">
+          <p className={`text-xs font-bold uppercase tracking-widest ${labelColor}`}>
+            Calendar
+          </p>
+          <div className="relative group">
+            <Info size={14} className={`${labelColor} cursor-help transition-colors hover:text-white`} />
+            <div className={`absolute right-0 top-full mt-2 w-48 p-3 rounded-xl border shadow-2xl z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ${isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-gray-200 text-gray-600'}`}>
+              <p className="text-[10px] font-bold uppercase tracking-wider mb-2 border-b border-gray-500/20 pb-1.5">Color Legend</p>
+              <div className="space-y-2 text-xs font-medium">
+                <div className="flex items-center gap-2.5"><div className="w-2 h-2 rounded-full bg-red-500 shadow-sm shrink-0" /> Finished</div>
+                <div className="flex items-center gap-2.5"><div className="w-2 h-2 rounded-full bg-green-500 shadow-sm shrink-0" /> In Process</div>
+                <div className="flex items-center gap-2.5"><div className="w-2 h-2 rounded-full bg-blue-500 shadow-sm shrink-0" /> Upcoming</div>
+                <div className="flex items-center gap-2.5 mt-2 pt-2 border-t border-gray-500/20"><div className="w-2 h-2 rounded-full bg-yellow-500 shadow-sm shrink-0" /> My Event</div>
+                <div className="flex items-center gap-2.5"><div className="w-2 h-2 rounded-full bg-purple-500 shadow-sm shrink-0" /> Other's Event</div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div className="w-full">
           <Calendar
             events={calendarEvents}
