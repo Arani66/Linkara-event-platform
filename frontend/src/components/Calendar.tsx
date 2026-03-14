@@ -58,8 +58,11 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
 
   const getEventDate = (event: CalendarEvent): Date => {
     const raw = event.eventDate ?? event.date;
+    if (!raw) return new Date();
     if (raw instanceof Date) return raw;
-    return new Date((raw as string) + 'T00:00:00');
+    // Handle both "YYYY-MM-DD" and "YYYY-MM-DDTHH:mm..." formats
+    const dateString = (raw as string).split('T')[0];
+    return new Date(dateString + 'T00:00:00');
   };
 
   const hasEventOnDay = (day: number) => {
@@ -173,16 +176,16 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
 
           {/* Event indicator dots */}
           {hasEvent && (
-            <Box sx={{ display: 'flex', gap: '2px', height: 6, mt: 0.5, alignItems: 'center' }}>
+            <Box sx={{ display: 'flex', gap: '4px', height: 6, mt: 0.5, alignItems: 'center', position: 'absolute', bottom: 4 }}>
               {hasOwn && (
                 <Box sx={{
-                  width: 5, height: 5, borderRadius: '50%',
+                  width: 6, height: 6, borderRadius: '50%',
                   backgroundColor: '#3B82F6', // blue = own event
                 }} />
               )}
               {hasOther && (
                 <Box sx={{
-                  width: 5, height: 5, borderRadius: '50%',
+                  width: 6, height: 6, borderRadius: '50%',
                   backgroundColor: '#8B5CF6', // purple = other event
                 }} />
               )}
