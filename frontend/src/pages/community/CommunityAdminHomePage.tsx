@@ -507,6 +507,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
           <CreateEvent
             onSubmit={async () => {
               await fetchDashboardData();
+              await fetchCalendarMonth(currentCalendarYear, currentCalendarMonth);
               handleSetActiveForm(null);
             }}
             onCancel={() => handleSetActiveForm(null)}
