@@ -602,7 +602,7 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData, communityId }: C
           font-size: 0.9rem;
           line-height: 1.6;
           background: #f9fafb;
-          color: #111827 !important;
+          color: #111827;
           outline: none;
           transition: border-color 0.2s, box-shadow 0.2s;
         }
@@ -631,9 +631,9 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData, communityId }: C
         .ce-dark .CurvedField,
         .ce-dark .CategorySelect,
         .ce-dark .cp-textarea {
-          background: #1e2d3d;
-          color: #f3f4f6;
-          border-color: #334155;
+          background: #1e2d3d !important;
+          color: #f3f4f6 !important;
+          border-color: #334155 !important;
         }
         .ce-dark .BoxField:focus,
         .ce-dark .CurvedField:focus,
