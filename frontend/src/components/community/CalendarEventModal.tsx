@@ -69,58 +69,84 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({ date, events, l
                         </div>
                     ) : (
                         <div className="space-y-4">
-                            {events.map((event) => (
-                                <div
-                                    key={event.id}
-                                    className="group relative overflow-hidden rounded-xl border border-gray-800 bg-gray-900/50 p-5 transition-all hover:bg-gray-800/50"
-                                >
-                                    {/* Left accent bar matching color logic */}
-                                    <div className={`absolute left-0 top-0 h-full w-1 ${event.is_own_event ? 'bg-blue-500' : 'bg-purple-500'}`} />
+                            {events.map((event) => {
+                                let statusColor = 'bg-blue-500';
+                                let statusTextColor = 'text-blue-400';
+                                let statusBgColor = 'bg-blue-500/10';
+                                let statusText = 'New / Upcoming';
 
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="flex-1">
-                                            <div className="flex items-center gap-2 mb-1">
-                                                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${event.is_own_event ? 'bg-blue-500/10 text-blue-400' : 'bg-purple-500/10 text-purple-400'}`}>
-                                                    {event.is_own_event ? 'My Event' : event.creator_name}
-                                                </span>
-                                                {event.access_type && (
-                                                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">
-                                                        {event.access_type}
+                                const d = new Date(event.eventDate.split('T')[0] + 'T00:00:00');
+                                const today = new Date();
+                                today.setHours(0, 0, 0, 0);
+
+                                if (d.getTime() < today.getTime()) {
+                                    statusColor = 'bg-red-500';
+                                    statusTextColor = 'text-red-400';
+                                    statusBgColor = 'bg-red-500/10';
+                                    statusText = 'Finished';
+                                } else if (d.getTime() === today.getTime()) {
+                                    statusColor = 'bg-green-500';
+                                    statusTextColor = 'text-green-400';
+                                    statusBgColor = 'bg-green-500/10';
+                                    statusText = 'In Process';
+                                }
+
+                                return (
+                                    <div
+                                        key={event.id}
+                                        className="group relative overflow-hidden rounded-xl border border-gray-800 bg-gray-900/50 p-5 transition-all hover:bg-gray-800/50"
+                                    >
+                                        {/* Left accent bar matching color logic */}
+                                        <div className={`absolute left-0 top-0 h-full w-1 ${statusColor}`} />
+
+                                        <div className="flex items-start justify-between gap-4">
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${event.is_own_event ? 'bg-yellow-500/10 text-yellow-500' : 'bg-purple-500/10 text-purple-400'}`}>
+                                                        {event.is_own_event ? 'My Event' : event.creator_name}
                                                     </span>
-                                                )}
-                                            </div>
+                                                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${statusBgColor} ${statusTextColor}`}>
+                                                        {statusText}
+                                                    </span>
+                                                    {event.access_type && (
+                                                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">
+                                                            {event.access_type}
+                                                        </span>
+                                                    )}
+                                                </div>
 
-                                            <h3 className="text-lg font-semibold text-white group-hover:text-[#5be23d] transition-colors">
-                                                {event.eventName}
-                                            </h3>
+                                                <h3 className="text-lg font-semibold text-white group-hover:text-[#5be23d] transition-colors">
+                                                    {event.eventName}
+                                                </h3>
 
-                                            <p className="mt-2 text-sm text-gray-400 line-clamp-2">
-                                                {event.description}
-                                            </p>
+                                                <p className="mt-2 text-sm text-gray-400 line-clamp-2">
+                                                    {event.description}
+                                                </p>
 
-                                            <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-medium text-gray-500">
-                                                {event.eventTime && (
-                                                    <div className="flex items-center gap-1.5 bg-gray-800/50 px-2.5 py-1.5 rounded-lg">
-                                                        <Clock size={14} className="text-gray-400" />
-                                                        {event.eventTime}
-                                                    </div>
-                                                )}
-                                                {event.location ? (
-                                                    <div className="flex items-center gap-1.5 bg-gray-800/50 px-2.5 py-1.5 rounded-lg">
-                                                        <MapPin size={14} className="text-gray-400" />
-                                                        <span className="truncate max-w-[150px]">{event.location}</span>
-                                                    </div>
-                                                ) : (
-                                                    <div className="flex items-center gap-1.5 bg-gray-800/50 px-2.5 py-1.5 rounded-lg opacity-50">
-                                                        <MapPinOff size={14} />
-                                                        No Location
-                                                    </div>
-                                                )}
+                                                <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-medium text-gray-500">
+                                                    {event.eventTime && (
+                                                        <div className="flex items-center gap-1.5 bg-gray-800/50 px-2.5 py-1.5 rounded-lg">
+                                                            <Clock size={14} className="text-gray-400" />
+                                                            {event.eventTime}
+                                                        </div>
+                                                    )}
+                                                    {event.location ? (
+                                                        <div className="flex items-center gap-1.5 bg-gray-800/50 px-2.5 py-1.5 rounded-lg">
+                                                            <MapPin size={14} className="text-gray-400" />
+                                                            <span className="truncate max-w-[150px]">{event.location}</span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="flex items-center gap-1.5 bg-gray-800/50 px-2.5 py-1.5 rounded-lg opacity-50">
+                                                            <MapPinOff size={14} />
+                                                            No Location
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
                 </div>
