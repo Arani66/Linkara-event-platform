@@ -8,6 +8,8 @@ interface CommunityAdminFilterCalendarPanelProps {
   isMobileOpen?: boolean;
   onClose?: () => void;
   onDateClick?: (date: Date) => void;
+  onMonthChange?: (year: number, month: number) => void;
+  calendarEvents?: any[];
   sponsors?: string[];
   categories?: string[];
   filterCompany?: string;
@@ -20,8 +22,10 @@ interface CommunityAdminFilterCalendarPanelProps {
 const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
   isDarkMode = false,
   isMobileOpen = false,
-  onClose = () => {},
+  onClose = () => { },
   onDateClick,
+  onMonthChange,
+  calendarEvents = [],
   sponsors = [],
   categories = [],
   filterCompany = "",
@@ -30,9 +34,9 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
   onCategoryChange,
   onFilterReset,
 }) => {
-  const bg       = isDarkMode ? "bg-slate-900"    : "bg-white";
-  const border   = isDarkMode ? "border-gray-700" : "border-gray-200";
-  const text     = isDarkMode ? "text-white"      : "text-[#04445F]";
+  const bg = isDarkMode ? "bg-slate-900" : "bg-white";
+  const border = isDarkMode ? "border-gray-700" : "border-gray-200";
+  const text = isDarkMode ? "text-white" : "text-[#04445F]";
   const closeBtn = isDarkMode
     ? "hover:bg-slate-800 text-white"
     : "hover:bg-gray-100 text-slate-800";
@@ -43,9 +47,9 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
     categories,
     company: filterCompany,
     category: filterCategory,
-    onCompanyChange:  onCompanyChange  ?? (() => {}),
-    onCategoryChange: onCategoryChange ?? (() => {}),
-    onReset:          onFilterReset    ?? (() => {}),
+    onCompanyChange: onCompanyChange ?? (() => { }),
+    onCategoryChange: onCategoryChange ?? (() => { }),
+    onReset: onFilterReset ?? (() => { }),
   };
 
   return (
@@ -55,6 +59,8 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
         <PanelContent
           isDarkMode={isDarkMode}
           onDateClick={onDateClick}
+          onMonthChange={onMonthChange}
+          calendarEvents={calendarEvents}
           filterProps={sharedFilterProps}
         />
       </aside>
@@ -98,17 +104,21 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
 interface PanelContentProps {
   isDarkMode: boolean;
   onDateClick?: (date: Date) => void;
+  onMonthChange?: (year: number, month: number) => void;
+  calendarEvents?: any[];
   filterProps: React.ComponentProps<typeof CommunityAdminFilter>;
 }
 
 const PanelContent: React.FC<PanelContentProps> = ({
   isDarkMode,
   onDateClick,
+  onMonthChange,
+  calendarEvents = [],
   filterProps,
 }) => {
-  const sectionBg     = isDarkMode ? "bg-slate-800/50"  : "bg-gray-50";
+  const sectionBg = isDarkMode ? "bg-slate-800/50" : "bg-gray-50";
   const sectionBorder = isDarkMode ? "border-slate-700" : "border-gray-100";
-  const labelColor    = isDarkMode ? "text-slate-400"   : "text-slate-500";
+  const labelColor = isDarkMode ? "text-slate-400" : "text-slate-500";
 
   return (
     <div className="flex flex-col gap-3 p-3">
@@ -126,9 +136,12 @@ const PanelContent: React.FC<PanelContentProps> = ({
         <p className={`text-xs font-bold uppercase tracking-widest mb-1 px-1 ${labelColor}`}>
           Calendar
         </p>
-        {/* Let calendar fill the full container width naturally */}
         <div className="w-full">
-          <Calendar onDateClick={onDateClick} />
+          <Calendar
+            events={calendarEvents}
+            onDateClick={onDateClick}
+            onMonthChange={onMonthChange}
+          />
         </div>
       </div>
 
