@@ -3,6 +3,7 @@ import db from "../db";
 import jwt from "jsonwebtoken";
 import { sendApprovalEmail, sendRejectionEmail, sendSuspensionEmail } from "../email";
 import { upload } from "../middleware/upload";
+import { upsertSponsorFromRegistration } from '../services/sponsorProfile.service';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || "dev_secret_change_me";
@@ -215,6 +216,16 @@ router.post(
        WHERE id = $2`,
         [adminId, requestId],
       );
+
+      if (request.requested_role === 'sponsor') {
+        await upsertSponsorFromRegistration(request.user_id, {
+          companyName: request.company_name || null,
+          website: request.company_website || null,
+          description: request.vision_mission || null,
+          contactEmail: user.email,
+          interests: request.interests,
+        });
+      }
 
       // ============================================================
       // NEW: If the approved role is community_admin, auto-create
