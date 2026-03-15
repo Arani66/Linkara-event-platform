@@ -2,13 +2,18 @@ import { useMemo, useState } from "react";
 import {
   Box,
   Button,
+  Card,
+  CardContent,
   Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 
@@ -26,6 +31,9 @@ type Props = {
 
   // How many to show before “MORE”
   visibleCount?: number;
+
+  // Read-only display mode
+  disabled?: boolean;
 };
 
 export default function SponsorTagSection({
@@ -34,8 +42,24 @@ export default function SponsorTagSection({
   selected,
   onChange,
   visibleCount = 8,
+  disabled = false,
 }: Props) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [open, setOpen] = useState(false);
+  const cardShadow = theme.palette.mode === "dark" ? theme.shadows[1] : theme.shadows[2];
+  const chipBaseBg =
+    theme.palette.mode === "dark"
+      ? alpha(theme.palette.common.white, 0.05)
+      : alpha(theme.palette.common.black, 0.02);
+  const chipSelectedBg = alpha(
+    theme.palette.primary.main,
+    theme.palette.mode === "dark" ? 0.28 : 0.14
+  );
+  const chipSelectedHoverBg = alpha(
+    theme.palette.primary.main,
+    theme.palette.mode === "dark" ? 0.36 : 0.2
+  );
 
   const visibleOptions = useMemo(
     () => options.slice(0, visibleCount),
@@ -45,6 +69,8 @@ export default function SponsorTagSection({
   const hasMore = options.length > visibleCount;
 
   const toggle = (label: string) => {
+    if (disabled) return;
+
     const isSelected = selected.includes(label);
     const next = isSelected
       ? selected.filter((x) => x !== label)
@@ -59,17 +85,41 @@ export default function SponsorTagSection({
     return (
       <Chip
         key={label}
-        clickable
+        size={isMobile ? "small" : "medium"}
+        clickable={!disabled}
+        disabled={disabled}
         onClick={() => toggle(label)}
         label={label}
         icon={isSelected ? <CheckCircleIcon /> : <RadioButtonUncheckedIcon />}
         variant="outlined"
         sx={{
           borderRadius: 2,
-          bgcolor: "white",
-          borderColor: isSelected ? "success.main" : "grey.300",
+          bgcolor: isSelected ? chipSelectedBg : chipBaseBg,
+          borderColor: isSelected ? "primary.main" : "divider",
+          color: isSelected ? "primary.main" : "text.primary",
+          fontWeight: 500,
+          cursor: disabled ? "default" : "pointer",
+          maxWidth: "100%",
+          height: "auto",
+          py: 0.35,
+          transition: theme.transitions.create(["background-color", "border-color", "transform"], {
+            duration: theme.transitions.duration.shortest,
+          }),
+          "&:hover": disabled
+            ? undefined
+            : {
+                bgcolor: isSelected ? chipSelectedHoverBg : "action.hover",
+                borderColor: isSelected ? "primary.main" : "text.secondary",
+                transform: "translateY(-1px)",
+              },
+          "& .MuiChip-label": {
+            display: "block",
+            whiteSpace: "normal",
+            lineHeight: 1.3,
+            px: isMobile ? 1.1 : 1.6,
+          },
           "& .MuiChip-icon": {
-            color: isSelected ? "success.main" : "grey.500",
+            color: isSelected ? "primary.main" : "text.secondary",
           },
         }}
       />
@@ -77,31 +127,43 @@ export default function SponsorTagSection({
   };
 
   return (
-    <Box>
-      <Typography variant="subtitle1" fontWeight={700} sx={{ color: "#0B3A5B" }}>
-        {title}
-      </Typography>
+    <Card
+      elevation={2}
+      sx={{ borderRadius: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", boxShadow: cardShadow }}
+    >
+      <CardContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
+        <Typography variant="h6" fontWeight={700} color="text.primary">
+          {title}
+        </Typography>
 
-      <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", gap: 1.5 }}>
-        {visibleOptions.map(renderChip)}
+        <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", gap: { xs: 1, sm: 1.25 } }}>
+          {visibleOptions.map(renderChip)}
 
-        {hasMore && (
-          <Button
-            onClick={() => setOpen(true)}
-            size="small"
-            variant="contained"
-            sx={{
-              bgcolor: "grey.300",
-              color: "grey.800",
-              boxShadow: "none",
-              borderRadius: 2,
-              "&:hover": { bgcolor: "grey.400", boxShadow: "none" },
-            }}
-          >
-            MORE
-          </Button>
-        )}
-      </Box>
+          {hasMore && (
+            <Button
+              onClick={() => setOpen(true)}
+              size="small"
+              variant="outlined"
+              sx={{
+                bgcolor: chipBaseBg,
+                color: "text.secondary",
+                borderColor: "divider",
+                boxShadow: "none",
+                borderRadius: 2,
+                minHeight: 32,
+                px: 1.5,
+                "&:hover": {
+                  bgcolor: "action.hover",
+                  boxShadow: "none",
+                  borderColor: "text.secondary",
+                },
+              }}
+            >
+              MORE
+            </Button>
+          )}
+        </Box>
+      </CardContent>
 
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>{title}</DialogTitle>
@@ -116,6 +178,6 @@ export default function SponsorTagSection({
           <Button onClick={() => setOpen(false)}>Close</Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </Card>
   );
 }

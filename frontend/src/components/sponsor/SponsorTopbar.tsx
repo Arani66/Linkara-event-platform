@@ -90,8 +90,10 @@ const SearchBar: React.FC<{
 
 const ProfileDropdown: React.FC<{
   isDarkMode: boolean;
+  onMyProfile: () => void;
+  onSettings: () => void;
   onLogout: () => void;
-}> = ({ isDarkMode, onLogout }) => (
+}> = ({ isDarkMode, onMyProfile, onSettings, onLogout }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -102,11 +104,12 @@ const ProfileDropdown: React.FC<{
   >
     <div className="py-2">
       {[
-        { icon: CircleUser, label: "My Profile" },
-        { icon: Settings, label: "Settings" },
-      ].map(({ icon: Icon, label }) => (
+        { icon: CircleUser, label: "My Profile", onClick: onMyProfile },
+        { icon: Settings, label: "Settings", onClick: onSettings },
+      ].map(({ icon: Icon, label, onClick }) => (
         <button
           key={label}
+          onClick={onClick}
           className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
             isDarkMode
               ? "hover:bg-gray-700 text-gray-200"
@@ -136,12 +139,18 @@ const MobileMenu: React.FC<{
   unreadCount: number;
   onNotificationClick: () => void;
   onRightPanelClick: () => void;
+  onMyProfile: () => void;
+  onHelp: () => void;
+  onSettings: () => void;
   onLogout: () => void;
 }> = ({
   isDarkMode,
   unreadCount,
   onNotificationClick,
   onRightPanelClick,
+  onMyProfile,
+  onHelp,
+  onSettings,
   onLogout,
 }) => (
   <motion.div
@@ -183,12 +192,13 @@ const MobileMenu: React.FC<{
         <span>Calendar</span>
       </button>
       {[
-        { icon: CircleUser, label: "My Profile" },
-        { icon: HelpCircle, label: "Help" },
-        { icon: Settings, label: "Settings" },
-      ].map(({ icon: Icon, label }) => (
+        { icon: CircleUser, label: "My Profile", onClick: onMyProfile },
+        { icon: HelpCircle, label: "Help", onClick: onHelp },
+        { icon: Settings, label: "Settings", onClick: onSettings },
+      ].map(({ icon: Icon, label, onClick }) => (
         <button
           key={label}
+          onClick={onClick}
           className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
             isDarkMode
               ? "hover:bg-gray-700 text-gray-200"
@@ -356,6 +366,21 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       navigate("/login");
+    };
+
+    const handleMyProfileNavigation = () => {
+      setProfileOpen(false);
+      setMobileMenuOpen(false);
+      navigate('/sponsor/profile');
+    };
+
+    const handleSettingsClick = () => {
+      setProfileOpen(false);
+      setMobileMenuOpen(false);
+    };
+
+    const handleHelpClick = () => {
+      setMobileMenuOpen(false);
     };
 
     const unreadCount = notifications.filter((n) => !n.read).length;
@@ -527,6 +552,8 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
                 {profileOpen && (
                   <ProfileDropdown
                     isDarkMode={isDarkMode}
+                    onMyProfile={handleMyProfileNavigation}
+                    onSettings={handleSettingsClick}
                     onLogout={handleLogout}
                   />
                 )}
@@ -554,6 +581,9 @@ const SponsorTopBar = forwardRef<HTMLDivElement, SponsorTopBarProps>(
                     setIsRightPanelOpen(true);
                     setMobileMenuOpen(false);
                   }}
+                  onMyProfile={handleMyProfileNavigation}
+                  onHelp={handleHelpClick}
+                  onSettings={handleSettingsClick}
                   onLogout={handleLogout}
                 />
               )}

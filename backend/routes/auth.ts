@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { upload } from '../middleware/upload';
+import { upsertSponsorFromRegistration } from '../services/sponsorProfile.service';
 
 type SignupBody = {
   email?: string;
@@ -14,6 +15,7 @@ type SignupBody = {
   company_name?: string;
   company_website?: string;
   vision_mission?: string;
+  phone_number?: string;
   club_name?: string;
   proof_of_community?: string;
   psychographic?: unknown;
@@ -44,6 +46,7 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
     company_name,
     company_website,
     vision_mission,
+    phone_number,
     club_name,
     community_name,
     proof_of_community,
@@ -84,13 +87,16 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
 
     const user = result.rows[0];
     
-    // NEW: Create sponsor profile if role is sponsor
-    if (role === 'sponsor' && company_name) {
-      await db.query(
-        `INSERT INTO sponsors (user_id, company_name, tier)
-         VALUES ($1, $2, 'basic')`,
-        [user.id, company_name]
-      );
+    // Keep sponsor registration as source of truth for profile data.
+    if (role === 'sponsor') {
+      await upsertSponsorFromRegistration(user.id, {
+        companyName: company_name || null,
+        description: vision_mission || null,
+        website: company_website || null,
+        contactEmail: email,
+        phoneNumber: phone_number || null,
+        interests,
+      });
     }
 
     // NEW: Create community if role is community_admin

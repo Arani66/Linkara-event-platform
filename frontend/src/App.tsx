@@ -1,5 +1,7 @@
-import React, { useState, useEffect, createContext, useContext } from "react";
+import React, { useState, useEffect, useMemo, createContext, useContext } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { CssBaseline } from "@mui/material";
+import { createTheme, ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 import Landing from "./pages/Landing";
@@ -9,6 +11,7 @@ import CommunityAdminHomePage from "./pages/community/CommunityAdminHomePage";
 import CommunityAdminProposalRepository from "./pages/community/CommunityAdminProposalRepository";
 import SponsorDashboard from "./pages/sponsor/SponsorDashboard";
 import SponsorProposalRepository from "./pages/sponsor/SponsorProposalRepository";
+import SponsorProfilePage from "./pages/sponsor/SponsorProfilePage";
 import UserDashboardCommunities1 from "./pages/User/UserDashboardCommunities1";
 import SponsorshipDashboardSponsorship from "./pages/sponsor/SponsorDashboardSponsorship";
 import UserDashboardCommunities2 from "./pages/User/UserDashboardCommunities2";
@@ -98,6 +101,23 @@ export default function App() {
     setIsDarkMode((prev) => !prev);
   };
 
+  const muiTheme = useMemo(
+    () =>
+      createTheme({
+        palette: {
+          mode: isDarkMode ? "dark" : "light",
+          primary: {
+            main: "#0D3B4C",
+          },
+          background: {
+            default: isDarkMode ? "#0b1220" : "#f4f7fb",
+            paper: isDarkMode ? "#111827" : "#ffffff",
+          },
+        },
+      }),
+    [isDarkMode]
+  );
+
   /* ---------- Auth Handlers ---------- */
   function handleLogout() {
     // ✅ Resolved Conflict: Combined all clear logic
@@ -163,67 +183,71 @@ export default function App() {
 
   return (
     <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
-      <Routes>
-        {/* LANDING & AUTHENTICATION */}
-        <Route path="/" element={
-          view === "signin" ? (
-            <SignIn onSuccess={onSuccess} onNavigateToSignup={() => setView("signupflow")} />
-          ) : view === "signupflow" ? (
-            <SignUpFlow initialRole={selectedRole} onBack={() => setView("landing")} onCreated={onSuccess} />
-          ) : view === "pending" ? (
-            <div className={`min-h-screen flex items-center justify-center ${isDarkMode ? "bg-gray-900" : "bg-gray-100"}`}>
-              <div className={`max-w-md w-full mx-4 p-8 rounded-xl shadow-lg text-center ${isDarkMode ? "bg-gray-800" : "bg-white"}`}>
-                <div className="text-5xl mb-4">⏳</div>
-                <h2 className={`text-xl font-bold mb-2 ${isDarkMode ? "text-white" : "text-gray-900"}`}>Approval Pending</h2>
-                <p className={`text-sm mb-6 ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>Your account is waiting for platform admin approval.</p>
-                <button onClick={handleLogout} className="px-4 py-2 text-sm rounded-lg bg-red-500 text-white hover:bg-red-600 transition">Sign Out</button>
+      <MuiThemeProvider theme={muiTheme}>
+        <CssBaseline />
+        <Routes>
+          {/* LANDING & AUTHENTICATION */}
+          <Route path="/" element={
+            view === "signin" ? (
+              <SignIn onSuccess={onSuccess} onNavigateToSignup={() => setView("signupflow")} />
+            ) : view === "signupflow" ? (
+              <SignUpFlow initialRole={selectedRole} onBack={() => setView("landing")} onCreated={onSuccess} />
+            ) : view === "pending" ? (
+              <div className={`min-h-screen flex items-center justify-center ${isDarkMode ? "bg-gray-900" : "bg-gray-100"}`}>
+                <div className={`max-w-md w-full mx-4 p-8 rounded-xl shadow-lg text-center ${isDarkMode ? "bg-gray-800" : "bg-white"}`}>
+                  <div className="text-5xl mb-4">⏳</div>
+                  <h2 className={`text-xl font-bold mb-2 ${isDarkMode ? "text-white" : "text-gray-900"}`}>Approval Pending</h2>
+                  <p className={`text-sm mb-6 ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>Your account is waiting for platform admin approval.</p>
+                  <button onClick={handleLogout} className="px-4 py-2 text-sm rounded-lg bg-red-500 text-white hover:bg-red-600 transition">Sign Out</button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <Landing onLogin={() => setView("signin")} onSignup={(role) => { setSelectedRole(role); setView("signupflow"); }} />
-          )
-        } />
+            ) : (
+              <Landing onLogin={() => setView("signin")} onSignup={(role) => { setSelectedRole(role); setView("signupflow"); }} />
+            )
+          } />
 
-        {/* COMMUNITY ADMIN PROTECTED ROUTES */}
-        <Route path="/communityadmin/home" element={<CommunityAdminHomePage />} />
-        <Route path="/communityadmin/home/create-post" element={<CommunityAdminHomePage />} />
-        <Route path="/communityadmin/home/create-event" element={<CommunityAdminHomePage />} />
-        <Route path="/communityadmin/proposal" element={<CommunityAdminProposalRepository />} />
-        <Route path="/communityadmin/proposal/create-proposal" element={<CommunityAdminProposalRepository />} />
-        <Route path="/communityadmin/sponsorship" element={<CommunityAdminSponsorship />} />
-        <Route path="/communityadmin/sponsors" element={<CommunityAdminsSponsors/>} />
-        <Route path="/communityadmin/createsponsorevent" element={<CreateSponsorEvent isOpen={true} onSubmit={() => {}} onCancel={() => {}}/>} />
+          {/* COMMUNITY ADMIN PROTECTED ROUTES */}
+          <Route path="/communityadmin/home" element={<CommunityAdminHomePage />} />
+          <Route path="/communityadmin/home/create-post" element={<CommunityAdminHomePage />} />
+          <Route path="/communityadmin/home/create-event" element={<CommunityAdminHomePage />} />
+          <Route path="/communityadmin/proposal" element={<CommunityAdminProposalRepository />} />
+          <Route path="/communityadmin/proposal/create-proposal" element={<CommunityAdminProposalRepository />} />
+          <Route path="/communityadmin/sponsorship" element={<CommunityAdminSponsorship />} />
+          <Route path="/communityadmin/sponsors" element={<CommunityAdminsSponsors/>} />
+          <Route path="/communityadmin/createsponsorevent" element={<CreateSponsorEvent isOpen={true} onSubmit={() => {}} onCancel={() => {}}/>} />
 
-        {/* SPONSOR PROTECTED ROUTES */}
-        <Route path="/sponsor/proposals" element={<SponsorProposalRepository />} />
-        <Route path="/sponsor/sponsorships" element={<SponsorshipDashboardSponsorship />} />
-        <Route path="/sponsor/sponsors" element={<SponsorDashboard />} />
+          {/* SPONSOR PROTECTED ROUTES */}
+          <Route path="/sponsor/proposals" element={<SponsorProposalRepository />} />
+          <Route path="/sponsor/sponsorships" element={<SponsorshipDashboardSponsorship />} />
+          <Route path="/sponsor/profile" element={<SponsorProfilePage />} />
+          <Route path="/sponsor/sponsors" element={<SponsorDashboard />} />
 
-        {/*USER ROUTES */}
-        <Route path="/user/home" element={<UserHomePage/>} />  
-        <Route path="/user/communities" element={<UserDashboardCommunities1/>} />  
-        <Route path="/user/communities2" element={<UserDashboardCommunities2 />} />
-        <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />
-        <Route path="/user/sponsors" element={<UserSponsorPage/>} /> 
-        <Route path="/user/userevents" element={<UserEventDashboard />} />
+          {/*USER ROUTES */}
+          <Route path="/user/home" element={<UserHomePage/>} />  
+          <Route path="/user/communities" element={<UserDashboardCommunities1/>} />  
+          <Route path="/user/communities2" element={<UserDashboardCommunities2 />} />
+          <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />
+          <Route path="/user/sponsors" element={<UserSponsorPage/>} /> 
+          <Route path="/user/userevents" element={<UserEventDashboard />} />
 
-        {/* PLATFORM ADMIN ROUTE */}
-        <Route path="/admin" element={<AdminDashboard onLogout={handleLogout} />} />
+          {/* PLATFORM ADMIN ROUTE */}
+          <Route path="/admin" element={<AdminDashboard onLogout={handleLogout} />} />
 
-        {/* VOLUNTEER / DEFAULT HOME */}
-        <Route path="/home" element={
-          user ? (
-            <div style={{ padding: "2rem" }}>
-              <h2>Welcome to Linkara</h2>
-              <p>Signed in as <strong>{user.email}</strong> — Role: {user.role || "volunteer"}</p>
-              <button onClick={handleLogout} style={{ marginTop: '1rem', padding: '0.5rem 1rem', background: '#ef4444', color: 'white', borderRadius: '8px' }}>Sign Out</button>
-            </div>
-          ) : <Navigate to="/" />
-        } />
+          {/* VOLUNTEER / DEFAULT HOME */}
+          <Route path="/home" element={
+            user ? (
+              <div style={{ padding: "2rem" }}>
+                <h2>Welcome to Linkara</h2>
+                <p>Signed in as <strong>{user.email}</strong> — Role: {user.role || "volunteer"}</p>
+                <button onClick={handleLogout} style={{ marginTop: '1rem', padding: '0.5rem 1rem', background: '#ef4444', color: 'white', borderRadius: '8px' }}>Sign Out</button>
+              </div>
+            ) : <Navigate to="/" />
+          } />
 
-        {/* CATCH ALL */}
-        <Route path="*" element={<Navigate to="/" />} />
-      </Routes>
+          {/* CATCH ALL */}
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+      </MuiThemeProvider>
     </ThemeContext.Provider>
   );
 }

@@ -2,22 +2,25 @@ import { Button, Box } from "@mui/material";
 
 type Props = {
   onClick?: () => void;
+  label?: string;
+  disabled?: boolean;
 };
 
-export default function EditButton({ onClick }: Props) {
+export default function EditButton({ onClick, label = 'Edit', disabled = false }: Props) {
   return (
-    <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
+    <Box sx={{ display: "flex", justifyContent: "center", mt: 2, width: "100%" }}>
       <Button
         onClick={onClick}
+        disabled={disabled}
         variant="contained"
+        color="primary"
         sx={{
           borderRadius: 999,
-          px: 6,
-          bgcolor: "#0D3B4C",
-          "&:hover": { bgcolor: "#092A36" },
+          px: { xs: 4, sm: 6 },
+          width: { xs: "100%", sm: "auto" },
         }}
       >
-        Edit
+        {label}
       </Button>
     </Box>
   );

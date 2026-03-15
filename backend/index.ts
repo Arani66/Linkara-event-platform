@@ -42,6 +42,7 @@ app.use("/api/posts1", postsRoute);
 app.use("/api/events1", eventsRoute);
 app.use('/api/meetings', meetingRoutes);
 app.use('/api/sponsors', sponsorRoutes);
+app.use('/api/sponsor', sponsorRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/sponsorships', sponsorshipRoutes);

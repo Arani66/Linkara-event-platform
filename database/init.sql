@@ -10,6 +10,7 @@ DROP TABLE IF EXISTS posts CASCADE;
 DROP TABLE IF EXISTS events CASCADE;
 DROP TABLE IF EXISTS proposals CASCADE;
 DROP TABLE IF EXISTS join_requests CASCADE;
+DROP TABLE IF EXISTS sponsor_interests CASCADE;
 DROP TABLE IF EXISTS sponsors CASCADE;
 DROP TABLE IF EXISTS communities CASCADE;
 DROP TABLE IF EXISTS sponsorship_listing CASCADE; -- ✅ ADD THIS LINE
@@ -138,6 +139,11 @@ CREATE TABLE IF NOT EXISTS sponsors (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   company_name TEXT,
+  industry TEXT,
+  description TEXT,
+  website TEXT,
+  contact_email TEXT,
+  phone_number TEXT,
   preferred_categories JSONB,
   min_budget DECIMAL(15, 2),
   max_budget DECIMAL(15, 2),
@@ -153,6 +159,18 @@ CREATE TABLE IF NOT EXISTS sponsors (
 );
 
 CREATE INDEX idx_sponsors_user ON sponsors(user_id);
+
+-- Normalize sponsor interests for robust profile editing/querying
+CREATE TABLE IF NOT EXISTS sponsor_interests (
+  id SERIAL PRIMARY KEY,
+  sponsor_id INTEGER NOT NULL REFERENCES sponsors(id) ON DELETE CASCADE,
+  interest TEXT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_sponsor_interests_sponsor_id ON sponsor_interests(sponsor_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_sponsor_interests_sponsor_interest ON sponsor_interests(sponsor_id, interest);
 
 -- ============================================================
 -- ✅ ADD ENTIRE SECTION BELOW (6.5. Sponsorship Listing)
@@ -378,4 +396,6 @@ CREATE TRIGGER update_sponsorship_listing_updated_at BEFORE UPDATE ON sponsorshi
 CREATE TRIGGER update_proposals_updated_at BEFORE UPDATE ON proposals
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_sponsorship_opportunities_updated_at BEFORE UPDATE ON sponsorship_opportunities
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_sponsor_interests_updated_at BEFORE UPDATE ON sponsor_interests
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

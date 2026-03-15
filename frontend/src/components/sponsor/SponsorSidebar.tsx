@@ -27,6 +27,7 @@ interface SponsorSidebarProps {
 
 // ✅ UPDATED: Paths maintained with /sponsor prefix for correct browser routing
 const menuItems: MenuItem[] = [
+  { label: "Profile", path: "/sponsor/profile", icon: Building2 },
   {label: "Sponsorship",path: "/sponsor/sponsorships",icon: BadgeDollarSign,},
   { label: "Proposal", path: "/sponsor/proposals", icon: FileText },
   { label: "Sponsor", path: "/sponsor/sponsors", icon: Building2 },
