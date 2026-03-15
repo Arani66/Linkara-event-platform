@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react';
+import CloseIcon from '@mui/icons-material/Close';
+import { Dialog, DialogActions, DialogContent, DialogTitle, IconButton, useTheme } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 
 interface VolunteerModalProps {
   title: string;
@@ -9,22 +12,39 @@ interface VolunteerModalProps {
 }
 
 export default function VolunteerModal({ title, open, onClose, children, footer }: VolunteerModalProps) {
-  if (!open) return null;
+  const theme = useTheme();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-xl bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[#04445F]">{title}</h3>
-          <button type="button" onClick={onClose} className="text-slate-500 hover:text-slate-700">
-            ✕
-          </button>
-        </div>
-
-        <div className="px-6 py-5">{children}</div>
-
-        {footer && <div className="px-6 py-4 border-t border-slate-200 bg-slate-50">{footer}</div>}
-      </div>
-    </div>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth="sm"
+      PaperProps={{
+        sx: {
+          borderRadius: 2.5,
+          border: '1px solid',
+          borderColor: alpha(theme.palette.divider, 0.75),
+          bgcolor: alpha(theme.palette.background.paper, theme.palette.mode === 'dark' ? 0.95 : 1),
+          boxShadow: theme.palette.mode === 'dark' ? '0 18px 42px rgba(0,0,0,0.42)' : theme.shadows[8],
+        },
+      }}
+    >
+      <DialogTitle sx={{ pr: 6, pb: 1.25, fontWeight: 800 }}>{title}</DialogTitle>
+      <IconButton
+        aria-label="close"
+        onClick={onClose}
+        sx={{
+          position: 'absolute',
+          right: 8,
+          top: 8,
+          color: 'text.secondary',
+        }}
+      >
+        <CloseIcon />
+      </IconButton>
+      <DialogContent dividers>{children}</DialogContent>
+      {footer ? <DialogActions sx={{ px: 3, py: 1.5 }}>{footer}</DialogActions> : null}
+    </Dialog>
   );
 }

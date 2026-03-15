@@ -6,6 +6,7 @@ import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { upload } from '../middleware/upload';
 import { upsertSponsorFromRegistration } from '../services/sponsorProfile.service';
+import { updateVolunteerInterestsByUserId } from '../services/volunteerProfile.service';
 
 type SignupBody = {
   email?: string;
@@ -68,9 +69,10 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
 
   try {
     const hash = await bcrypt.hash(password, SALT_ROUNDS);
+    const signupRole = (role || 'volunteer').trim().toLowerCase();
     
     // For sponsor or community_admin roles, create pending user without approved role
-    const shouldRequireApproval = role === 'sponsor' || role === 'community_admin';
+    const shouldRequireApproval = signupRole === 'sponsor' || signupRole === 'community_admin';
     
     const result = await db.query(
       `INSERT INTO users (email, password_hash, full_name, role, is_approved)
@@ -80,7 +82,7 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
         email,
         hash,
         full_name || first_name || null, // NEW: Support both field names
-        role || 'volunteer',
+        signupRole,
         !shouldRequireApproval
       ]
     );
@@ -88,7 +90,7 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
     const user = result.rows[0];
     
     // Keep sponsor registration as source of truth for profile data.
-    if (role === 'sponsor') {
+    if (signupRole === 'sponsor') {
       await upsertSponsorFromRegistration(user.id, {
         companyName: company_name || null,
         description: vision_mission || null,
@@ -101,7 +103,7 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
 
     // NEW: Create community if role is community_admin
     let communityId: number | null = null;
-    if (role === 'community_admin' && (community_name || club_name) && !shouldRequireApproval) {
+    if (signupRole === 'community_admin' && (community_name || club_name) && !shouldRequireApproval) {
       const communityResult = await db.query(
         `INSERT INTO communities (name, admin_id, member_count)
          VALUES ($1, $2, 0)
@@ -112,13 +114,13 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
     }
     
     // EXISTING: Create approval request if role requires approval
-    if (shouldRequireApproval && role) {
+    if (shouldRequireApproval) {
       await db.query(
         `INSERT INTO approval_requests (user_id, requested_role, company_name, company_website, vision_mission, club_name, proof_of_community, proof_document_url, psychographic, interests, status)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, 'pending')`,
         [
           user.id, 
-          role, 
+          signupRole, 
           company_name || null,
           company_website || null,
           vision_mission || null,
@@ -138,7 +140,7 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
 
         // Create notification for each admin
         for (const adminId of adminIds) {
-          const roleLabel = role === 'sponsor' ? 'Sponsor' : 'Community Admin';
+          const roleLabel = signupRole === 'sponsor' ? 'Sponsor' : 'Community Admin';
           const title = `New ${roleLabel} Registration`;
           const message = `${user.full_name || user.email} has requested to register as a ${roleLabel}. Review and approve in the approvals section.`;
           
@@ -153,6 +155,9 @@ router.post('/signup', upload.single('proof_document'), async (req: Request<{}, 
         console.error('[AUTH] Failed to create notifications:', notificationErr);
         // Don't fail the registration if notifications fail
       }
+    } else if (signupRole === 'volunteer' || signupRole === 'user') {
+      // Keep volunteer interests in the approval workflow source-of-truth for profile reads/updates.
+      await updateVolunteerInterestsByUserId(user.id, interests, signupRole);
     }
 
     const token = jwt.sign({ userId: user.id, email: user.email }, yJWT_SECRET, { expiresIn: '7d' });

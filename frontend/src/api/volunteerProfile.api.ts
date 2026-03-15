@@ -9,20 +9,20 @@ export interface BookmarkedEvent {
 
 export interface VolunteerProfile {
   id: number;
-  fullName: string;
-  roleLabel: string;
-  membershipLabel: string;
+  userId: number;
+  name: string;
+  email: string;
+  role: 'Volunteer';
+  membership: string | null;
   eventsAttended: number;
   communitiesJoined: number;
   interests: string[];
-  profileImageUrl?: string | null;
-  bookmarkedEvents: BookmarkedEvent[];
+  profileImageUrl: string | null;
 }
 
 export interface UpdateVolunteerProfilePayload {
-  full_name?: string;
-  club_name?: string;
-  interests?: string[];
+  name?: string;
+  membership?: string | null;
 }
 
 type ProfileResponse = {
@@ -32,54 +32,44 @@ type ProfileResponse = {
 
 type UpdateProfileResponse = {
   success: boolean;
-  data: {
-    id: number;
-    fullName: string;
-    membershipLabel: string;
-    interests: string[];
-  };
+  data: VolunteerProfile;
   message?: string;
 };
 
-type UpdatePhotoResponse = {
+type UpdateInterestsResponse = {
   success: boolean;
-  data: {
-    id: number;
-    profileImageUrl: string;
-  };
+  data: VolunteerProfile;
   message?: string;
 };
 
 export const volunteerProfileAPI = {
-  getMyProfile: async (): Promise<VolunteerProfile> => {
-    const response: ProfileResponse = await apiClient.get('/volunteer-profile/me');
+  getVolunteerProfile: async (): Promise<VolunteerProfile> => {
+    const response: ProfileResponse = await apiClient.get('/volunteer-profile');
     return response.data;
   },
 
-  updateMyProfile: async (payload: UpdateVolunteerProfilePayload): Promise<UpdateProfileResponse['data']> => {
-    const response: UpdateProfileResponse = await apiClient.put('/volunteer-profile/me', payload);
+  updateVolunteerProfile: async (payload: UpdateVolunteerProfilePayload): Promise<VolunteerProfile> => {
+    const response: UpdateProfileResponse = await apiClient.put('/volunteer-profile', payload);
     return response.data;
   },
 
-  addBookmark: async (payload: {
-    title: string;
-    description?: string;
-    event_date?: string;
-  }): Promise<BookmarkedEvent> => {
-    const response: { success: boolean; data: BookmarkedEvent } = await apiClient.post('/volunteer-profile/bookmarks', payload);
+  updateVolunteerInterests: async (interests: string[]): Promise<VolunteerProfile> => {
+    const response: UpdateInterestsResponse = await apiClient.put('/volunteer-profile/interests', { interests });
     return response.data;
   },
 
-  removeBookmark: async (bookmarkId: number): Promise<void> => {
-    await apiClient.delete(`/volunteer-profile/bookmarks/${bookmarkId}`);
-  },
-
-  uploadProfilePhoto: async (file: File): Promise<UpdatePhotoResponse['data']> => {
+  updateVolunteerAvatar: async (file: File): Promise<VolunteerProfile> => {
     const formData = new FormData();
     formData.append('image', file);
-    const response: UpdatePhotoResponse = await apiClient.put('/volunteer-profile/me/photo', formData, {
+    const response: UpdateProfileResponse = await apiClient.post('/volunteer-profile/avatar', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return response.data;
   },
+
+  // Backward-compatible aliases
+  getMyProfile: async (): Promise<VolunteerProfile> => volunteerProfileAPI.getVolunteerProfile(),
+  updateMyProfile: async (payload: UpdateVolunteerProfilePayload): Promise<VolunteerProfile> =>
+    volunteerProfileAPI.updateVolunteerProfile(payload),
+  uploadProfilePhoto: async (file: File): Promise<VolunteerProfile> => volunteerProfileAPI.updateVolunteerAvatar(file),
 };
