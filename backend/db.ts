@@ -1,10 +1,11 @@
 import { Pool } from 'pg'
 import dotenv from 'dotenv'
+import path from 'path'
 
-// ✅ Load the correct .env file based on USE_SUPABASE environment variable
-
-dotenv.config()
-console.log('[DB] Using Supabase configuration (.env)')
+const useSupabaseEnv = String(process.env.USE_SUPABASE || '').toLowerCase() === 'true'
+const envPath = useSupabaseEnv ? path.resolve(__dirname, '.env.supabase') : path.resolve(__dirname, '.env')
+dotenv.config({ path: envPath })
+console.log(`[DB] Loaded env file: ${envPath}`)
 const connectionUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5002/sdgp'
 const isSupabase = connectionUrl.includes('supabase')
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { X, Filter as FilterIcon } from "lucide-react";
+import { X, Filter as FilterIcon, Info } from "lucide-react";
 import Calendar from "../Calendar";
 import CommunityAdminFilter from "./Communityadminfilter";
 
@@ -8,6 +8,8 @@ interface CommunityAdminFilterCalendarPanelProps {
   isMobileOpen?: boolean;
   onClose?: () => void;
   onDateClick?: (date: Date) => void;
+  onMonthChange?: (year: number, month: number) => void;
+  calendarEvents?: any[];
   sponsors?: string[];
   categories?: string[];
   filterCompany?: string;
@@ -20,8 +22,10 @@ interface CommunityAdminFilterCalendarPanelProps {
 const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
   isDarkMode = false,
   isMobileOpen = false,
-  onClose = () => {},
+  onClose = () => { },
   onDateClick,
+  onMonthChange,
+  calendarEvents = [],
   sponsors = [],
   categories = [],
   filterCompany = "",
@@ -30,9 +34,9 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
   onCategoryChange,
   onFilterReset,
 }) => {
-  const bg       = isDarkMode ? "bg-slate-900"    : "bg-white";
-  const border   = isDarkMode ? "border-gray-700" : "border-gray-200";
-  const text     = isDarkMode ? "text-white"      : "text-[#04445F]";
+  const bg = isDarkMode ? "bg-slate-900" : "bg-white";
+  const border = isDarkMode ? "border-gray-700" : "border-gray-200";
+  const text = isDarkMode ? "text-white" : "text-[#04445F]";
   const closeBtn = isDarkMode
     ? "hover:bg-slate-800 text-white"
     : "hover:bg-gray-100 text-slate-800";
@@ -43,9 +47,9 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
     categories,
     company: filterCompany,
     category: filterCategory,
-    onCompanyChange:  onCompanyChange  ?? (() => {}),
-    onCategoryChange: onCategoryChange ?? (() => {}),
-    onReset:          onFilterReset    ?? (() => {}),
+    onCompanyChange: onCompanyChange ?? (() => { }),
+    onCategoryChange: onCategoryChange ?? (() => { }),
+    onReset: onFilterReset ?? (() => { }),
   };
 
   return (
@@ -55,6 +59,8 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
         <PanelContent
           isDarkMode={isDarkMode}
           onDateClick={onDateClick}
+          onMonthChange={onMonthChange}
+          calendarEvents={calendarEvents}
           filterProps={sharedFilterProps}
         />
       </aside>
@@ -98,17 +104,21 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
 interface PanelContentProps {
   isDarkMode: boolean;
   onDateClick?: (date: Date) => void;
+  onMonthChange?: (year: number, month: number) => void;
+  calendarEvents?: any[];
   filterProps: React.ComponentProps<typeof CommunityAdminFilter>;
 }
 
 const PanelContent: React.FC<PanelContentProps> = ({
   isDarkMode,
   onDateClick,
+  onMonthChange,
+  calendarEvents = [],
   filterProps,
 }) => {
-  const sectionBg     = isDarkMode ? "bg-slate-800/50"  : "bg-gray-50";
+  const sectionBg = isDarkMode ? "bg-slate-800/50" : "bg-gray-50";
   const sectionBorder = isDarkMode ? "border-slate-700" : "border-gray-100";
-  const labelColor    = isDarkMode ? "text-slate-400"   : "text-slate-500";
+  const labelColor = isDarkMode ? "text-slate-400" : "text-slate-500";
 
   return (
     <div className="flex flex-col gap-3 p-3">
@@ -123,12 +133,30 @@ const PanelContent: React.FC<PanelContentProps> = ({
 
       {/* Calendar section — full width, reduced padding so calendar breathes */}
       <div className={`rounded-xl border p-2 pb-3 ${sectionBg} ${sectionBorder}`}>
-        <p className={`text-xs font-bold uppercase tracking-widest mb-1 px-1 ${labelColor}`}>
-          Calendar
-        </p>
-        {/* Let calendar fill the full container width naturally */}
+        <div className="flex items-center justify-between mb-1 px-1">
+          <p className={`text-xs font-bold uppercase tracking-widest ${labelColor}`}>
+            Calendar
+          </p>
+          <div className="relative group">
+            <Info size={14} className={`${labelColor} cursor-help transition-colors hover:text-white`} />
+            <div className={`absolute right-0 top-full mt-2 w-48 p-3 rounded-xl border shadow-2xl z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ${isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-gray-200 text-gray-600'}`}>
+              <p className="text-[10px] font-bold uppercase tracking-wider mb-2 border-b border-gray-500/20 pb-1.5">Color Legend</p>
+              <div className="space-y-2 text-xs font-medium">
+                <div className="flex items-center gap-2.5"><div className="w-2 h-2 rounded-full bg-red-500 shadow-sm shrink-0" /> Finished</div>
+                <div className="flex items-center gap-2.5"><div className="w-2 h-2 rounded-full bg-green-500 shadow-sm shrink-0" /> In Process</div>
+                <div className="flex items-center gap-2.5"><div className="w-2 h-2 rounded-full bg-blue-500 shadow-sm shrink-0" /> Upcoming</div>
+                <div className="flex items-center gap-2.5 mt-2 pt-2 border-t border-gray-500/20"><div className="w-2 h-2 rounded-full bg-yellow-500 shadow-sm shrink-0" /> My Event</div>
+                <div className="flex items-center gap-2.5"><div className="w-2 h-2 rounded-full bg-purple-500 shadow-sm shrink-0" /> Other's Event</div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div className="w-full">
-          <Calendar onDateClick={onDateClick} />
+          <Calendar
+            events={calendarEvents}
+            onDateClick={onDateClick}
+            onMonthChange={onMonthChange}
+          />
         </div>
       </div>
 
