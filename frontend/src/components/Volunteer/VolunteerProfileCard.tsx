@@ -1,12 +1,24 @@
-import { PencilLine } from 'lucide-react';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import {
+  Avatar,
+  Box,
+  Button,
+  Divider,
+  IconButton,
+  Paper,
+  Stack,
+  Typography,
+  useTheme,
+} from '@mui/material';
+import { alpha } from '@mui/material/styles';
 
 interface VolunteerProfileCardProps {
-  fullName: string;
+  name: string;
+  email: string;
   roleLabel: string;
-  membershipLabel: string;
-  eventsAttended: number;
   communitiesJoined: number;
   profileImageUrl?: string | null;
+  onEditProfile: () => void;
   onEditImage: () => void;
 }
 
@@ -18,53 +30,107 @@ const getInitials = (name: string) => {
 };
 
 export default function VolunteerProfileCard({
-  fullName,
+  name,
+  email,
   roleLabel,
-  membershipLabel,
-  eventsAttended,
   communitiesJoined,
   profileImageUrl,
+  onEditProfile,
   onEditImage,
 }: VolunteerProfileCardProps) {
+  const theme = useTheme();
+
   return (
-    <section className="bg-white rounded-md shadow-sm border border-slate-100 w-full max-w-[300px] p-10 flex flex-col items-center">
-      <div className="relative">
-        {profileImageUrl ? (
-          <img
-            src={profileImageUrl}
-            alt={fullName}
-            className="w-40 h-40 rounded-full object-cover border border-slate-200"
-          />
-        ) : (
-          <div className="w-40 h-40 rounded-full bg-cyan-500 text-white flex items-center justify-center text-4xl font-bold">
-            {getInitials(fullName)}
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={onEditImage}
-          className="absolute bottom-1 -right-8 text-green-600 hover:text-green-700"
-          aria-label="Edit profile image"
+    <Paper
+      elevation={0}
+      sx={{
+        p: { xs: 2.5, sm: 3 },
+        borderRadius: 3,
+        border: '1px solid',
+        borderColor: alpha(theme.palette.divider, 0.75),
+        bgcolor: alpha(theme.palette.background.paper, theme.palette.mode === 'dark' ? 0.82 : 0.96),
+        boxShadow: theme.palette.mode === 'dark' ? '0 10px 24px rgba(0,0,0,0.28)' : theme.shadows[2],
+        backdropFilter: 'blur(6px)',
+      }}
+    >
+      <Stack spacing={2.5} alignItems="center">
+        <Box sx={{ position: 'relative' }}>
+          <Avatar
+            src={profileImageUrl || undefined}
+            alt={name}
+            sx={{
+              width: { xs: 112, sm: 132 },
+              height: { xs: 112, sm: 132 },
+              bgcolor: 'primary.main',
+              fontSize: '2.1rem',
+              fontWeight: 700,
+              border: '2px solid',
+              borderColor: alpha(theme.palette.common.white, theme.palette.mode === 'dark' ? 0.24 : 0.6),
+            }}
+          >
+            {getInitials(name)}
+          </Avatar>
+          <IconButton
+            size="small"
+            color="primary"
+            aria-label="Edit profile image"
+            onClick={onEditImage}
+            sx={{
+              position: 'absolute',
+              right: -6,
+              bottom: -6,
+              bgcolor: alpha(theme.palette.background.paper, 0.95),
+              border: '1px solid',
+              borderColor: alpha(theme.palette.divider, 0.8),
+              boxShadow: theme.shadows[1],
+              '&:hover': { bgcolor: 'action.hover' },
+            }}
+          >
+            <EditOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Box>
+
+        <Stack spacing={0.5} width="100%" alignItems="center">
+          <Typography variant="h6" fontWeight={800} textAlign="center">
+            {name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ wordBreak: 'break-word' }}>
+            {email}
+          </Typography>
+        </Stack>
+
+        <Box
+          sx={{
+            width: '100%',
+            p: 1.9,
+            borderRadius: 2.25,
+            border: '1px solid',
+            borderColor: alpha(theme.palette.divider, 0.65),
+            bgcolor: alpha(theme.palette.background.default, theme.palette.mode === 'dark' ? 0.38 : 0.62),
+          }}
         >
-          <PencilLine size={22} />
-        </button>
-      </div>
+          <Stack spacing={1.2}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.2 }}>
+              <Typography variant="body2" color="text.secondary">Role</Typography>
+              <Typography variant="body2" fontWeight={700}>{roleLabel}</Typography>
+            </Box>
+            <Divider sx={{ borderColor: alpha(theme.palette.divider, 0.55) }} />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.2 }}>
+              <Typography variant="body2" color="text.secondary">Communities Joined</Typography>
+              <Typography variant="body2" fontWeight={700}>{communitiesJoined}</Typography>
+            </Box>
+          </Stack>
+        </Box>
 
-      <div className="w-full mt-10 text-slate-800 space-y-4 text-base">
-        <p>{fullName}</p>
-        <p>{roleLabel}</p>
-        <p>{membershipLabel}</p>
-        <p>Events attended - {eventsAttended}</p>
-        <p>Communities joined - {communitiesJoined}</p>
-      </div>
-
-      <button
-        type="button"
-        onClick={onEditImage}
-        className="mt-12 rounded-full bg-[#04445F] hover:bg-[#03364d] text-white px-8 py-2 text-sm"
-      >
-        Edit Photo
-      </button>
-    </section>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.2} width="100%">
+          <Button variant="outlined" color="primary" onClick={onEditImage} fullWidth>
+            Edit Photo
+          </Button>
+          <Button variant="contained" color="primary" onClick={onEditProfile} fullWidth>
+            Edit Profile
+          </Button>
+        </Stack>
+      </Stack>
+    </Paper>
   );
 }
