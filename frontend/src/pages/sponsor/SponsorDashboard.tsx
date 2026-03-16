@@ -105,7 +105,7 @@ const LeaderboardGrid = styled.div`
 
 const LeaderboardCard = styled.div<{ $tier: string; $dark: boolean }>`
     position: relative;
-    background-color: white;
+    background-color: ${({ $dark }) => ($dark ? '#1f2937' : 'white')};
     border-radius: 1rem;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     border: 2px solid ${({ $tier }) => getTierStyles($tier).border};
@@ -463,7 +463,7 @@ const SponsorDashboard = () => {
                         {!loading && !error && (
                             <LeaderboardGrid>
                                 {leaderboardSponsors.map((sponsor) => (
-                                    <LeaderboardCard key={sponsor.id} $tier={sponsor.tier}>
+                                    <LeaderboardCard key={sponsor.id} $tier={sponsor.tier} $dark={isDarkMode}>
                                         <BadgeContainer>
                                             <TierBadge $tier={sponsor.tier}>{sponsor.tier}</TierBadge>
                                         </BadgeContainer>
@@ -486,7 +486,7 @@ const SponsorDashboard = () => {
                                                     <StatValue $dark={isDarkMode}>{sponsor.peopleReached}</StatValue>
                                                 </StatRow>
                                             </StatsContainer>
-                                            <MoreInfoButton onClick={() => setExpandedCard(expandedCard === sponsor.id ? null : sponsor.id)}>
+                                            <MoreInfoButton $dark={isDarkMode} onClick={() => setExpandedCard(expandedCard === sponsor.id ? null : sponsor.id)}>
                                                 More info
                                                 <RotateIcon $expanded={expandedCard === sponsor.id}>
                                                     <ChevronDown size={16} />
