@@ -68,19 +68,19 @@ const TitleIcon = styled.div`
     font-size: 2.25rem;
 `;
 
-const Title = styled.h1`
+const Title = styled.h1<{ $dark: boolean }>`
     font-size: 1.5rem;
     font-weight: 700;
-    color: #1f2937;
+    color: ${({ $dark }) => ($dark ? '#f9fafb' : '#1f2937')};
 
     @media (min-width: 768px) {
         font-size: 1.875rem;
     }
 `;
 
-const Subtitle = styled.p`
+const Subtitle = styled.p<{ $dark: boolean }>`
     font-size: 0.875rem;
-    color: #4b5563;
+    color: ${({ $dark }) => ($dark ? '#9ca3af' : '#4b5563')};
     max-width: 48rem;
     margin: 0 auto;
 
@@ -160,16 +160,16 @@ const LargeLogo = styled.div`
     margin-bottom: 1rem;
 `;
 
-const SponsorName = styled.h3`
+const SponsorName = styled.h3<{ $dark: boolean }>`
     font-size: 1.25rem;
     font-weight: 700;
     color: ${({ $dark }) => ($dark ? '#f9fafb' : '#1f2937')};
     margin-bottom: 0.25rem;
 `;
 
-const SponsorCategory = styled.p`
+const SponsorCategory = styled.p<{ $dark?: boolean }>`
     font-size: 0.875rem;
-    color: #6b7280;
+    color: ${({ $dark }) => ($dark ? '#9ca3af' : '#6b7280')};
     margin-bottom: 1.5rem;
 `;
 
@@ -232,7 +232,7 @@ const SectionTitleIcon = styled.div`
     font-size: 1.5rem;
 `;
 
-const SectionTitle = styled.h2`
+const SectionTitle = styled.h2<{ $dark: boolean }>`
     font-size: 1.25rem;
     font-weight: 700;
     color: ${({ $dark }) => ($dark ? '#f9fafb' : '#1f2937')};
@@ -248,8 +248,8 @@ const SponsorsList = styled.div`
     gap: 1rem;
 `;
 
-const SponsorRowCard = styled.div`
-    background-color: white;
+const SponsorRowCard = styled.div<{ $dark: boolean }>`
+    background-color: ${({ $dark }) => ($dark ? '#1f2937' : 'white')};
     border-radius: 0.75rem;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
     padding: 1rem;
@@ -306,7 +306,7 @@ const NameRow = styled.div`
     margin-bottom: 0.25rem;
 `;
 
-const RowSponsorName = styled.h3`
+const RowSponsorName = styled.h3<{ $dark: boolean }>`
     font-size: 1.125rem;
     font-weight: 700;
     color: ${({ $dark }) => ($dark ? '#f9fafb' : '#1f2937')};
@@ -340,9 +340,9 @@ const StatItem = styled.div`
     text-align: center;
 `;
 
-const StatItemLabel = styled.p`
+const StatItemLabel = styled.p<{ $dark: boolean }>`
     font-size: 0.75rem;
-    color: #6b7280;
+    color: ${({ $dark }) => ($dark ? '#9ca3af' : '#6b7280')};
     margin-bottom: 0.25rem;
 `;
 
@@ -470,7 +470,7 @@ const SponsorDashboard = () => {
                                         <RankBadge>{sponsor.rank}</RankBadge>
                                         <CardContent>
                                             <LargeLogo>{sponsor.logo}</LargeLogo>
-                                            <SponsorName>{sponsor.name}</SponsorName>
+                                            <SponsorName $dark={isDarkMode}>{sponsor.name}</SponsorName>
                                             <SponsorCategory>{sponsor.category}</SponsorCategory>
                                             <StatsContainer>
                                                 <StatRow>
@@ -513,7 +513,7 @@ const SponsorDashboard = () => {
                                                     <LogoCircle>{sponsor.logo}</LogoCircle>
                                                     <NameTierGroup>
                                                         <NameRow>
-                                                            <RowSponsorName>{sponsor.name}</RowSponsorName>
+                                                            <RowSponsorName $dark={isDarkMode}>{sponsor.name}</RowSponsorName>
                                                             <RowTierBadge $tier={sponsor.tier}>{sponsor.tier}</RowTierBadge>
                                                         </NameRow>
                                                         <SponsorCategory $dark={isDarkMode} style={{ margin: 0 }}>{sponsor.category}</SponsorCategory>
@@ -547,7 +547,7 @@ const SponsorDashboard = () => {
                 </div>
 
                 {/* AI Widget */}
-                <LinkaraAIWidget />
+                <ChatbotWidget />
             </div>
         </div>
     );
