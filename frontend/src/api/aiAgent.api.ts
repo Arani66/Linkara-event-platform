@@ -13,7 +13,7 @@ export interface ChatResponse {
 const aiClient = axios.create({
   baseURL: '',
   headers: { 'Content-Type': 'application/json' },
-  timeout: 30000,
+  timeout: 120000,
 });
 
 aiClient.interceptors.request.use((config) => {
