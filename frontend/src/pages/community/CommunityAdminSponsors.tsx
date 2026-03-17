@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { ChevronDown, Send } from 'lucide-react';
 import { adminAPI, AdminSponsor } from '../../api/admin.api';
-import ChatbotWidget from '../../components/sponsor/ChatbotWidget';
 import { useTheme } from '../../App';
 
 // CommunityAdminSponsors wraps the canonical SponsorDashboard with the Community-specific layout.
@@ -559,9 +558,6 @@ const CommunityAdminSponsors = () => {
                         )}
                     </DashboardContainer>
                 </div>
-
-                {/* AI Widget */}
-                <ChatbotWidget />
             </div>
         </div>
     );
