@@ -4,7 +4,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-const AI_BACKEND_URL = process.env.AI_BACKEND_URL || 'http://localhost:8000';
+const AI_BACKEND_URL = process.env.RENDER_AI_URL || process.env.AI_BACKEND_URL || 'http://localhost:8000';
 
 router.get('/health', async (_req, res: Response) => {
   try {
