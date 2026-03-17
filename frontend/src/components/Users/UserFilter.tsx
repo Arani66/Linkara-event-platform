@@ -72,10 +72,7 @@ function ClubAndSociety({ value, onChange, isDarkMode }: SelectProps) {
           `}
         >
           <option value="">All Clubs</option>
-          <option value="IEEE">IEEE</option>
-          <option value="IET">IET</option>
-          <option value="Rotaract">Rotaract</option>
-          <option value="Student Union">Student Union</option>
+
         </select>
         <div className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${
           isDarkMode ? "text-gray-400" : "text-[#04445f]"
