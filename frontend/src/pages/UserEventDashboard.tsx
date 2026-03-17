@@ -49,7 +49,6 @@ const UserEventDashboard: React.FC = () => {
                             <UserEventCard
                                 key={event.id}
                                 {...event}
-                                onRegister={(id) => console.log("Register clicked for event", id)}
                             />
                         ))}
                     </div>

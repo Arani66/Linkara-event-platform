@@ -85,7 +85,7 @@ export const adminAPI = {
   }): Promise<{ success: boolean; data: AdminSponsor; message: string }> => {
     const response = await apiClient.put(`/admin/sponsors-public/${id}`, data);
     // Interceptor already unwrapped to {success, data, message}
-    return response;
+    return response as unknown as { success: boolean; data: AdminSponsor; message: string };
   },
 
   // Create a new sponsor (with optional logo file)

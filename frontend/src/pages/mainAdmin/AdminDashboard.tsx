@@ -21,7 +21,8 @@ import AdminSponsorsPage from './AdminSponsorsPage'
 import AdminCommunitiesPage from './AdminCommunitiesPage'
 import { ThemeContext } from '../../App'
 import { useNavigate } from 'react-router-dom'
-import { notificationAPI, type Notification } from '../../api/notification.api'
+import { notificationAPI } from '../../api/notification.api'
+import type { AppNotification as Notification } from '../../types/notification'
 
 type ApprovalRequest = {
   id: number
