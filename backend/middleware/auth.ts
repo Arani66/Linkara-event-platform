@@ -9,7 +9,7 @@ export interface AuthRequest extends Request {
   user?: {
     id: number;
     email: string;
-    role: 'volunteer' | 'sponsor' | 'community_admin' | 'platform_admin';
+    role: 'volunteer' | 'user' | 'sponsor' | 'community_admin' | 'platform_admin';
     is_approved: boolean;
     community_id?: number;
     community_ids?: number[];
