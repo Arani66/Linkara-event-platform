@@ -175,11 +175,6 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
                 )}
               </div>
             </div> 
-
-            {/* Footer */}
-            <div className="w-full mt-auto">
-              <Footer />
-            </div>
           </main>
 
           {/* --- RIGHT PANEL (Filter & Calendar) --- */}

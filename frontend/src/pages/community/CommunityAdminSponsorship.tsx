@@ -241,10 +241,6 @@ const CommunityAdminSponsorship: React.FC = () => {
                 </div>
               </div>
             </div>
-            {/* Footer placed strictly below the padded content */}
-            <div className="w-full mt-auto">
-              <Footer />
-            </div>
           </main>
 
           {/* Right Sidebar Panel (Filter & Calendar) */}
