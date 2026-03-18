@@ -255,18 +255,26 @@ const LinkaraAIWidget: React.FC = () => {
               </div>
             )}
 
-            {/* Input */}
+            {/* ✅ Input — fixed text color for dark mode */}
             <div className={`px-3 py-3 border-t flex gap-2 flex-shrink-0 ${
               isDarkMode ? "border-gray-700 bg-gray-900" : "border-gray-100 bg-white"
             }`}>
-              <input ref={inputRef} type="text" value={input}
-                onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown}
+              <input
+                ref={inputRef}
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
                 placeholder="Ask about sponsorships..."
                 className={`flex-1 px-3.5 py-2 rounded-xl text-sm outline-none border transition-all ${
                   isDarkMode
-                    ? "bg-gray-800 border-gray-600 text-gray-200 placeholder-gray-500 focus:border-[#04445F] focus:ring-1 focus:ring-[#04445F]/30"
-                    : "bg-gray-50 border-gray-200 text-gray-800 placeholder-gray-400 focus:border-[#04445F] focus:ring-1 focus:ring-[#04445F]/20 focus:bg-white"
+                    ? "bg-gray-800 border-gray-600 placeholder-gray-500 focus:border-[#04445F] focus:ring-1 focus:ring-[#04445F]/30"
+                    : "bg-gray-50 border-gray-200 placeholder-gray-400 focus:border-[#04445F] focus:ring-1 focus:ring-[#04445F]/20 focus:bg-white"
                 }`}
+                style={{
+                  color: isDarkMode ? '#ffffff' : '#1f2937',
+                  colorScheme: isDarkMode ? 'dark' : 'light',
+                }}
               />
               <button onClick={() => sendMessage()} disabled={!input.trim() || isLoading}
                 className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
