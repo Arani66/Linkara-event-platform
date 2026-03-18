@@ -127,51 +127,6 @@ const NotificationPanel: React.FC<{
         </div>
       ) : (
         <>
-          {/* System/meeting notifications at the top */}
-          {sysNotifications
-            .filter((n) => n.type !== "JOIN_REQUEST")
-            .slice(0, 5)
-            .map((n) => {
-              const isMeeting = n.type === "meeting";
-              const formattedTime = new Date(n.created_at).toLocaleString([], {
-                month: "short",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              });
-              return (
-                <div
-                  key={`sys-${n.id}`}
-                  onClick={() => !n.is_read && onMarkRead?.(n.id)}
-                  className={`p-4 border-b last:border-0 cursor-pointer ${
-                    isDarkMode ? "border-gray-700" : "border-gray-200"
-                  } ${!n.is_read ? (isDarkMode ? "bg-gray-700/50" : "bg-blue-50/60") : ""}`}
-                >
-                  <div className="flex gap-3 items-start">
-                    <div className="mt-0.5 flex-shrink-0">
-                      {isMeeting ? (
-                        <Calendar size={16} className="text-blue-400" />
-                      ) : (
-                        <Clock size={16} className="text-amber-500" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p
-                        className={`text-xs leading-snug ${isDarkMode ? "text-gray-200" : "text-gray-800"}`}
-                      >
-                        {n.message}
-                      </p>
-                      <span className="text-[10px] text-gray-400 mt-1 block">
-                        {formattedTime}
-                      </span>
-                    </div>
-                    {!n.is_read && (
-                      <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1" />
-                    )}
-                  </div>
-                </div>
-              );
-            })}
           {/* Join requests */}
           {notifications.slice(0, 3).map((n) => (
             <div
@@ -218,6 +173,53 @@ const NotificationPanel: React.FC<{
               </div>
             </div>
           ))}
+
+          {/* System/meeting notifications at the top */}
+          {sysNotifications
+            .filter((n) => n.type !== "JOIN_REQUEST")
+            .slice(0, 5)
+            .map((n) => {
+              const isMeeting = n.type === "meeting";
+              const formattedTime = new Date(n.created_at).toLocaleString([], {
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              return (
+                <div
+                  key={`sys-${n.id}`}
+                  onClick={() => !n.is_read && onMarkRead?.(n.id)}
+                  className={`p-4 border-b last:border-0 cursor-pointer ${
+                    isDarkMode ? "border-gray-700" : "border-gray-200"
+                  } ${!n.is_read ? (isDarkMode ? "bg-gray-700/50" : "bg-blue-50/60") : ""}`}
+                >
+                  <div className="flex gap-3 items-start">
+                    <div className="mt-0.5 flex-shrink-0">
+                      {isMeeting ? (
+                        <Calendar size={16} className="text-blue-400" />
+                      ) : (
+                        <Clock size={16} className="text-amber-500" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p
+                        className={`text-xs leading-snug ${isDarkMode ? "text-gray-200" : "text-gray-800"}`}
+                      >
+                        {n.message}
+                      </p>
+                      <span className="text-[10px] text-gray-400 mt-1 block">
+                        {formattedTime}
+                      </span>
+                    </div>
+                    {!n.is_read && (
+                      <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1" />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
           {notifications.length > 3 && (
             <div
               className={`p-3 text-center border-t ${isDarkMode ? "border-gray-700" : "border-gray-200"}`}
@@ -561,7 +563,9 @@ const CommunityTopBar = forwardRef(
     // Delegate to parent — CommunityAdminHomePage handles the API call
     const handleAcceptRequest = (id: number) => {
       if (disableJoinRequestActions) {
-        alert('Main admin cannot approve or reject volunteer/user join requests from community preview.');
+        alert(
+          "Main admin cannot approve or reject volunteer/user join requests from community preview.",
+        );
         return;
       }
 
@@ -571,7 +575,9 @@ const CommunityTopBar = forwardRef(
 
     const handleRejectRequest = (id: number) => {
       if (disableJoinRequestActions) {
-        alert('Main admin cannot approve or reject volunteer/user join requests from community preview.');
+        alert(
+          "Main admin cannot approve or reject volunteer/user join requests from community preview.",
+        );
         return;
       }
 
