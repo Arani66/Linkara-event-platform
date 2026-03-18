@@ -1,69 +1,69 @@
 import React, { useState } from 'react';
 import { Calendar } from 'lucide-react';
-import {Clock} from 'lucide-react';
-import {Locate} from 'lucide-react';
+import { Clock } from 'lucide-react';
+import { Locate } from 'lucide-react';
 import { ChevronDown } from "lucide-react";
 import { MailCheck } from 'lucide-react';
-import {Image} from 'lucide-react';
-import {Book} from 'lucide-react';
-import {PersonStanding} from 'lucide-react';
+import { Image } from 'lucide-react';
+import { Book } from 'lucide-react';
+import { PersonStanding } from 'lucide-react';
 import { X } from 'lucide-react';
 import { Send } from 'lucide-react';
-import { useTheme } from "../App"; 
-import { createPortal } from 'react-dom'; 
+import { useTheme } from "../App";
+import { createPortal } from 'react-dom';
 import { LinkIcon, TagIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
 
-type NameFieldprops={
-    name:string;
-    setName:React.Dispatch<React.SetStateAction<string>>;
+type NameFieldprops = {
+  name: string;
+  setName: React.Dispatch<React.SetStateAction<string>>;
 }
-type DateFieldprops={
-    date:Date;
-    setDate:React.Dispatch<React.SetStateAction<Date>>;
-} 
-
-type TimeFieldprops={
-    Time:string;
-    setTime:React.Dispatch<React.SetStateAction<string>>;
-}
-type LocationFieldprops={
-    Location:string;
-    setLocation:React.Dispatch<React.SetStateAction<string>>;
-}
-type AccessFieldprops={
-    Access:string;
-    setAccess:React.Dispatch<React.SetStateAction<string>>;
-}
-type DescriptionFieldprops={
-    Des:string;
-    setDes:React.Dispatch<React.SetStateAction<string>>;
-}
-type EventFieldprops={
-    Event:string;
-    setEvent:React.Dispatch<React.SetStateAction<string>>;
+type DateFieldprops = {
+  date: Date;
+  setDate: React.Dispatch<React.SetStateAction<Date>>;
 }
 
-type DocumentFieldProps={
-    documents:(File|null)[];
-    setDocuments:React.Dispatch<React.SetStateAction<(File|null)[]>>;
+type TimeFieldprops = {
+  Time: string;
+  setTime: React.Dispatch<React.SetStateAction<string>>;
+}
+type LocationFieldprops = {
+  Location: string;
+  setLocation: React.Dispatch<React.SetStateAction<string>>;
+}
+type AccessFieldprops = {
+  Access: string;
+  setAccess: React.Dispatch<React.SetStateAction<string>>;
+}
+type DescriptionFieldprops = {
+  Des: string;
+  setDes: React.Dispatch<React.SetStateAction<string>>;
+}
+type EventFieldprops = {
+  Event: string;
+  setEvent: React.Dispatch<React.SetStateAction<string>>;
+}
+
+type DocumentFieldProps = {
+  documents: (File | null)[];
+  setDocuments: React.Dispatch<React.SetStateAction<(File | null)[]>>;
 };
-    
+
 type DocumentUploadProps = {
   documents: (File | null)[];
   setDocuments: React.Dispatch<
     React.SetStateAction<(File | null)[]>
   >;
 };
-type ImageUploadProps={
-  image:(File|null)[];
-  setImage:React.Dispatch<React.SetStateAction<(File|null)[]>>;
+type ImageUploadProps = {
+  image: (File | null)[];
+  setImage: React.Dispatch<React.SetStateAction<(File | null)[]>>;
 }
 
-type EmailFieldProps={
-  email:string;
-  setEmail:React.Dispatch<React.SetStateAction<string>>
+type EmailFieldProps = {
+  email: string;
+  setEmail: React.Dispatch<React.SetStateAction<string>>
 }
 
 
@@ -85,13 +85,13 @@ function FieldNameField({ fieldName, setFieldName }: FieldNameProps) {
         <div className='iconholder'>
           <TagIcon color='white' size={18} />
         </div>
-        <input 
-          type='text' 
-          name="field_name" 
-          className="BoxField" 
+        <input
+          type='text'
+          name="field_name"
+          className="BoxField"
           placeholder="e.g. Register Here"
-          value={fieldName} 
-          onChange={(e) => setFieldName(e.target.value)} 
+          value={fieldName}
+          onChange={(e) => setFieldName(e.target.value)}
         />
       </div>
     </div>
@@ -106,13 +106,13 @@ function FieldLinkField({ fieldLink, setFieldLink }: FieldLinkProps) {
         <div className='iconholder'>
           <LinkIcon color='white' size={18} />
         </div>
-        <input 
-          type='url' 
-          name="field_link" 
-          className="BoxField" 
+        <input
+          type='url'
+          name="field_link"
+          className="BoxField"
           placeholder="e.g. https://forms.google.com/..."
-          value={fieldLink} 
-          onChange={(e) => setFieldLink(e.target.value)} 
+          value={fieldLink}
+          onChange={(e) => setFieldLink(e.target.value)}
         />
       </div>
     </div>
@@ -120,15 +120,15 @@ function FieldLinkField({ fieldLink, setFieldLink }: FieldLinkProps) {
 }
 
 
-function EmailField({email,setEmail}:EmailFieldProps){
-  return(
+function EmailField({ email, setEmail }: EmailFieldProps) {
+  return (
     <div className='gap-2 flex flex-col'>
       <p className='field-label'>EMAIL</p>
       <div className='flex items-center'>
         <div className='iconholder'>
-          <MailCheck color='white' size={16} className=''/>
+          <MailCheck color='white' size={16} className='' />
         </div>
-        <input type='email' className="BoxField" value={email} onChange={(e)=>setEmail(e.target.value)} placeholder='your@email.com'/>
+        <input type='email' className="BoxField" value={email} onChange={(e) => setEmail(e.target.value)} placeholder='your@email.com' />
       </div>
     </div>
   )
@@ -153,30 +153,30 @@ export function ImageUpload({ image, setImage }: ImageUploadProps) {
     <div className="flex flex-col gap-4">
       <p className='field-label'>IMAGE</p>
       <div className='flex flex-row gap-4'>
-      {image.map((img, index) => (
-        <label
-          key={index}
-          className={`flex h-20 w-20 md:h-28 md:w-28 cursor-pointer flex-col items-center justify-center rounded-xl text-center transition-all hover:scale-105 hover:shadow-md ${isDarkMode ? "bg-[#1e2d3d] border border-[#5be23d]/30" : "bg-gray-100 border border-gray-200"}`}
-        >
-          {img ? (
-            <img
-              src={URL.createObjectURL(img)}
-              alt="preview"
-              className="h-full w-full object-cover rounded-xl"
-            />
-          ) : (
-            <Image color={isDarkMode ? "#5be23d" : "#14b8a6"} size={22}/>
-          )}
+        {image.map((img, index) => (
+          <label
+            key={index}
+            className={`flex h-20 w-20 md:h-28 md:w-28 cursor-pointer flex-col items-center justify-center rounded-xl text-center transition-all hover:scale-105 hover:shadow-md ${isDarkMode ? "bg-[#1e2d3d] border border-[#5be23d]/30" : "bg-gray-100 border border-gray-200"}`}
+          >
+            {img ? (
+              <img
+                src={URL.createObjectURL(img)}
+                alt="preview"
+                className="h-full w-full object-cover rounded-xl"
+              />
+            ) : (
+              <Image color={isDarkMode ? "#5be23d" : "#14b8a6"} size={22} />
+            )}
 
-          <input
-            type="file"
-            name="image"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => handleChange(index, e)}
-          />
-        </label>
-      ))}
+            <input
+              type="file"
+              name="image"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleChange(index, e)}
+            />
+          </label>
+        ))}
       </div>
     </div>
   );
@@ -204,41 +204,41 @@ export function DocumentUpload({
     <div className="flex flex-col gap-4">
       <p className='field-label'>PDFs</p>
       <div className="flex flex-row gap-4">
-      {documents.map((doc, index) => (
-        <label
-          key={index}
-          className={`flex h-20 w-20 md:h-28 md:w-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl text-center transition-all hover:scale-105 hover:shadow-md ${isDarkMode ? "bg-[#1e2d3d] border border-[#5be23d]/30" : "bg-gray-100 border border-gray-200"}`}
-        >
-          {doc ? (
-            <>
-              <span className="text-xs font-semibold px-1 truncate w-full text-center">
-                {doc.name}
-              </span>
-              <span className="text-xs text-gray-500">
-                {(doc.size / 1024).toFixed(1)} KB
-              </span>
-            </>
-          ) : (
-            <Book color={isDarkMode ? "#5be23d" : "#14b8a6"} size={22}/>
-          )}
+        {documents.map((doc, index) => (
+          <label
+            key={index}
+            className={`flex h-20 w-20 md:h-28 md:w-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl text-center transition-all hover:scale-105 hover:shadow-md ${isDarkMode ? "bg-[#1e2d3d] border border-[#5be23d]/30" : "bg-gray-100 border border-gray-200"}`}
+          >
+            {doc ? (
+              <>
+                <span className="text-xs font-semibold px-1 truncate w-full text-center">
+                  {doc.name}
+                </span>
+                <span className="text-xs text-gray-500">
+                  {(doc.size / 1024).toFixed(1)} KB
+                </span>
+              </>
+            ) : (
+              <Book color={isDarkMode ? "#5be23d" : "#14b8a6"} size={22} />
+            )}
 
-          <input
-            type="file"
-            name="documents"
-            accept=".pdf,.doc,.docx"
-            className="hidden"
-            onChange={(e) => handleChange(index, e)}
-          />
-        </label>
-      ))}
+            <input
+              type="file"
+              name="documents"
+              accept=".pdf,.doc,.docx"
+              className="hidden"
+              onChange={(e) => handleChange(index, e)}
+            />
+          </label>
+        ))}
       </div>
     </div>
   );
 }
 
-function EventField({Event,setEvent}:EventFieldprops){
-    return(
-     <div className="flex flex-col gap-2 w-full max-w-sm">
+function EventField({ Event, setEvent }: EventFieldprops) {
+  return (
+    <div className="flex flex-col gap-2 w-full max-w-sm">
       <p className="field-label">CATEGORY</p>
       <div className="flex items-center">
         <select
@@ -255,54 +255,54 @@ function EventField({Event,setEvent}:EventFieldprops){
           <option value="Environment">Environment</option>
           <option value="Business">Business</option>
           <option value="Dance">Dance</option>
-           
+
         </select>
         <div className='iconholder-select'>
-          <ChevronDown size={16} color='white'/>
+          <ChevronDown size={16} color='white' />
         </div>
       </div>
     </div>
-    );
+  );
 }
 
-function NameField({name,setName}:NameFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
-            <p className='field-label'>HEADING</p>
-            <input type='text' name="heading" className='CurvedField' value={name} onChange={(e)=>setName(e.target.value)} placeholder='Event heading...'/>
+function NameField({ name, setName }: NameFieldprops) {
+  return (
+    <div className='gap-2 flex flex-col'>
+      <p className='field-label'>HEADING</p>
+      <input type='text' name="heading" className='CurvedField' value={name} onChange={(e) => setName(e.target.value)} placeholder='Event heading...' />
+    </div>
+  )
+}
+
+function DateField({ date, setDate }: DateFieldprops) {
+  return (
+    <div className='gap-2 flex flex-col'>
+      <p className='field-label'>DATE</p>
+      <div className='flex items-center'>
+        <div className='iconholder'>
+          <Calendar color='white' size={16} className='' />
         </div>
-    )
+        <input type='date' className="BoxField" name="event_date" value={date.toISOString().split("T")[0]} onChange={(e) => setDate(new Date(e.target.value))} />
+      </div>
+    </div>
+  )
 }
 
-function DateField({date,setDate}:DateFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
-            <p className='field-label'>DATE</p>
-            <div className='flex items-center'>
-              <div className='iconholder'>
-                <Calendar color='white' size={16} className=''/>
-              </div>
-              <input type='date' className="BoxField" name="event_date" value={date.toISOString().split("T")[0]} onChange={(e)=>setDate(new Date(e.target.value))} />
-            </div>
+function TimeField({ Time, setTime }: TimeFieldprops) {
+  return (
+    <div className='gap-2 flex flex-col'>
+      <p className='field-label'>TIME</p>
+      <div className='flex items-center'>
+        <div className='iconholder'>
+          <Clock color='white' size={16} className='' />
         </div>
-    )
+        <input className="BoxField" name="event_time" type='time' value={Time} onChange={(e) => setTime(e.target.value)} />
+      </div>
+    </div>
+  );
 }
 
-function TimeField({Time,setTime}:TimeFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
-            <p className='field-label'>TIME</p>
-            <div className='flex items-center'>
-              <div className='iconholder'>
-                <Clock color='white' size={16} className=''/>
-              </div>
-              <input className="BoxField" name="event_time" type='time' value={Time} onChange={(e)=>setTime(e.target.value)} />
-            </div>
-        </div>
-    );
-}
-
-function LocationField({Location, setLocation}: LocationFieldprops){
+function LocationField({ Location, setLocation }: LocationFieldprops) {
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<any>(null);
 
@@ -354,7 +354,7 @@ function LocationField({Location, setLocation}: LocationFieldprops){
       <p className='field-label'>LOCATION</p>
       <div className='flex items-center'>
         <div className='iconholder'>
-          <Locate color='white' size={16} className=''/>
+          <Locate color='white' size={16} className='' />
         </div>
         <input
           ref={inputRef}
@@ -370,31 +370,31 @@ function LocationField({Location, setLocation}: LocationFieldprops){
   );
 }
 
-function AccessField({Access,setAccess}:AccessFieldprops){
-    return(
-        <div className='gap-3 flex flex-col'>
-            <p className='field-label'>ACCESS</p>
-            <div className='flex gap-6'>
-              <label className='ce-radio-label'>
-                <input type="radio" name="access_type" value="Public" checked={Access==='Public'} onChange={(e)=>setAccess(e.target.value)} className='ce-radio'/>
-                PUBLIC
-              </label>
-              <label className='ce-radio-label'>
-                <input type="radio" name="access_type" value="Private" checked={Access==='Private'} onChange={(e)=>setAccess(e.target.value)} className='ce-radio'/>
-                PRIVATE
-              </label>
-            </div>
-        </div>
-    );
+function AccessField({ Access, setAccess }: AccessFieldprops) {
+  return (
+    <div className='gap-3 flex flex-col'>
+      <p className='field-label'>ACCESS</p>
+      <div className='flex gap-6'>
+        <label className='ce-radio-label'>
+          <input type="radio" name="access_type" value="Public" checked={Access === 'Public'} onChange={(e) => setAccess(e.target.value)} className='ce-radio' />
+          PUBLIC
+        </label>
+        <label className='ce-radio-label'>
+          <input type="radio" name="access_type" value="Private" checked={Access === 'Private'} onChange={(e) => setAccess(e.target.value)} className='ce-radio' />
+          PRIVATE
+        </label>
+      </div>
+    </div>
+  );
 }
 
-function DescriptionField({Des,setDes}:DescriptionFieldprops){
-    return(
-        <div className='gap-2 flex flex-col'>
-            <p className='field-label'>DESCRIPTION</p>
-            <textarea name="description" className='cp-textarea' value={Des} onChange={(e)=>setDes(e.target.value)} placeholder='Describe your event...'/>
-        </div>
-    )
+function DescriptionField({ Des, setDes }: DescriptionFieldprops) {
+  return (
+    <div className='gap-2 flex flex-col'>
+      <p className='field-label'>DESCRIPTION</p>
+      <textarea name="description" className='cp-textarea' value={Des} onChange={(e) => setDes(e.target.value)} placeholder='Describe your event...' />
+    </div>
+  )
 }
 
 type CreateEventProps = {
@@ -411,12 +411,12 @@ type CreateEventProps = {
     access_type?: string;
     category?: string;
     description?: string;
-    field_name?: string;   
+    field_name?: string;
     field_link?: string;
   };
 }
 
-function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: CreateEventProps) {
+function CreateEvent({ isOpen, onSubmit, onCancel, initialData, communityId }: CreateEventProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { isDarkMode } = useTheme();
   const [name, setName] = useState<string>(initialData?.heading || '');
@@ -483,7 +483,16 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: Cr
 
       const method = initialData?.id ? "PUT" : "POST";
 
-      const response = await fetch(url, { method, body: formData });
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const token = user.token || localStorage.getItem('token');
+
+      const response = await fetch(url, {
+        method,
+        body: formData,
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (!response.ok) {
         const errorData = await response.text();
         console.log("Backend error response:", errorData);
@@ -622,9 +631,9 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: Cr
         .ce-dark .CurvedField,
         .ce-dark .CategorySelect,
         .ce-dark .cp-textarea {
-          background: #1e2d3d;
-          color: #f3f4f6;
-          border-color: #334155;
+          background: #1e2d3d !important;
+          color: #f3f4f6 !important;
+          border-color: #334155 !important;
         }
         .ce-dark .BoxField:focus,
         .ce-dark .CurvedField:focus,
@@ -680,10 +689,10 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: Cr
         rounded-2xl shadow-2xl 
         p-4 md:p-8
         ${isDarkMode ? "ce-dark bg-[#1f2937] text-gray-100" : "bg-white text-gray-900"}`}>
-        
+
         {/* Close Button */}
         <button onClick={onCancel} className="ce-close-btn absolute top-4 right-4">
-          <X size={18}/>
+          <X size={18} />
         </button>
 
         <h2 className="text-xl font-bold mb-1">
@@ -710,7 +719,7 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: Cr
               <ImageUpload image={image} setImage={setImage} />
               <DocumentUpload documents={documents} setDocuments={setDocuments} />
             </div>
-            
+
             <div className='flex flex-col md:flex-row md:justify-end gap-3 mt-4'>
               <button
                 type="button"
@@ -724,7 +733,7 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData,communityId }: Cr
                 disabled={isSubmitting}
                 className={`flex items-center justify-center gap-2 font-medium py-2 px-10 rounded-full transition-all shadow-md hover:scale-105 hover:shadow-lg active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed ${isDarkMode ? "bg-[#5be23d] text-black" : "bg-[#003d52] text-white"}`}
               >
-                <Send size={14}/>
+                <Send size={14} />
                 {isSubmitting ? "Saving..." : initialData?.id ? "Update" : "Post"}
               </button>
             </div>

@@ -9,12 +9,13 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { ThemeContext } from '../App';
 
 interface CalendarEvent {
-  id: string;
-  date: Date;
-  title: string;
+  id: string | number;
+  date?: Date | string;
+  eventDate?: string;
+  title?: string;
+  eventName?: string;
   description?: string;
-  googleEventId?: string;
-  meetLink?: string;
+  is_own_event?: boolean;
 }
 
 interface CalendarProps {
@@ -33,7 +34,7 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
-  
+
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear();
     const month = date.getMonth();
@@ -55,14 +56,22 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
     );
   };
 
+  const getEventDate = (event: CalendarEvent): Date => {
+    const raw = event.eventDate ?? event.date;
+    if (!raw) return new Date();
+    if (raw instanceof Date) return raw;
+    // Handle both "YYYY-MM-DD" and "YYYY-MM-DDTHH:mm..." formats
+    const dateString = (raw as string).split('T')[0];
+    return new Date(dateString + 'T00:00:00');
+  };
+
   const hasEventOnDay = (day: number) => {
-    const dateToCheck = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
     return events.some(event => {
-      const eventDate = new Date(event.date);
+      const d = getEventDate(event);
       return (
-        eventDate.getDate() === day &&
-        eventDate.getMonth() === currentDate.getMonth() &&
-        eventDate.getFullYear() === currentDate.getFullYear()
+        d.getDate() === day &&
+        d.getMonth() === currentDate.getMonth() &&
+        d.getFullYear() === currentDate.getFullYear()
       );
     });
   };
@@ -101,6 +110,38 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
     // Days of the month
     for (let day = 1; day <= daysInMonth; day++) {
       const isTodayDay = isToday(day);
+      const hasEvent = hasEventOnDay(day);
+
+      let hasPast = false;
+      let hasPresent = false;
+      let hasFuture = false;
+      let hasOwn = false;
+      let hasOther = false;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      if (hasEvent) {
+        events.forEach(event => {
+          const d = getEventDate(event);
+          if (
+            d.getDate() === day &&
+            d.getMonth() === currentDate.getMonth() &&
+            d.getFullYear() === currentDate.getFullYear()
+          ) {
+            if (event.is_own_event === false) hasOther = true;
+            else hasOwn = true;
+
+            const eventTime = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+            const todayTime = today.getTime();
+
+            if (eventTime < todayTime) hasPast = true;
+            else if (eventTime === todayTime) hasPresent = true;
+            else hasFuture = true;
+          }
+        });
+      }
+
       days.push(
         <Box
           key={day}
@@ -146,6 +187,27 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
               {day}
             </Typography>
           )}
+
+          {/* Event indicator dots */}
+          {hasEvent && (
+            <Box sx={{ display: 'flex', gap: '3px', height: 6, mt: 0.5, alignItems: 'center', position: 'absolute', bottom: 4 }}>
+              {hasPast && (
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#EF4444' }} title="Finished Event" />
+              )}
+              {hasPresent && (
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981' }} title="In Process Event" />
+              )}
+              {hasFuture && (
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#3B82F6' }} title="New Event" />
+              )}
+              {hasOwn && (
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#EAB308' }} title="My Event" />
+              )}
+              {hasOther && (
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#A855F7' }} title="Other's Event" />
+              )}
+            </Box>
+          )}
         </Box>
       );
     }
@@ -157,10 +219,10 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
   const years = Array.from({ length: 20 }, (_, i) => currentYear - 10 + i);
 
   return (
-    <Paper 
-      elevation={0} 
-      sx={{ 
-        maxWidth: 320, 
+    <Paper
+      elevation={0}
+      sx={{
+        maxWidth: 320,
         margin: 'auto',
         borderRadius: 3,
         border: isDarkMode ? '1px solid #475569' : '1px solid #e0e0e0',
@@ -169,8 +231,8 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
       }}
     >
       {/* Header with month and year dropdowns */}
-      <Box sx={{ 
-        display: 'flex', 
+      <Box sx={{
+        display: 'flex',
         gap: 1,
         padding: 2,
         alignItems: 'center',
@@ -275,10 +337,10 @@ const Calendar: React.FC<CalendarProps> = ({ events = [], onDateClick, onMonthCh
                 py: 1,
               }}
             >
-              <Typography 
-                variant="body2" 
-                sx={{ 
-                  fontSize: '12px', 
+              <Typography
+                variant="body2"
+                sx={{
+                  fontSize: '12px',
                   fontWeight: 500,
                   color: isDarkMode ? '#94a3b8' : '#666'
                 }}

@@ -7,6 +7,7 @@ import CreateEvent from "../CreateEvent";
 import EventPostCard from "../../components/EventPostCard";
 import NewEventCard from "../../components/NewEventCard";
 import MembersRemove from "../../components/community/MembersRemove";
+import CalendarEventModal from "../../components/community/CalendarEventModal";
 import { useTheme } from "../../App";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { communityAPI } from "../../api/community.api";
 import { joinRequestAPI } from "../../api/joinRequest.api";
+import { calendarEventAPI } from "../../api/calendarEvent.api";
 import { useNavigate, useLocation } from "react-router-dom";
 
 /* ---------- Types ---------- */
@@ -65,6 +67,15 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   const [createDropdownOpen, setCreateDropdownOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<{ type: 'post' | 'event', id: number } | null>(null);
   const [activeTab, setActiveTab] = useState<FeedTab>("all");
+
+  /* ---------- Calendar State ---------- */
+  const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
+  const [selectedDateEvents, setSelectedDateEvents] = useState<any[]>([]);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [calendarModalOpen, setCalendarModalOpen] = useState(false);
+  const [calendarModalLoading, setCalendarModalLoading] = useState(false);
+  const [currentCalendarYear, setCurrentCalendarYear] = useState(new Date().getFullYear());
+  const [currentCalendarMonth, setCurrentCalendarMonth] = useState(new Date().getMonth() + 1); // 1-based
 
   /* ---------- Data State ---------- */
   const userString = localStorage.getItem('user');
@@ -119,12 +130,12 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
 
       const API_BASE_URL = 'http://localhost:5001';
 
-  // 1️⃣ Fetch community stats (use previewCommunityId if provided)
-  const stats = await communityAPI.getStats(previewCommunityId);
+      // 1️⃣ Fetch community stats (use previewCommunityId if provided)
+      const stats = await communityAPI.getStats(previewCommunityId);
       setMemberCount(stats.member_count);
 
-  // 2️⃣ Fetch community feed (events + posts) (use previewCommunityId if provided)
-  const feed = await communityAPI.getFeed(previewCommunityId, {
+      // 2️⃣ Fetch community feed (events + posts) (use previewCommunityId if provided)
+      const feed = await communityAPI.getFeed(previewCommunityId, {
         type: activeTab === "all" ? "all" : activeTab === "posts" ? "posts" : "events",
       });
 
@@ -156,7 +167,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
         description: p.caption,
         label: p.label,                    // ✅ new
         link: p.link,                      // ✅ new
-      
+
         image: p.image_urls?.[0] ? (p.image_urls[0].startsWith('http') ? p.image_urls[0] : `${API_BASE_URL}/${p.image_urls[0]}`) : undefined,
         document_urls: p.document_urls || [],
         communityName,
@@ -182,6 +193,43 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
     fetchDashboardData();
   }, [activeTab]);
 
+  /* ---------- Calendar API Calls ---------- */
+  const fetchCalendarMonth = async (year: number, month: number) => {
+    try {
+      const response = await calendarEventAPI.getByMonth(year, month);
+      setCalendarEvents(response.events);
+    } catch (err) {
+      console.error('Failed to fetch calendar events:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchCalendarMonth(currentCalendarYear, currentCalendarMonth);
+  }, []);
+
+  const handleCalendarMonthChange = (year: number, month: number) => {
+    const apiMonth = month + 1;
+    setCurrentCalendarYear(year);
+    setCurrentCalendarMonth(apiMonth);
+    fetchCalendarMonth(year, apiMonth);
+  };
+
+  const handleCalendarDateClick = async (date: Date) => {
+    const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    setSelectedDate(iso);
+    setCalendarModalOpen(true);
+    setCalendarModalLoading(true);
+    try {
+      const events = await calendarEventAPI.getByDate(iso);
+      setSelectedDateEvents(events);
+    } catch (err) {
+      console.error('Failed to fetch events for date:', err);
+      setSelectedDateEvents([]);
+    } finally {
+      setCalendarModalLoading(false);
+    }
+  };
+
   /* ---------- Handlers ---------- */
   const handleAcceptRequest = async (id: number) => {
     try {
@@ -202,12 +250,16 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
     }
   };
 
-  const handleEditPost  = (id: number) => { setEditingItem({ type: 'post', id }); handleSetActiveForm('post'); };
+  const handleEditPost = (id: number) => { setEditingItem({ type: 'post', id }); handleSetActiveForm('post'); };
   const handleEditEvent = (id: number) => { setEditingItem({ type: 'event', id }); handleSetActiveForm('event'); };
 
   const handleDeletePost = async (id: number) => {
     try {
-      await fetch(`http://localhost:5001/api/posts1/${id}`, { method: "DELETE" });
+      const token = localStorage.getItem('token') || currentUser?.token;
+      await fetch(`http://localhost:5001/api/posts1/${id}`, {
+        method: "DELETE",
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       await fetchDashboardData();
     } catch (err) {
       console.error("Failed to delete post:", err);
@@ -216,8 +268,13 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
 
   const handleDeleteEvent = async (id: number) => {
     try {
-      await fetch(`http://localhost:5001/api/events1/${id}`, { method: "DELETE" });
+      const token = localStorage.getItem('token') || currentUser?.token;
+      await fetch(`http://localhost:5001/api/events1/${id}`, {
+        method: "DELETE",
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       await fetchDashboardData();
+      fetchCalendarMonth(currentCalendarYear, currentCalendarMonth); // refresh calendar dots
     } catch (err) {
       console.error("Failed to delete event:", err);
     }
@@ -231,7 +288,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
     (p.heading ?? '').toLowerCase().includes(searchText.toLowerCase())
   );
 
-  const currentPost  = editingItem?.type === 'post'  ? posts.find(p => p.id === editingItem.id)  : null;
+  const currentPost = editingItem?.type === 'post' ? posts.find(p => p.id === editingItem.id) : null;
   const currentEvent = editingItem?.type === 'event' ? events.find(e => e.id === editingItem.id) : null;
 
   const getFilteredFeed = () => {
@@ -240,7 +297,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
       ...filteredEvents.map(event => ({ ...event, type: 'event' as const })),
     ].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
-    if (activeTab === "posts")  return allFeed.filter(item => item.type === 'post');
+    if (activeTab === "posts") return allFeed.filter(item => item.type === 'post');
     if (activeTab === "events") return allFeed.filter(item => item.type === 'event');
     return allFeed;
   };
@@ -341,23 +398,20 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
-                  className={`absolute right-4 md:right-10 lg:right-72 top-2 w-52 rounded-xl shadow-xl border z-40 overflow-hidden ${
-                    isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"
-                  }`}
+                  className={`absolute right-4 md:right-10 lg:right-72 top-2 w-52 rounded-xl shadow-xl border z-40 overflow-hidden ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"
+                    }`}
                 >
                   <button
                     onClick={() => { setEditingItem(null); handleSetActiveForm("post"); setCreateDropdownOpen(false); }}
-                    className={`w-full px-4 py-3 text-left text-sm flex items-center gap-3 font-bold transition-all ${
-                      isDarkMode ? "hover:bg-gray-800 text-gray-200" : "hover:bg-gray-50 text-[#04445F]"
-                    }`}
+                    className={`w-full px-4 py-3 text-left text-sm flex items-center gap-3 font-bold transition-all ${isDarkMode ? "hover:bg-gray-800 text-gray-200" : "hover:bg-gray-50 text-[#04445F]"
+                      }`}
                   >
                     <MessageSquare size={18} className="text-blue-500" /> Create Post
                   </button>
                   <button
                     onClick={() => { setEditingItem(null); handleSetActiveForm("event"); setCreateDropdownOpen(false); }}
-                    className={`w-full px-4 py-3 text-left text-sm flex items-center gap-3 font-bold transition-all ${
-                      isDarkMode ? "hover:bg-gray-800 text-gray-200" : "hover:bg-gray-50 text-[#04445F]"
-                    }`}
+                    className={`w-full px-4 py-3 text-left text-sm flex items-center gap-3 font-bold transition-all ${isDarkMode ? "hover:bg-gray-800 text-gray-200" : "hover:bg-gray-50 text-[#04445F]"
+                      }`}
                   >
                     <CalendarIcon size={18} className="text-green-500" /> Create Event
                   </button>
@@ -369,31 +423,28 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
           {/* MIDDLE CONTENT */}
           <div className={`flex-1 overflow-y-auto scrollbar-none ${middlePanelBg}`}>
             <div className="max-w-[680px] mx-auto px-4 py-5">
-              <div className={`rounded-2xl overflow-hidden border ${
-                isDarkMode ? "border-gray-700 bg-gray-900" : "border-gray-200 bg-white"
-              } shadow-sm`}>
+              <div className={`rounded-2xl overflow-hidden border ${isDarkMode ? "border-gray-700 bg-gray-900" : "border-gray-200 bg-white"
+                } shadow-sm`}>
 
                 {/* TAB NAV */}
                 <div className={`${tabNavBg} px-3 py-2.5 rounded-t-2xl`}>
                   <div className="flex items-center gap-1">
                     {([
-                      { key: "all",    label: "All Activity", icon: <LayoutGrid size={14} />,    count: null },
-                      { key: "posts",  label: "Posts",        icon: <MessageSquare size={14} />, count: posts.length },
-                      { key: "events", label: "Events",       icon: <CalendarIcon size={14} />,  count: events.length },
+                      { key: "all", label: "All Activity", icon: <LayoutGrid size={14} />, count: null },
+                      { key: "posts", label: "Posts", icon: <MessageSquare size={14} />, count: posts.length },
+                      { key: "events", label: "Events", icon: <CalendarIcon size={14} />, count: events.length },
                     ] as const).map(tab => (
                       <button
                         key={tab.key}
                         onClick={() => setActiveTab(tab.key as FeedTab)}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
-                          activeTab === tab.key ? activeTabStyle : inactiveTabStyle
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${activeTab === tab.key ? activeTabStyle : inactiveTabStyle
+                          }`}
                       >
                         {tab.icon}
                         <span>{tab.label}</span>
                         {tab.count !== null && (
-                          <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
-                            activeTab === tab.key ? "bg-[#04445F] text-white" : isDarkMode ? "bg-gray-700 text-gray-300" : "bg-white/20 text-white"
-                          }`}>
+                          <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${activeTab === tab.key ? "bg-[#04445F] text-white" : isDarkMode ? "bg-gray-700 text-gray-300" : "bg-white/20 text-white"
+                            }`}>
                             {tab.count}
                           </span>
                         )}
@@ -401,9 +452,9 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
                     ))}
 
                     <div className="ml-auto">
-                      <MembersRemove 
-                        memberCount={memberCount} 
-                        onMemberRemoved={(newCount) => setMemberCount(newCount)} 
+                      <MembersRemove
+                        memberCount={memberCount}
+                        onMemberRemoved={(newCount) => setMemberCount(newCount)}
                         previewCommunityId={previewCommunityId}
                       />
                     </div>
@@ -424,7 +475,9 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
             isDarkMode={isDarkMode}
             isMobileOpen={isRightPanelOpen}
             onClose={() => setIsRightPanelOpen(false)}
-            onDateClick={(date) => console.log("Calendar date selected:", date)}
+            calendarEvents={calendarEvents}
+            onDateClick={handleCalendarDateClick}
+            onMonthChange={handleCalendarMonthChange}
           />
         </div>
       </div>
@@ -446,7 +499,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
               label: currentPost.label,
               link: currentPost.link,
               heading: currentPost.heading,
-              
+
             } : undefined}
           />
         )}
@@ -454,6 +507,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
           <CreateEvent
             onSubmit={async () => {
               await fetchDashboardData();
+              await fetchCalendarMonth(currentCalendarYear, currentCalendarMonth);
               handleSetActiveForm(null);
             }}
             onCancel={() => handleSetActiveForm(null)}
@@ -469,6 +523,22 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
               category: currentEvent.category,
               description: currentEvent.description,
             } : undefined}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* CALENDAR EVENT MODAL */}
+      <AnimatePresence>
+        {calendarModalOpen && selectedDate && (
+          <CalendarEventModal
+            date={selectedDate}
+            events={selectedDateEvents}
+            loading={calendarModalLoading}
+            onClose={() => {
+              setCalendarModalOpen(false);
+              setSelectedDate(null);
+              setSelectedDateEvents([]);
+            }}
           />
         )}
       </AnimatePresence>

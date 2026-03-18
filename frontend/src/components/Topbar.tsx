@@ -76,7 +76,7 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
       onNotifications,
       onSettings,
       onProfileClick,
-      profileRoute = "/volunteer/profile",
+      profileRoute,
       title = "Dashboard",
       setIsRightPanelOpen = () => {},
     },
@@ -90,12 +90,35 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
     const notifRef = useRef<HTMLDivElement>(null);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
 
+    const getCurrentUserRole = () => {
+      try {
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        return {
+          role: String(user.role || "").toLowerCase(),
+          isAdmin: Boolean(user.isAdmin),
+        };
+      } catch {
+        return { role: "", isAdmin: false };
+      }
+    };
+
     const handleProfileNavigation = () => {
       if (onProfileClick) {
         onProfileClick();
         return;
       }
-      navigate(profileRoute);
+
+      const { role, isAdmin } = getCurrentUserRole();
+      const isVolunteerRelated = !isAdmin && (role === "volunteer" || role === "user" || role === "");
+
+      if (isVolunteerRelated) {
+        navigate("/volunteer/profile");
+        return;
+      }
+
+      if (profileRoute) {
+        navigate(profileRoute);
+      }
     };
 
     // Close dropdowns when clicking outside

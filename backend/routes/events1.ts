@@ -1,5 +1,5 @@
 import express from "express";
-import {upload} from '../config/cloudinary';
+import { upload } from '../config/cloudinary';
 import pool from "../db";
 import { authenticate, AuthRequest } from "../middleware/auth";
 const router = express.Router();
@@ -100,11 +100,12 @@ router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
 
 router.post(
   "/",
+  authenticate,
   upload.fields([
     { name: "image" },
     { name: "documents" }
   ]),
-  async (req, res) => {
+  async (req: AuthRequest, res) => {
     try {
       const {
         heading,
@@ -121,14 +122,13 @@ router.post(
 
       const images = (req.files as any)?.image?.map((f: any) => f.path) || [];
       const docs = (req.files as any)?.documents?.map((f: any) => f.path) || [];
+      const userId = req.user?.id;
 
       const result = await pool.query(
         `INSERT INTO events1 
-        (heading, event_date, event_time, location, access_type, category, description, field_name, field_link, image_urls, document_urls, community_id) 
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
-        //  ✅ 12 columns                                  ✅ $1 to $12
-        [heading, event_date, event_time || null, location, access_type, category, description, field_name || null, field_link || null, images, docs, community_id]
-        //  1       2          3                   4         5            6         7             8                   9                  10      11    12
+        (heading, event_date, event_time, location, access_type, category, description, field_name, field_link, image_urls, document_urls, community_id, created_by) 
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+        [heading, event_date, event_time || null, location, access_type, category, description, field_name || null, field_link || null, images, docs, community_id, userId]
       );
 
       res.json(result.rows[0]);
@@ -139,10 +139,10 @@ router.post(
   }
 );
 
-router.put("/:id", upload.fields([
+router.put("/:id", authenticate, upload.fields([
   { name: "image" },
   { name: "documents" }
-]), async (req, res) => {
+]), async (req: AuthRequest, res) => {
   try {
     const { id } = req.params;
     const { heading, event_date, event_time, location, access_type, category, description, field_name, field_link } = req.body;
@@ -174,7 +174,7 @@ router.put("/:id", upload.fields([
   }
 });
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", authenticate, async (req: AuthRequest, res) => {
   try {
     const { id } = req.params;
     const result = await pool.query(
@@ -239,6 +239,74 @@ router.delete("/:id/register", authenticate, async (req: AuthRequest, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to unregister from event" });
+  }
+});
+
+// GET /month - Calendar Highlights
+router.get('/month', authenticate, async (req: AuthRequest, res) => {
+  try {
+    const { year, month } = req.query;
+    const userId = req.user?.id;
+    const communityId = req.user?.community_id || (req.user as any)?.communityId; // ensure backward compat
+
+    if (!year || !month) return res.status(400).json({ error: 'Year and month required' });
+
+    const result = await pool.query(
+      `SELECT e.id, e.heading as "eventName", e.description, TO_CHAR(e.event_date, 'YYYY-MM-DD') as "eventDate", e.event_time as "eventTime", e.access_type,
+              e.created_by, u.full_name as creator_name,
+              (e.created_by = $4) AS is_own_event
+       FROM events1 e
+       LEFT JOIN users u ON e.created_by = u.id
+       WHERE e.community_id = $1
+         AND EXTRACT(YEAR FROM e.event_date) = $2
+         AND EXTRACT(MONTH FROM e.event_date) = $3
+       ORDER BY e.event_date ASC, e.event_time ASC`,
+      [communityId, year, month, userId]
+    );
+
+    const dates = [...new Set(result.rows.map(r => new Date(r.eventDate).toISOString().split('T')[0]))];
+
+    return res.json({
+      success: true,
+      data: {
+        highlighted_dates: dates,
+        events: result.rows,
+      }
+    });
+  } catch (error) {
+    console.error('Events/month error:', error);
+    return res.status(500).json({ error: 'Failed' });
+  }
+});
+
+// GET /date - specific day's events
+router.get('/date', authenticate, async (req: AuthRequest, res) => {
+  try {
+    const { date } = req.query;
+    const userId = req.user?.id;
+    const communityId = req.user?.community_id || (req.user as any)?.communityId;
+
+    if (!date) return res.status(400).json({ error: 'Date required' });
+
+    const result = await pool.query(
+      `SELECT e.id, e.heading as "eventName", e.description, TO_CHAR(e.event_date, 'YYYY-MM-DD') as "eventDate", e.event_time as "eventTime", e.access_type,
+              e.created_by, u.full_name as creator_name,
+              (e.created_by = $3) AS is_own_event
+       FROM events1 e
+       LEFT JOIN users u ON e.created_by = u.id
+       WHERE e.community_id = $1
+         AND e.event_date = $2
+       ORDER BY e.event_time ASC`,
+      [communityId, date, userId]
+    );
+
+    return res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    console.error('Events/date error:', error);
+    return res.status(500).json({ error: 'Failed' });
   }
 });
 

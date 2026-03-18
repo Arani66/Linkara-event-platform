@@ -4,13 +4,16 @@ import apiClient from './client';
 export interface Sponsor {
   id: number;
   user_id: number;
-  company_name: string;
+  company_name: string | null;
+  industry?: string | null;
+  logo_url?: string | null;
   email?: string;
+  full_name?: string;
   preferred_categories?: string[];
   min_budget?: number;
   max_budget?: number;
   past_categories?: string[];
-  tier: 'basic' | 'premium' | 'enterprise';
+  tier: string;
   total_sponsored_amount?: number;
   events?: number;
   people_reached?: string;
@@ -18,41 +21,95 @@ export interface Sponsor {
   updated_at: string;
 }
 
-export interface SponsorProfile {
-  company_name?: string;
-  preferred_categories?: string[];
-  min_budget?: number;
-  max_budget?: number;
+export interface SponsorProfileResponse {
+  id: number;
+  userId: number;
+  fullName: string;
+  companyName: string;
+  industry: string;
+  description: string;
+  logoUrl: string;
+  website: string;
+  contactEmail: string;
+  phoneNumber: string;
+  tier: string;
+  interests: string[];
+  preferredCategories: string[];
+  minBudget: number | null;
+  maxBudget: number | null;
+  totalSponsoredAmount: number;
+  events: number;
+  peopleReached: string;
+  createdAt: string;
+  updatedAt: string;
 }
+
+export interface SponsorProfileUpdatePayload {
+  companyName?: string | null;
+  industry?: string | null;
+  description?: string | null;
+  website?: string | null;
+  contactEmail?: string | null;
+  phoneNumber?: string | null;
+  tier?: string | null;
+  minBudget?: number | null;
+  maxBudget?: number | null;
+}
+
+const getSponsorProfile = async (): Promise<SponsorProfileResponse> => {
+  const response: { success: boolean; data: SponsorProfileResponse } = await apiClient.get('/sponsors/profile');
+  return response.data;
+};
+
+const updateSponsorProfile = async (data: SponsorProfileUpdatePayload): Promise<SponsorProfileResponse> => {
+  const response: { success: boolean; data: SponsorProfileResponse } = await apiClient.put('/sponsors/profile', data);
+  return response.data;
+};
+
+const updateSponsorCategories = async (preferredCategories: string[]): Promise<SponsorProfileResponse> => {
+  const response: { success: boolean; data: SponsorProfileResponse } = await apiClient.put('/sponsors/categories', {
+    preferredCategories,
+  });
+  return response.data;
+};
+
+const updateSponsorInterests = async (interests: string[]): Promise<SponsorProfileResponse> => {
+  const response: { success: boolean; data: SponsorProfileResponse } = await apiClient.put('/sponsors/interests', { interests });
+  return response.data;
+};
+
+const updateSponsorLogo = async (file: File): Promise<SponsorProfileResponse> => {
+  const formData = new FormData();
+  formData.append('logo', file);
+
+  const response: { success: boolean; data: SponsorProfileResponse } = await apiClient.post('/sponsors/logo', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+};
 
 export const sponsorAPI = {
   // Get all sponsors (for community admin to select)
   getAll: async (): Promise<Sponsor[]> => {
-    const response = await apiClient.get('/sponsors');
+    const response: { success: boolean; data: Sponsor[] } = await apiClient.get('/sponsors');
     return response.data;
   },
 
   // Get sponsor by ID
   getById: async (id: number): Promise<Sponsor> => {
-    const response = await apiClient.get(`/sponsors/${id}`);
+    const response: { success: boolean; data: Sponsor } = await apiClient.get(`/sponsors/${id}`);
     return response.data;
   },
 
-  // Get sponsor profile (own profile)
-  getProfile: async (): Promise<Sponsor> => {
-    const response = await apiClient.get('/sponsors/profile');
-    return response.data;
-  },
+  // New profile helpers used by Sponsor Profile page
+  getSponsorProfile,
+  updateSponsorProfile,
+  updateSponsorCategories,
+  updateSponsorInterests,
+  updateSponsorLogo,
 
-  // Update sponsor profile
-  updateProfile: async (data: SponsorProfile): Promise<Sponsor> => {
-    const response = await apiClient.put('/sponsors/profile', data);
-    return response.data;
-  },
-
-  // Create sponsor profile (if not exists)
-  createProfile: async (data: SponsorProfile): Promise<Sponsor> => {
-    const response = await apiClient.post('/sponsors/profile', data);
-    return response.data;
-  },
+  // Backward-compatible aliases
+  getProfile: getSponsorProfile,
+  updateProfile: updateSponsorProfile,
+  createProfile: updateSponsorProfile,
 };

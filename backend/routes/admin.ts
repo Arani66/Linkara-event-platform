@@ -3,12 +3,19 @@ import db from "../db";
 import jwt from "jsonwebtoken";
 import { sendApprovalEmail, sendRejectionEmail, sendSuspensionEmail } from "../email";
 import { upload } from "../middleware/upload";
+import { upsertSponsorFromRegistration } from '../services/sponsorProfile.service';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || "dev_secret_change_me";
 
 // Auto-migrate: ensure logo_url column exists
 db.query("ALTER TABLE sponsors ADD COLUMN IF NOT EXISTS logo_url TEXT").catch(() => {});
+// Auto-migrate: keep approval_requests compatible with newer signup payloads
+db.query("ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS company_website TEXT").catch(() => {});
+db.query("ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS vision_mission TEXT").catch(() => {});
+db.query("ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS proof_document_url TEXT").catch(() => {});
+db.query("ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS psychographic JSONB").catch(() => {});
+db.query("ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS interests JSONB").catch(() => {});
 
 // Middleware to verify admin
 async function verifyAdmin(req: Request, res: Response, next: Function) {
@@ -74,7 +81,7 @@ router.get(
     try {
       const result = await db.query(
         `SELECT 
-        u.first_name, 
+        COALESCE(NULLIF(to_jsonb(u)->>'full_name', ''), NULLIF(to_jsonb(u)->>'first_name', ''), split_part(u.email, '@', 1)) AS first_name,
         u.email,
         ar.requested_role, 
         ar.company_name, 
@@ -140,7 +147,7 @@ router.get(
         ar.status, 
         ar.created_at,
         u.email,
-        u.first_name
+        COALESCE(NULLIF(to_jsonb(u)->>'full_name', ''), NULLIF(to_jsonb(u)->>'first_name', ''), split_part(u.email, '@', 1)) AS first_name
       FROM approval_requests ar
       JOIN users u ON ar.user_id = u.id
       WHERE ar.status = 'pending'
@@ -179,7 +186,7 @@ router.post(
 
       // Get user details for email
       const userResult = await db.query(
-        "SELECT email, first_name FROM users WHERE id = $1",
+        "SELECT email, COALESCE(NULLIF(to_jsonb(users)->>'full_name', ''), NULLIF(to_jsonb(users)->>'first_name', ''), split_part(email, '@', 1)) AS first_name FROM users WHERE id = $1",
         [request.user_id],
       );
       const user = userResult.rows[0];
@@ -209,6 +216,16 @@ router.post(
        WHERE id = $2`,
         [adminId, requestId],
       );
+
+      if (request.requested_role === 'sponsor') {
+        await upsertSponsorFromRegistration(request.user_id, {
+          companyName: request.company_name || null,
+          website: request.company_website || null,
+          description: request.vision_mission || null,
+          contactEmail: user.email,
+          interests: request.interests,
+        });
+      }
 
       // ============================================================
       // NEW: If the approved role is community_admin, auto-create
@@ -270,7 +287,7 @@ router.post(
 
       // Get user details for email
       const userResult = await db.query(
-        "SELECT email, first_name FROM users WHERE id = $1",
+        "SELECT email, COALESCE(NULLIF(to_jsonb(users)->>'full_name', ''), NULLIF(to_jsonb(users)->>'first_name', ''), split_part(email, '@', 1)) AS first_name FROM users WHERE id = $1",
         [request.user_id],
       );
       const user = userResult.rows[0];
@@ -316,7 +333,7 @@ router.get("/settings", verifyAdmin, async (req: Request, res: Response) => {
   try {
     const adminId = req.body._adminId;
     const result = await db.query(
-      "SELECT id, email, first_name FROM users WHERE id = $1 AND is_admin = true",
+      "SELECT id, email, COALESCE(NULLIF(to_jsonb(users)->>'full_name', ''), NULLIF(to_jsonb(users)->>'first_name', ''), split_part(email, '@', 1)) AS first_name FROM users WHERE id = $1 AND is_admin = true",
       [adminId],
     );
     const admin = result.rows[0];
@@ -789,7 +806,16 @@ router.put("/sponsors/:id", verifyAdmin, async (req: Request, res: Response) => 
 router.get('/registered-users', verifyAdmin, async (_req: Request, res: Response) => {
   try {
     const result = await db.query(`
-      SELECT id, email, full_name, first_name, role, company_name, club_name, is_approved, created_at
+      SELECT
+        id,
+        email,
+        to_jsonb(users)->>'full_name' AS full_name,
+        COALESCE(NULLIF(to_jsonb(users)->>'full_name', ''), NULLIF(to_jsonb(users)->>'first_name', ''), split_part(email, '@', 1)) AS first_name,
+        role,
+        company_name,
+        club_name,
+        is_approved,
+        created_at
       FROM users
       WHERE role IN ('sponsor', 'community_admin') AND is_approved = true
       ORDER BY role, created_at DESC
@@ -809,7 +835,14 @@ router.delete('/registered-users/:id', verifyAdmin, async (req: Request, res: Re
   try {
     // Get user info before deleting
     const userResult = await db.query(
-      'SELECT id, email, full_name, first_name, role FROM users WHERE id = $1',
+      `SELECT
+         id,
+         email,
+         to_jsonb(users)->>'full_name' AS full_name,
+         COALESCE(NULLIF(to_jsonb(users)->>'full_name', ''), NULLIF(to_jsonb(users)->>'first_name', ''), split_part(email, '@', 1)) AS first_name,
+         role
+       FROM users
+       WHERE id = $1`,
       [userId]
     );
     const user = userResult.rows[0];

@@ -92,8 +92,9 @@ const SearchBar: React.FC<{
 
 const ProfileDropdown: React.FC<{
   isDarkMode: boolean;
+  onMyProfile: () => void;
   onLogout: () => void;
-}> = ({ isDarkMode, onLogout }) => (
+}> = ({ isDarkMode, onMyProfile, onLogout }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -104,11 +105,12 @@ const ProfileDropdown: React.FC<{
   >
     <div className="py-2">
       {[
-        { icon: CircleUser, label: "My Profile" },
-        { icon: Settings, label: "Settings" },
-      ].map(({ icon: Icon, label }) => (
+        { icon: CircleUser, label: "My Profile", onClick: onMyProfile },
+        { icon: Settings, label: "Settings", onClick: () => {} },
+      ].map(({ icon: Icon, label, onClick }) => (
         <button
           key={label}
+          onClick={onClick}
           className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
             isDarkMode
               ? "hover:bg-gray-700 text-gray-200"
@@ -138,12 +140,14 @@ const MobileMenu: React.FC<{
   unreadCount: number;
   onNotificationClick: () => void;
   onRightPanelClick: () => void;
+  onMyProfile: () => void;
   onLogout: () => void;
 }> = ({
   isDarkMode,
   unreadCount,
   onNotificationClick,
   onRightPanelClick,
+  onMyProfile,
   onLogout,
 }) => (
   <motion.div
@@ -185,12 +189,13 @@ const MobileMenu: React.FC<{
         <span>Calendar</span>
       </button>
       {[
-        { icon: CircleUser, label: "My Profile" },
-        { icon: HelpCircle, label: "Help" },
-        { icon: Settings, label: "Settings" },
-      ].map(({ icon: Icon, label }) => (
+        { icon: CircleUser, label: "My Profile", onClick: onMyProfile },
+        { icon: HelpCircle, label: "Help", onClick: () => {} },
+        { icon: Settings, label: "Settings", onClick: () => {} },
+      ].map(({ icon: Icon, label, onClick }) => (
         <button
           key={label}
+          onClick={onClick}
           className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
             isDarkMode
               ? "hover:bg-gray-700 text-gray-200"
@@ -346,6 +351,29 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       navigate("/login");
+    };
+
+    const handleMyProfile = () => {
+      let role = "";
+      let isAdmin = false;
+
+      try {
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        role = String(user.role || "").toLowerCase();
+        isAdmin = Boolean(user.isAdmin);
+      } catch {
+        role = "";
+      }
+
+      const isVolunteerRelated = !isAdmin && (role === "volunteer" || role === "user" || role === "");
+
+      // Restrict Volunteer Profile routing to volunteer-related accounts only.
+      if (isVolunteerRelated) {
+        navigate("/volunteer/profile");
+      }
+
+      setProfileOpen(false);
+      setMobileMenuOpen(false);
     };
 
     const unreadCount = notifications.filter((n) => !n.read).length;
@@ -517,6 +545,7 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
                 {profileOpen && (
                   <ProfileDropdown
                     isDarkMode={isDarkMode}
+                    onMyProfile={handleMyProfile}
                     onLogout={handleLogout}
                   />
                 )}
@@ -544,6 +573,7 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
                     setIsRightPanelOpen(true);
                     setMobileMenuOpen(false);
                   }}
+                  onMyProfile={handleMyProfile}
                   onLogout={handleLogout}
                 />
               )}
