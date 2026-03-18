@@ -54,7 +54,7 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
 
   return (
     <>
-      {/* DESKTOP — wider panel to fit calendar properly */}
+      {/* DESKTOP */}
       <aside className={`hidden lg:flex flex-col flex-shrink-0 w-80 border-l ${border} ${bg} overflow-hidden`}>
         <PanelContent
           isDarkMode={isDarkMode}
@@ -83,9 +83,12 @@ const CommunityRightPanel: React.FC<CommunityAdminFilterCalendarPanelProps> = ({
           </button>
         </div>
         <div className="flex-1 overflow-hidden">
+          {/* ✅ Fixed: added calendarEvents and onMonthChange to mobile panel */}
           <PanelContent
             isDarkMode={isDarkMode}
             onDateClick={onDateClick}
+            onMonthChange={onMonthChange}
+            calendarEvents={calendarEvents}
             filterProps={sharedFilterProps}
           />
         </div>
@@ -131,7 +134,7 @@ const PanelContent: React.FC<PanelContentProps> = ({
         <CommunityAdminFilter {...filterProps} />
       </div>
 
-      {/* Calendar section — full width, reduced padding so calendar breathes */}
+      {/* Calendar section */}
       <div className={`rounded-xl border p-2 pb-3 ${sectionBg} ${sectionBorder}`}>
         <div className="flex items-center justify-between mb-1 px-1">
           <p className={`text-xs font-bold uppercase tracking-widest ${labelColor}`}>
@@ -139,7 +142,9 @@ const PanelContent: React.FC<PanelContentProps> = ({
           </p>
           <div className="relative group">
             <Info size={14} className={`${labelColor} cursor-help transition-colors hover:text-white`} />
-            <div className={`absolute right-0 top-full mt-2 w-48 p-3 rounded-xl border shadow-2xl z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ${isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-gray-200 text-gray-600'}`}>
+            <div className={`absolute right-0 top-full mt-2 w-48 p-3 rounded-xl border shadow-2xl z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ${
+              isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-gray-200 text-gray-600'
+            }`}>
               <p className="text-[10px] font-bold uppercase tracking-wider mb-2 border-b border-gray-500/20 pb-1.5">Color Legend</p>
               <div className="space-y-2 text-xs font-medium">
                 <div className="flex items-center gap-2.5"><div className="w-2 h-2 rounded-full bg-red-500 shadow-sm shrink-0" /> Finished</div>
