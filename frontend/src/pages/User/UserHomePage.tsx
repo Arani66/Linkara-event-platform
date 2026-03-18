@@ -25,6 +25,8 @@ function UserHomePage() {
   const [filterClub, setFilterClub] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
 
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
+
   // --- FILTERED EVENTS --- ✅ now suggestedEvents is declared above
   const filteredEvents = useMemo(() => {
     return suggestedEvents.filter((e) => {
@@ -39,6 +41,7 @@ function UserHomePage() {
     const fetchSuggested = async () => {
       try {
         const data = await eventsAPI.getSuggestedEvents();
+        console.log("API response:", data);
         setSuggestedEvents(data);
         const registeredIds = data
           .filter((e: any) => e.is_registered)
@@ -52,6 +55,13 @@ function UserHomePage() {
     };
     fetchSuggested();
   }, []);
+
+  useEffect(() => {
+  if (suggestedEvents.length > 0) {
+    console.log("community_name:", suggestedEvents[0].community_name);
+    console.log("category:", suggestedEvents[0].category);
+  }
+}, [suggestedEvents]);
 
   const handleInterested = async (eventId: number) => {
     try {
@@ -85,11 +95,13 @@ function UserHomePage() {
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
       <div className='flex-1 flex flex-col'>
-        <UserTopBar />
+        <UserTopBar 
+         setIsRightPanelOpen={setIsRightPanelOpen}
+        />
         <div className="flex flex-1 overflow-hidden">
           <div className={`flex-1 overflow-y-auto p-6 flex flex-col gap-6 ${isDarkMode ? "bg-gray-900" : "bg-white"}`}>
             <AutoCarousel images={images} interval={3000} />
-            <div className="flex flex-col gap-6 overflow-y-auto flex-1">
+            <div className="flex flex-col gap-6">
 
               {/* Suggested Events */}
               <section>
@@ -139,8 +151,8 @@ function UserHomePage() {
           {/* ✅ RightPanel with filter props */}
           <RightPanel
             isDarkMode={isDarkMode}
-            isMobileOpen={false}
-            onClose={() => console.log("Panel closed")}
+            isMobileOpen={isRightPanelOpen}
+            onClose={() => setIsRightPanelOpen(false)}
             filterInstitute={filterInstitute}
             filterClub={filterClub}
             filterCategory={filterCategory}

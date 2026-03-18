@@ -77,11 +77,12 @@ export const adminAPI = {
     return response.data;
   },
 
-  // Update sponsor metrics
+  // Update sponsor fields
   updateSponsor: async (id: number, data: {
     total_sponsored_amount?: number;
     events?: number;
     people_reached?: string;
+    tier?: string;
   }): Promise<{ success: boolean; data: AdminSponsor; message: string }> => {
     const response = await apiClient.put(`/admin/sponsors-public/${id}`, data);
     // Interceptor already unwrapped to {success, data, message}

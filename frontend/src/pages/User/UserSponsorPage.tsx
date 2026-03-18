@@ -536,10 +536,6 @@ const UserSponsorPage = () => {
                                                         <StatItemLabel $dark={isDarkMode}>Reach</StatItemLabel>
                                                         <StatValue $dark={isDarkMode}>{sponsor.peopleReached}</StatValue>
                                                     </StatItem>
-                                                    <SendProposalButton>
-                                                        <Send size={16} />
-                                                        Send Proposal
-                                                    </SendProposalButton>
                                                 </StatsGroup>
                                             </RowContent>
                                         </SponsorRowCard>

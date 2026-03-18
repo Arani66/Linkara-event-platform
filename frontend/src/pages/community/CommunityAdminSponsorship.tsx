@@ -3,7 +3,6 @@ import CommunitySidebar from "../../components/community/CommunitySidebar";
 import CommunityTopbar from "../../components/community/CommunityTopbar";
 import SponOppCard, { SponsorshipProps } from "../../components/sponsor/SponOppCard";
 import { useTheme } from "../../App";
-import Footer from "../../components/Footer";
 import { Filter as FilterIcon } from "lucide-react";
 import { sponsorshipAPI } from "../../api/sponsorships.api";
 import ViewProposalModal from "../../components/sponsor/SponsorViewProposalModal";
@@ -13,7 +12,6 @@ import { meetingAPI, Meeting } from "../../api/meeting.api";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 
-// ✅ Convert UTC date string to Colombo local date "YYYY-MM-DD"
 const toColomboDate = (dateStr: string): string => {
   if (!dateStr) return "";
   return new Date(dateStr).toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
@@ -30,8 +28,6 @@ const CommunityAdminSponsorship: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState("");
   const [editingSponsorship, setEditingSponsorship] = useState<SponsorshipProps | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-
-  // ✅ Meeting state
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [selectedDateMeetings, setSelectedDateMeetings] = useState<Meeting[]>([]);
   const [showMeetingModal, setShowMeetingModal] = useState(false);
@@ -67,7 +63,6 @@ const CommunityAdminSponsorship: React.FC = () => {
     fetchSponsorships();
   }, []);
 
-  // ✅ Fetch meetings
   useEffect(() => {
     const fetchMeetings = async () => {
       try {
@@ -79,12 +74,10 @@ const CommunityAdminSponsorship: React.FC = () => {
       }
     };
     fetchMeetings();
-
     window.addEventListener("meetingBooked", fetchMeetings);
     return () => window.removeEventListener("meetingBooked", fetchMeetings);
   }, []);
 
-  // ✅ Convert meetings to calendar events
   const calendarEvents = useMemo(() =>
     meetings.map(m => ({
       id: m.id,
@@ -94,7 +87,6 @@ const CommunityAdminSponsorship: React.FC = () => {
     }))
   , [meetings]);
 
-  // ✅ Handle calendar date click
   const handleDateClick = (date: Date) => {
     const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     const dayMeetings = meetings.filter(m => toColomboDate(m.meeting_date) === dateStr);
@@ -106,10 +98,7 @@ const CommunityAdminSponsorship: React.FC = () => {
 
   const handleEdit = (id: number) => {
     const target = sponsorships.find((s) => s.id === id);
-    if (target) {
-      setEditingSponsorship(target);
-      setIsCreateModalOpen(true);
-    }
+    if (target) { setEditingSponsorship(target); setIsCreateModalOpen(true); }
   };
 
   const handleDelete = async (id: number) => {
@@ -127,9 +116,7 @@ const CommunityAdminSponsorship: React.FC = () => {
   const currentCards = filteredSponsorships.slice(indexOfFirstCard, indexOfLastCard);
   const totalPages = Math.ceil(filteredSponsorships.length / cardsPerPage);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchText, filterCategory]);
+  useEffect(() => { setCurrentPage(1); }, [searchText, filterCategory]);
 
   return (
     <div className={`flex h-screen w-full overflow-hidden ${isDarkMode ? "bg-slate-950" : "bg-[#F4F4F4]"}`}>
@@ -221,11 +208,9 @@ const CommunityAdminSponsorship: React.FC = () => {
               </div>
             </div>
             <div className="w-full mt-auto">
-              <Footer />
             </div>
           </main>
 
-          {/* ✅ CommunityRightPanel with meeting calendar events */}
           <CommunityRightPanel
             isDarkMode={isDarkMode}
             isMobileOpen={isRightPanelOpen}
@@ -262,7 +247,7 @@ const CommunityAdminSponsorship: React.FC = () => {
         )}
       </div>
 
-      {/* ✅ Meeting Details Modal */}
+      {/* Meeting Details Modal */}
       <AnimatePresence>
         {showMeetingModal && (
           <motion.div

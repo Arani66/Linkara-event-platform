@@ -824,7 +824,7 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
     const [selectedSponsor, setSelectedSponsor] = useState<Sponsor | null>(null);
     const [moneyAction, setMoneyAction] = useState<'increase' | 'decrease'>('increase');
     const [moneyAmount, setMoneyAmount] = useState('');
-    const [editFieldType, setEditFieldType] = useState<'events' | 'reach'>('events');
+    const [editFieldType, setEditFieldType] = useState<'events' | 'reach' | 'tier'>('events');
     const [editFieldValue, setEditFieldValue] = useState('');
 
     const [newSponsor, setNewSponsor] = useState({
@@ -954,6 +954,9 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                         return { ...s, events: parseInt(editFieldValue) || 0 };
                     } else if (editFieldType === 'reach') {
                         return { ...s, peopleReached: editFieldValue };
+                    } else if (editFieldType === 'tier') {
+                        const selectedTier = (editFieldValue || 'Bronze') as 'Gold' | 'Silver' | 'Bronze';
+                        return { ...s, tier: selectedTier };
                     }
                 }
                 return s;
@@ -965,6 +968,8 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                 updateData.events = parseInt(editFieldValue) || 0;
             } else if (editFieldType === 'reach') {
                 updateData.people_reached = editFieldValue;
+            } else if (editFieldType === 'tier') {
+                updateData.tier = editFieldValue.toLowerCase();
             }
 
             try {
@@ -982,10 +987,16 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
         }
     };
 
-    const openEditModal = (sponsor: Sponsor, fieldType: 'events' | 'reach') => {
+    const openEditModal = (sponsor: Sponsor, fieldType: 'events' | 'reach' | 'tier') => {
         setSelectedSponsor(sponsor);
         setEditFieldType(fieldType);
-        setEditFieldValue(fieldType === 'events' ? sponsor.events.toString() : sponsor.peopleReached);
+        if (fieldType === 'events') {
+            setEditFieldValue(sponsor.events.toString());
+        } else if (fieldType === 'reach') {
+            setEditFieldValue(sponsor.peopleReached);
+        } else {
+            setEditFieldValue(sponsor.tier);
+        }
         setShowEditModal(true);
     };
 
@@ -1083,6 +1094,9 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                                             <RowTierBadge $tier={sponsor.tier}>
                                                 {sponsor.tier}
                                             </RowTierBadge>
+                                            <EditButton onClick={(e) => { e.stopPropagation(); openEditModal(sponsor, 'tier'); }}>
+                                                Edit Tier
+                                            </EditButton>
                                         </NameRow>
                                         <SponsorCategory $isDarkMode={isDarkMode}>{sponsor.category}</SponsorCategory>
                                     </NameTierGroup>
@@ -1268,23 +1282,35 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                 <ModalOverlay onClick={() => setShowEditModal(false)}>
                     <Modal $isDarkMode={isDarkMode} onClick={(e) => e.stopPropagation()}>
                         <ModalTitle $isDarkMode={isDarkMode}>
-                            Edit {editFieldType === 'events' ? 'Events' : 'Reach'}
+                            Edit {editFieldType === 'events' ? 'Events' : editFieldType === 'reach' ? 'Reach' : 'Tier'}
                         </ModalTitle>
                         <p style={{ color: isDarkMode ? '#94a3b8' : '#4b5563', marginBottom: '1rem', fontSize: '0.875rem' }}>
                             Sponsor: <strong>{selectedSponsor.name}</strong>
                         </p>
                         <FormGroup>
                             <Label $isDarkMode={isDarkMode}>
-                                {editFieldType === 'events' ? 'Number of Events' : 'People Reached'}
+                                {editFieldType === 'events' ? 'Number of Events' : editFieldType === 'reach' ? 'People Reached' : 'Tier'}
                             </Label>
-                            <Input
-                                $isDarkMode={isDarkMode}
-                                type={editFieldType === 'events' ? 'number' : 'text'}
-                                placeholder={editFieldType === 'events' ? '0' : 'e.g., 350K'}
-                                value={editFieldValue}
-                                onChange={(e) => setEditFieldValue(e.target.value)}
-                                min={editFieldType === 'events' ? '0' : undefined}
-                            />
+                            {editFieldType === 'tier' ? (
+                                <Select
+                                    $isDarkMode={isDarkMode}
+                                    value={editFieldValue}
+                                    onChange={(e) => setEditFieldValue(e.target.value)}
+                                >
+                                    <option value="Bronze">Bronze</option>
+                                    <option value="Silver">Silver</option>
+                                    <option value="Gold">Gold</option>
+                                </Select>
+                            ) : (
+                                <Input
+                                    $isDarkMode={isDarkMode}
+                                    type={editFieldType === 'events' ? 'number' : 'text'}
+                                    placeholder={editFieldType === 'events' ? '0' : 'e.g., 350K'}
+                                    value={editFieldValue}
+                                    onChange={(e) => setEditFieldValue(e.target.value)}
+                                    min={editFieldType === 'events' ? '0' : undefined}
+                                />
+                            )}
                         </FormGroup>
                         <ModalButtonGroup>
                             <ModalButton $variant="secondary" onClick={() => setShowEditModal(false)}>

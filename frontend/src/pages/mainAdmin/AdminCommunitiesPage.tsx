@@ -75,6 +75,9 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
                 Back to communities
               </button>
             </div>
+            <div className={`mb-4 rounded-lg border px-4 py-3 text-sm ${isDarkMode ? 'border-amber-500/40 bg-amber-900/20 text-amber-200' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+              Main admin can view community activity here, but cannot approve or reject volunteer/user join requests from this preview.
+            </div>
             <style>
               {`.admin-community-preview aside { display: none !important; }`}
             </style>

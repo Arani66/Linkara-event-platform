@@ -3,7 +3,6 @@ import SponsorSidebar from "../../components/sponsor/SponsorSidebar";
 import SponsorTopBar from "../../components/sponsor/SponsorTopbar";
 import SponOppCard, { SponsorshipProps } from "../../components/sponsor/SponOppCard";
 import { useTheme } from "../../App";
-import Footer from "../../components/Footer";
 import { Filter as FilterIcon, X } from "lucide-react";
 import { sponsorshipAPI } from "../../api/sponsorships.api";
 import ViewProposalModal from "../../components/sponsor/SponsorViewProposalModal";
@@ -12,7 +11,6 @@ import LinkaraAIWidget from "../../components/sponsor/LinkaraAIWidget";
 import { meetingAPI, Meeting } from "../../api/meeting.api";
 import { motion, AnimatePresence } from "framer-motion";
 
-// ✅ Convert UTC date string to Colombo local date "YYYY-MM-DD"
 const toColomboDate = (dateStr: string): string => {
   if (!dateStr) return "";
   return new Date(dateStr).toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
@@ -29,7 +27,6 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
-  // ✅ Meeting state
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [selectedDateMeetings, setSelectedDateMeetings] = useState<Meeting[]>([]);
   const [showMeetingModal, setShowMeetingModal] = useState(false);
@@ -64,7 +61,6 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
     fetchSponsorships();
   }, []);
 
-  // ✅ Fetch meetings
   useEffect(() => {
     const fetchMeetings = async () => {
       try {
@@ -75,14 +71,11 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
         console.error("Failed to fetch meetings:", err);
       }
     };
-
     fetchMeetings();
-
     window.addEventListener("meetingBooked", fetchMeetings);
     return () => window.removeEventListener("meetingBooked", fetchMeetings);
   }, []);
 
-  // ✅ Convert meetings to calendar events
   const calendarEvents = useMemo(() =>
     meetings.map(m => ({
       id: m.id,
@@ -92,7 +85,6 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
     }))
   , [meetings]);
 
-  // ✅ Handle calendar date click
   const handleDateClick = (date: Date) => {
     const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     const dayMeetings = meetings.filter(m => toColomboDate(m.meeting_date) === dateStr);
@@ -107,9 +99,7 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
   const currentCards = filteredSponsorships.slice(indexOfFirstCard, indexOfLastCard);
   const totalPages = Math.ceil(filteredSponsorships.length / cardsPerPage);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchText, filterCategory]);
+  useEffect(() => { setCurrentPage(1); }, [searchText, filterCategory]);
 
   return (
     <div className={`flex h-screen w-full overflow-hidden ${isDarkMode ? "bg-slate-950" : "bg-[#F4F4F4]"}`}>
@@ -191,12 +181,8 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
                 )}
               </div>
             </div>
-            <div className="w-full mt-auto">
-              <Footer />
-            </div>
           </main>
 
-          {/* ✅ SponsorRightPanel with calendar events and date click handler */}
           <SponsorRightPanel
             isDarkMode={isDarkMode}
             isMobileOpen={isRightPanelOpen}
@@ -228,7 +214,7 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
         <LinkaraAIWidget />
       </div>
 
-      {/* ✅ Meeting Details Modal */}
+      {/* Meeting Details Modal */}
       <AnimatePresence>
         {showMeetingModal && (
           <motion.div
@@ -247,9 +233,7 @@ const SponsorshipDashboardSponsorship: React.FC = () => {
             >
               <div className="flex items-center justify-between mb-5">
                 <div>
-                  <h2 className={`text-lg font-bold ${isDarkMode ? "text-white" : "text-gray-900"}`}>
-                    📅 Meetings
-                  </h2>
+                  <h2 className={`text-lg font-bold ${isDarkMode ? "text-white" : "text-gray-900"}`}>📅 Meetings</h2>
                   <p className={`text-xs mt-0.5 ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
                     {toColomboDate(selectedDateMeetings[0]?.meeting_date)}
                   </p>
