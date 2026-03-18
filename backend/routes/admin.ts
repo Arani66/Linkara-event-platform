@@ -657,11 +657,11 @@ router.get("/sponsors", verifyAdmin, async (req: Request, res: Response) => {
 router.put("/sponsors-public/:id", async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { total_sponsored_amount, events, people_reached } = req.body;
+    const { total_sponsored_amount, events, people_reached, tier } = req.body;
 
     console.log('[SPONSOR_UPDATE_PUBLIC] Request received:', {
       sponsorId: id,
-      payload: { total_sponsored_amount, events, people_reached },
+      payload: { total_sponsored_amount, events, people_reached, tier },
       timestamp: new Date().toISOString()
     });
 
@@ -684,6 +684,12 @@ router.put("/sponsors-public/:id", async (req: Request, res: Response) => {
     if (people_reached !== undefined) {
       updates.push(`people_reached = $${paramIndex}`);
       params.push(people_reached);
+      paramIndex++;
+    }
+
+    if (tier !== undefined) {
+      updates.push(`tier = $${paramIndex}`);
+      params.push(String(tier).toLowerCase());
       paramIndex++;
     }
 
@@ -725,11 +731,11 @@ router.put("/sponsors-public/:id", async (req: Request, res: Response) => {
 router.put("/sponsors/:id", verifyAdmin, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { total_sponsored_amount, events, people_reached } = req.body;
+    const { total_sponsored_amount, events, people_reached, tier } = req.body;
 
     console.log('[SPONSOR_UPDATE] Request received:', {
       sponsorId: id,
-      payload: { total_sponsored_amount, events, people_reached },
+      payload: { total_sponsored_amount, events, people_reached, tier },
       timestamp: new Date().toISOString()
     });
 
@@ -755,6 +761,13 @@ router.put("/sponsors/:id", verifyAdmin, async (req: Request, res: Response) => 
       console.log('[SPONSOR_UPDATE] Adding people_reached to update:', people_reached);
       updates.push(`people_reached = $${paramIndex}`);
       params.push(people_reached);
+      paramIndex++;
+    }
+
+    if (tier !== undefined) {
+      console.log('[SPONSOR_UPDATE] Adding tier to update:', tier);
+      updates.push(`tier = $${paramIndex}`);
+      params.push(String(tier).toLowerCase());
       paramIndex++;
     }
 
