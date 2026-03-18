@@ -18,13 +18,15 @@ export const calendarEventAPI = {
         const response = await apiClient.get('/events1/month', {
             params: { year, month }
         });
-        return response.data;
+        // ✅ Fix: response is { success: true, data: { highlighted_dates, events } }
+        return response.data.data || response.data;
     },
 
     getByDate: async (date: string): Promise<CalendarEventItem[]> => {
         const response = await apiClient.get('/events1/date', {
             params: { date }
         });
-        return response.data;
+        // ✅ Fix: handle both array and wrapped response
+        return response.data.data || response.data;
     }
 };

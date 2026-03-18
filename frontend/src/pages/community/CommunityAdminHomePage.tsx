@@ -66,7 +66,6 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   const { isDarkMode } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const isMainAdminPreview = typeof previewCommunityId === 'number';
 
   /* ---------- UI State ---------- */
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -244,25 +243,31 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   // ✅ Handle calendar date click — show both events and meetings
   const handleCalendarDateClick = async (date: Date) => {
     const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+    // ✅ Check meetings first before opening modal
+    const dayMeetings = meetings
+      .filter(m => toColomboDate(m.meeting_date) === iso)
+      .map(m => ({
+        id: `meeting-${m.id}`,
+        title: m.title || "Sponsorship Meeting",
+        time: `${m.start_time?.slice(0, 5)} – ${m.end_time?.slice(0, 5)}`,
+        sponsor_name: (m as any).sponsor_name || (m as any).company_name || "Sponsor",
+        meet_link: m.meet_link,
+        status: m.status,
+        isMeeting: true as const,
+      }));
+
+    // ✅ Check if date has a dot (event in mergedCalendarEvents)
+    const hasEvents = mergedCalendarEvents.some(e => (e.eventDate || e.date) === iso);
+
+    // ✅ Only open modal if there are meetings or calendar events
+    if (dayMeetings.length === 0 && !hasEvents) return;
+
     setSelectedDate(iso);
     setCalendarModalOpen(true);
     setCalendarModalLoading(true);
     try {
       const calEvents = await calendarEventAPI.getByDate(iso);
-
-      // ✅ Also add meetings on this date
-      const dayMeetings = meetings
-        .filter(m => toColomboDate(m.meeting_date) === iso)
-        .map(m => ({
-          id: `meeting-${m.id}`,
-          title: m.title || "Sponsorship Meeting",
-          time: `${m.start_time?.slice(0, 5)} – ${m.end_time?.slice(0, 5)}`,
-          sponsor_name: (m as any).sponsor_name || (m as any).company_name || "Sponsor",
-          meet_link: m.meet_link,
-          status: m.status,
-          isMeeting: true as const,
-        }));
-
       setSelectedDateEvents([...dayMeetings, ...calEvents]);
     } catch (err) {
       console.error('Failed to fetch events for date:', err);
@@ -274,11 +279,6 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
 
   /* ---------- Handlers ---------- */
   const handleAcceptRequest = async (id: number) => {
-    if (isMainAdminPreview) {
-      alert('Main admin cannot approve or reject volunteer/user join requests from community preview.');
-      return;
-    }
-
     try {
       await joinRequestAPI.accept(id);
       setJoinRequests((prev) => prev.filter((req) => req.id !== id));
@@ -289,11 +289,6 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   };
 
   const handleRejectRequest = async (id: number) => {
-    if (isMainAdminPreview) {
-      alert('Main admin cannot approve or reject volunteer/user join requests from community preview.');
-      return;
-    }
-
     try {
       await joinRequestAPI.reject(id);
       setJoinRequests((prev) => prev.filter((req) => req.id !== id));
@@ -434,7 +429,6 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
           notifications={joinRequests}
           onAccept={handleAcceptRequest}
           onReject={handleRejectRequest}
-          disableJoinRequestActions={isMainAdminPreview}
           setIsRightPanelOpen={() => setIsRightPanelOpen(true)}
           isSidebarOpen={isSidebarOpen}
           onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -593,6 +587,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
             date={selectedDate}
             events={selectedDateEvents}
             loading={calendarModalLoading}
+            isDarkMode={isDarkMode}
             onClose={() => {
               setCalendarModalOpen(false);
               setSelectedDate(null);
