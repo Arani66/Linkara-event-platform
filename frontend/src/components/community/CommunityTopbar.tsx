@@ -437,6 +437,7 @@ interface TopBarProps {
   notifications?: JoinRequest[];
   onAccept?: (id: number) => void;
   onReject?: (id: number) => void;
+  disableJoinRequestActions?: boolean;
   setIsRightPanelOpen?: (open: boolean) => void;
   isSidebarOpen?: boolean;
   onSidebarToggle?: () => void;
@@ -452,6 +453,7 @@ const CommunityTopBar = forwardRef(
       notifications = [],
       onAccept,
       onReject,
+      disableJoinRequestActions = false,
       setIsRightPanelOpen = () => {},
       isSidebarOpen = false,
       onSidebarToggle = () => {},
@@ -558,11 +560,21 @@ const CommunityTopBar = forwardRef(
 
     // Delegate to parent — CommunityAdminHomePage handles the API call
     const handleAcceptRequest = (id: number) => {
+      if (disableJoinRequestActions) {
+        alert('Main admin cannot approve or reject volunteer/user join requests from community preview.');
+        return;
+      }
+
       setJoinRequests((prev) => prev.filter((req) => req.id !== id));
       onAccept?.(id);
     };
 
     const handleRejectRequest = (id: number) => {
+      if (disableJoinRequestActions) {
+        alert('Main admin cannot approve or reject volunteer/user join requests from community preview.');
+        return;
+      }
+
       // 1. Stop and ask for confirmation FIRST!
       const isConfirmed = window.confirm(
         "Are you sure you want to reject this request? \n\nWarning: This will permanently block this user from ever requesting to join this community again.",

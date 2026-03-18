@@ -59,6 +59,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   const { isDarkMode } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
+  const isMainAdminPreview = typeof previewCommunityId === 'number';
 
   /* ---------- UI State ---------- */
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -232,6 +233,11 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
 
   /* ---------- Handlers ---------- */
   const handleAcceptRequest = async (id: number) => {
+    if (isMainAdminPreview) {
+      alert('Main admin cannot approve or reject volunteer/user join requests from community preview.');
+      return;
+    }
+
     try {
       await joinRequestAPI.accept(id);
       setJoinRequests((prev) => prev.filter((req) => req.id !== id));
@@ -242,6 +248,11 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   };
 
   const handleRejectRequest = async (id: number) => {
+    if (isMainAdminPreview) {
+      alert('Main admin cannot approve or reject volunteer/user join requests from community preview.');
+      return;
+    }
+
     try {
       await joinRequestAPI.reject(id);
       setJoinRequests((prev) => prev.filter((req) => req.id !== id));
@@ -382,6 +393,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
           notifications={joinRequests}
           onAccept={handleAcceptRequest}
           onReject={handleRejectRequest}
+          disableJoinRequestActions={isMainAdminPreview}
           setIsRightPanelOpen={() => setIsRightPanelOpen(true)}
           isSidebarOpen={isSidebarOpen}
           onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}

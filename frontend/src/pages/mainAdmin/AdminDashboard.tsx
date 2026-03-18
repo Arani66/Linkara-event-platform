@@ -313,8 +313,12 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         }
       })
       if (!res.ok) throw new Error('Failed to approve')
-      setRequests(prev => prev.filter(r => r.id !== requestId))
-      setFilteredRequests(prev => prev.filter(r => r.id !== requestId))
+
+      // Optimistically remove the processed request, then sync from server.
+      setRequests(prev => prev.filter(r => String(r.id) !== String(requestId)))
+      setFilteredRequests(prev => prev.filter(r => String(r.id) !== String(requestId)))
+
+      await Promise.all([fetchRequests(), fetchNotifications(), fetchCommunities()])
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to approve')
     } finally {
@@ -331,8 +335,12 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       if (!res.ok) throw new Error('Failed to reject')
-      setRequests(prev => prev.filter(r => r.id !== requestId))
-      setFilteredRequests(prev => prev.filter(r => r.id !== requestId))
+
+      // Optimistically remove the processed request, then sync from server.
+      setRequests(prev => prev.filter(r => String(r.id) !== String(requestId)))
+      setFilteredRequests(prev => prev.filter(r => String(r.id) !== String(requestId)))
+
+      await Promise.all([fetchRequests(), fetchNotifications(), fetchCommunities()])
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to reject')
     } finally {
