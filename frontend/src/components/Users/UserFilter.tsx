@@ -72,6 +72,10 @@ function ClubAndSociety({ value, onChange, isDarkMode }: SelectProps) {
           `}
         >
           <option value="">All Clubs</option>
+          <option value="IEEE Student Branch">IEEE Student Branch</option>
+          <option value="IIT Rotaract Club">IIT Rotaract Club</option>
+          <option value="Tech Community Club">Tech Community Club</option>
+          <option value="IIT Toastmasters">IIT Toastmasters</option>
 
         </select>
         <div className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${
