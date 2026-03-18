@@ -1,7 +1,7 @@
 # Meeting scheduler (Booker Agent)
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-from database.connection import fetch_one, execute_query
+from database.connection import fetch_one, fetch_all, execute_query
 from tools.meeting_tools import (
     get_primary_admin_and_link,
     get_availability_rules,
@@ -58,6 +58,50 @@ def _extract_community_id(text: str):
     match = re.search(r"community\s*#?\s*(\d+)", text.lower())
     if match:
         return int(match.group(1))
+    return None
+
+
+# ✅ NEW: Extract community name from message
+def _extract_community_name(text: str):
+    """Extract community name from messages like 'book with IIT Rotaract Club admin'"""
+    lowered = text.lower()
+
+    # Remove common booking words to isolate the community name
+    patterns = [
+        r"(?:book|schedule|meeting|appointment).*?(?:with|for)\s+([a-zA-Z0-9\s]+?)(?:\s+admin|\s+community|\s+club|$)",
+        r"(?:with|for)\s+(?:the\s+)?([a-zA-Z0-9\s]+?)(?:\s+admin|\s+community|\s+club|'s\s+admin|$)",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, lowered)
+        if match:
+            name = match.group(1).strip()
+            # Filter out generic words
+            generic = {"a", "an", "the", "my", "this", "that", "community", "admin", "club"}
+            if name and name not in generic and len(name) > 2:
+                return name
+    return None
+
+
+# ✅ NEW: Find community by partial name match in database
+def _find_community_by_name(name: str):
+    """Find community ID by partial name match"""
+    if not name or len(name) < 3:
+        return None
+    try:
+        result = fetch_one(
+            """
+            SELECT id, name
+            FROM communities
+            WHERE LOWER(name) LIKE LOWER(:name)
+            ORDER BY id ASC
+            LIMIT 1
+            """,
+            {"name": f"%{name}%"}
+        )
+        if result:
+            return int(result["id"])
+    except Exception:
+        pass
     return None
 
 
@@ -184,9 +228,19 @@ def _guess_sponsor_community(sponsor_user_id: int):
 
 
 def _resolve_admin_context(user_id: int, user_role: str, state: dict, message: str):
+    # ✅ First try explicit community ID (e.g. "community 1")
     explicit_community_id = _extract_community_id(message)
     if explicit_community_id:
         state["community_id"] = explicit_community_id
+        state["admin_id"] = None  # reset admin so it gets re-resolved for new community
+    else:
+        # ✅ Try to find community by name (e.g. "IIT Rotaract Club")
+        community_name = _extract_community_name(message)
+        if community_name:
+            found_id = _find_community_by_name(community_name)
+            if found_id:
+                state["community_id"] = found_id
+                state["admin_id"] = None  # reset admin so it gets re-resolved
 
     if user_role in ["community_admin", "admin"]:
         if not state.get("community_id"):
@@ -466,7 +520,7 @@ def create_booker_agent(user_id: int, user_role: str = "sponsor"):
             if not state.get("community_id"):
                 return {
                     "agent": "booker",
-                    "response": "Please tell me which community this is for (example: community 1)."
+                    "response": "Please tell me which community this is for (example: 'IIT Rotaract Club' or 'community 1')."
                 }
 
             if not state.get("admin_id"):

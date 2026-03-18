@@ -128,7 +128,7 @@ const ProfileDropdown: React.FC<{
           isDarkMode ? "hover:bg-red-500/10" : "hover:bg-red-50"
         }`}
       >
-        <LogOut size={16} /> Sign Out
+        <LogOut size={16} /> Log Out
       </button>
     </div>
   </motion.div>
