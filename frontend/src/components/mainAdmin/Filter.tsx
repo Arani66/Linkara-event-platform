@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { useTheme } from "../../App";
 
 type FilterProps = {
   value: string;
-  onChange: React.Dispatch<React.SetStateAction<string>>;
+  onChange: (value: string) => void;
 };
 
 function EducationalInstitute({ value, onChange }: FilterProps) {
@@ -84,11 +83,24 @@ function Category({ value, onChange }: FilterProps) {
   );
 }
 
-export default function Filter() {
+type MainAdminFilterProps = {
+  filterInstitute: string;
+  filterClub: string;
+  filterCategory: string;
+  onInstituteChange: (value: string) => void;
+  onClubChange: (value: string) => void;
+  onCategoryChange: (value: string) => void;
+};
+
+export default function Filter({
+  filterInstitute,
+  filterClub,
+  filterCategory,
+  onInstituteChange,
+  onClubChange,
+  onCategoryChange,
+}: MainAdminFilterProps) {
   const { isDarkMode } = useTheme();
-  const [filter1, setFilter1] = useState("");
-  const [filter2, setFilter2] = useState("");
-  const [filter3, setFilter3] = useState("");
 
   return (
       
@@ -97,9 +109,9 @@ export default function Filter() {
           Select an option
         </label>
 
-        <EducationalInstitute value={filter1} onChange={setFilter1} />
-        <ClubAndSociety value={filter2} onChange={setFilter2} />
-        <Category value={filter3} onChange={setFilter3} />
+        <EducationalInstitute value={filterInstitute} onChange={onInstituteChange} />
+        <ClubAndSociety value={filterClub} onChange={onClubChange} />
+        <Category value={filterCategory} onChange={onCategoryChange} />
       </div>
       
     

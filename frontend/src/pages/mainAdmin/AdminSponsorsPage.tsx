@@ -1,6 +1,6 @@
 import React, { useState, useContext, useEffect } from 'react';
 import styled from 'styled-components';
-import { ChevronDown, Send, Plus, Trash2, TrendingUp, TrendingDown, Edit2, X, Eye } from 'lucide-react';
+import { Plus, Trash2, TrendingUp, TrendingDown, Eye } from 'lucide-react';
 import { ThemeContext } from '../../App';
 import AdminTopbar from '../../components/mainAdmin/AdminTopbar';
 import SponsorsDisplayView from '../../components/mainAdmin/SponsorsDisplayView';
@@ -11,7 +11,7 @@ interface Sponsor {
     id: string;
     name: string;
     category: string;
-    tier: 'Gold' | 'Silver' | 'Bronze';
+    tier: 'Platinum' | 'Gold' | 'Silver' | 'Bronze';
     logo: string;
     logoUrl: string | null;
     totalSponsored: string;
@@ -23,6 +23,7 @@ interface Sponsor {
 
 // --- Style Helpers & Constants ---
 const colors = {
+    platinum: { bg: '#7c3aed', border: '#a78bfa' },
     gold: { bg: '#eab308', border: '#facc15' },
     silver: { bg: '#9ca3af', border: '#d1d5db' },
     bronze: { bg: '#ea580c', border: '#f97316' },
@@ -31,6 +32,7 @@ const colors = {
 
 const getTierStyles = (tier: string) => {
     switch (tier) {
+        case 'Platinum': return colors.platinum;
         case 'Gold': return colors.gold;
         case 'Silver': return colors.silver;
         case 'Bronze': return colors.bronze;
@@ -88,11 +90,13 @@ const TitleIcon = styled.div`
     }
 `;
 
-const Title = styled.h1`
+const Title = styled.h1<{ $isDarkMode?: boolean }>`
     font-size: 1.75rem;
     font-weight: 800;
     color: #1f2937;
-    background: linear-gradient(135deg, #2563eb 0%, #059669 100%);
+    background: ${props => props.$isDarkMode
+        ? 'linear-gradient(135deg, #bfdbfe 0%, #86efac 100%)'
+        : 'linear-gradient(135deg, #2563eb 0%, #059669 100%)'};
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -103,9 +107,9 @@ const Title = styled.h1`
     }
 `;
 
-const Subtitle = styled.p`
+const Subtitle = styled.p<{ $isDarkMode?: boolean }>`
     font-size: 0.95rem;
-    color: #4b5563;
+    color: ${props => props.$isDarkMode ? '#e2e8f0' : '#4b5563'};
     max-width: 56rem;
     margin: 0 auto;
     line-height: 1.6;
@@ -745,15 +749,42 @@ const MoneyModalInput = styled(Input)`
 interface AdminSponsorsPageProps {
     notifications?: { id: number; name: string; email: string; role?: string }[];
     onNotificationClick?: (id: number) => void;
+    isSidebarOpen?: boolean;
+    onSidebarToggle?: () => void;
 }
 
-const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [], onNotificationClick }) => {
+const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({
+    notifications = [],
+    onNotificationClick,
+    isSidebarOpen = false,
+    onSidebarToggle = () => {},
+}) => {
     const themeContext = useContext(ThemeContext);
     const isDarkMode = themeContext?.isDarkMode ?? false;
 
     const [sponsors, setSponsors] = useState<Sponsor[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+
+    const toAssetUrl = (rawPath: string | null | undefined): string | null => {
+        const raw = String(rawPath || '').trim();
+        if (!raw) return null;
+
+        if (/^https?:\/\//i.test(raw)) {
+            try {
+                const parsed = new URL(raw);
+                if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+                    return `${window.location.origin}${parsed.pathname}`;
+                }
+            } catch {
+                // keep raw if parse fails
+            }
+            return raw;
+        }
+
+        const normalized = raw.replace(/\\/g, '/').replace(/^\/+/, '');
+        return `/${normalized}`;
+    };
 
     // Function to fetch sponsors from API
     const fetchSponsors = async () => {
@@ -770,8 +801,9 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                 const tierValue = sponsor.tier || 'basic';
                 const normalizedTier = tierValue.charAt(0).toUpperCase() + tierValue.slice(1).toLowerCase();
                 
-                let uiTier: 'Gold' | 'Silver' | 'Bronze' = 'Bronze';
-                if (normalizedTier.toLowerCase() === 'gold') uiTier = 'Gold';
+                let uiTier: 'Platinum' | 'Gold' | 'Silver' | 'Bronze' = 'Bronze';
+                if (normalizedTier.toLowerCase() === 'platinum') uiTier = 'Platinum';
+                else if (normalizedTier.toLowerCase() === 'gold') uiTier = 'Gold';
                 else if (normalizedTier.toLowerCase() === 'silver') uiTier = 'Silver';
                 else if (normalizedTier.toLowerCase() === 'bronze') uiTier = 'Bronze';
                 
@@ -783,7 +815,7 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                     category: 'Technology',
                     tier: uiTier,
                     logo: '🏢',
-                    logoUrl: sponsor.logo_url || null,
+                    logoUrl: toAssetUrl(sponsor.logo_url),
                     totalSponsored: `$${(amount / 1000000).toFixed(1)}M`,
                     totalSponsoredAmount: amount,
                     events: parseInt(String(sponsor.events)) || 0,
@@ -824,13 +856,12 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
     const [selectedSponsor, setSelectedSponsor] = useState<Sponsor | null>(null);
     const [moneyAction, setMoneyAction] = useState<'increase' | 'decrease'>('increase');
     const [moneyAmount, setMoneyAmount] = useState('');
-    const [editFieldType, setEditFieldType] = useState<'events' | 'reach' | 'tier'>('events');
+    const [editFieldType, setEditFieldType] = useState<'events' | 'reach'>('events');
     const [editFieldValue, setEditFieldValue] = useState('');
 
     const [newSponsor, setNewSponsor] = useState({
         name: '',
         category: '',
-        tier: 'Bronze' as const,
         logoFile: null as File | null,
         sponsoredAmount: '',
         events: '',
@@ -854,7 +885,6 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
             try {
                 const formData = new FormData();
                 formData.append('company_name', newSponsor.name);
-                formData.append('tier', newSponsor.tier.toLowerCase());
                 formData.append('total_sponsored_amount', String(parseFloat(newSponsor.sponsoredAmount) || 0));
                 formData.append('events', String(parseInt(newSponsor.events) || 0));
                 formData.append('people_reached', newSponsor.peopleReached || '0');
@@ -866,7 +896,6 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                 setNewSponsor({
                     name: '',
                     category: '',
-                    tier: 'Bronze',
                     logoFile: null,
                     sponsoredAmount: '',
                     events: '',
@@ -952,11 +981,8 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                 if (s.id === selectedSponsor.id) {
                     if (editFieldType === 'events') {
                         return { ...s, events: parseInt(editFieldValue) || 0 };
-                    } else if (editFieldType === 'reach') {
+                    } else {
                         return { ...s, peopleReached: editFieldValue };
-                    } else if (editFieldType === 'tier') {
-                        const selectedTier = (editFieldValue || 'Bronze') as 'Gold' | 'Silver' | 'Bronze';
-                        return { ...s, tier: selectedTier };
                     }
                 }
                 return s;
@@ -966,10 +992,8 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
             const updateData: any = {};
             if (editFieldType === 'events') {
                 updateData.events = parseInt(editFieldValue) || 0;
-            } else if (editFieldType === 'reach') {
+            } else {
                 updateData.people_reached = editFieldValue;
-            } else if (editFieldType === 'tier') {
-                updateData.tier = editFieldValue.toLowerCase();
             }
 
             try {
@@ -987,15 +1011,13 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
         }
     };
 
-    const openEditModal = (sponsor: Sponsor, fieldType: 'events' | 'reach' | 'tier') => {
+    const openEditModal = (sponsor: Sponsor, fieldType: 'events' | 'reach') => {
         setSelectedSponsor(sponsor);
         setEditFieldType(fieldType);
         if (fieldType === 'events') {
             setEditFieldValue(sponsor.events.toString());
-        } else if (fieldType === 'reach') {
-            setEditFieldValue(sponsor.peopleReached);
         } else {
-            setEditFieldValue(sponsor.tier);
+            setEditFieldValue(sponsor.peopleReached);
         }
         setShowEditModal(true);
     };
@@ -1012,6 +1034,8 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                 onSettings={() => {}}
                 notifications={notifications}
                 onNotificationClick={onNotificationClick}
+                isSidebarOpen={isSidebarOpen}
+                onSidebarToggle={onSidebarToggle}
             />
 
             <DashboardContainer $isDarkMode={isDarkMode}>
@@ -1019,9 +1043,9 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
             <HeaderSection $isDarkMode={isDarkMode}>
                 <HeaderTitleRow>
                     <TitleIcon>🤝</TitleIcon>
-                    <Title>Sponsors Management</Title>
+                    <Title $isDarkMode={isDarkMode}>Sponsors Management</Title>
                 </HeaderTitleRow>
-                <Subtitle>
+                <Subtitle $isDarkMode={isDarkMode}>
                     Manage all sponsors, track their contributions, and update sponsorship amounts for your events
                 </Subtitle>
                 <ActionButtonsContainer>
@@ -1094,9 +1118,6 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                                             <RowTierBadge $tier={sponsor.tier}>
                                                 {sponsor.tier}
                                             </RowTierBadge>
-                                            <EditButton onClick={(e) => { e.stopPropagation(); openEditModal(sponsor, 'tier'); }}>
-                                                Edit Tier
-                                            </EditButton>
                                         </NameRow>
                                         <SponsorCategory $isDarkMode={isDarkMode}>{sponsor.category}</SponsorCategory>
                                     </NameTierGroup>
@@ -1176,18 +1197,6 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                                 value={newSponsor.category}
                                 onChange={(e) => setNewSponsor({ ...newSponsor, category: e.target.value })}
                             />
-                        </FormGroup>
-                        <FormGroup>
-                            <Label $isDarkMode={isDarkMode}>Tier</Label>
-                            <Select
-                                $isDarkMode={isDarkMode}
-                                value={newSponsor.tier}
-                                onChange={(e) => setNewSponsor({ ...newSponsor, tier: e.target.value as any })}
-                            >
-                                <option value="Bronze">Bronze</option>
-                                <option value="Silver">Silver</option>
-                                <option value="Gold">Gold</option>
-                            </Select>
                         </FormGroup>
                         <FormGroup>
                             <Label $isDarkMode={isDarkMode}>Logo (Image)</Label>
@@ -1282,35 +1291,23 @@ const AdminSponsorsPage: React.FC<AdminSponsorsPageProps> = ({ notifications = [
                 <ModalOverlay onClick={() => setShowEditModal(false)}>
                     <Modal $isDarkMode={isDarkMode} onClick={(e) => e.stopPropagation()}>
                         <ModalTitle $isDarkMode={isDarkMode}>
-                            Edit {editFieldType === 'events' ? 'Events' : editFieldType === 'reach' ? 'Reach' : 'Tier'}
+                            Edit {editFieldType === 'events' ? 'Events' : 'Reach'}
                         </ModalTitle>
                         <p style={{ color: isDarkMode ? '#94a3b8' : '#4b5563', marginBottom: '1rem', fontSize: '0.875rem' }}>
                             Sponsor: <strong>{selectedSponsor.name}</strong>
                         </p>
                         <FormGroup>
                             <Label $isDarkMode={isDarkMode}>
-                                {editFieldType === 'events' ? 'Number of Events' : editFieldType === 'reach' ? 'People Reached' : 'Tier'}
+                                {editFieldType === 'events' ? 'Number of Events' : 'People Reached'}
                             </Label>
-                            {editFieldType === 'tier' ? (
-                                <Select
-                                    $isDarkMode={isDarkMode}
-                                    value={editFieldValue}
-                                    onChange={(e) => setEditFieldValue(e.target.value)}
-                                >
-                                    <option value="Bronze">Bronze</option>
-                                    <option value="Silver">Silver</option>
-                                    <option value="Gold">Gold</option>
-                                </Select>
-                            ) : (
-                                <Input
-                                    $isDarkMode={isDarkMode}
-                                    type={editFieldType === 'events' ? 'number' : 'text'}
-                                    placeholder={editFieldType === 'events' ? '0' : 'e.g., 350K'}
-                                    value={editFieldValue}
-                                    onChange={(e) => setEditFieldValue(e.target.value)}
-                                    min={editFieldType === 'events' ? '0' : undefined}
-                                />
-                            )}
+                            <Input
+                                $isDarkMode={isDarkMode}
+                                type={editFieldType === 'events' ? 'number' : 'text'}
+                                placeholder={editFieldType === 'events' ? '0' : 'e.g., 350K'}
+                                value={editFieldValue}
+                                onChange={(e) => setEditFieldValue(e.target.value)}
+                                min={editFieldType === 'events' ? '0' : undefined}
+                            />
                         </FormGroup>
                         <ModalButtonGroup>
                             <ModalButton $variant="secondary" onClick={() => setShowEditModal(false)}>

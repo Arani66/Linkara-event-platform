@@ -7,7 +7,7 @@ interface Sponsor {
     id: string;
     name: string;
     category: string;
-    tier: 'Gold' | 'Silver' | 'Bronze';
+    tier: 'Platinum' | 'Gold' | 'Silver' | 'Bronze';
     logo: string;
     logoUrl: string | null;
     totalSponsored: string;
@@ -23,6 +23,7 @@ interface SponsorsDisplayViewProps {
 
 // --- Style Helpers & Constants ---
 const colors = {
+    platinum: { bg: '#7c3aed', border: '#a78bfa' },
     gold: { bg: '#eab308', border: '#facc15' },
     silver: { bg: '#9ca3af', border: '#d1d5db' },
     bronze: { bg: '#ea580c', border: '#f97316' },
@@ -31,6 +32,7 @@ const colors = {
 
 const getTierStyles = (tier: string) => {
     switch (tier) {
+        case 'Platinum': return colors.platinum;
         case 'Gold': return colors.gold;
         case 'Silver': return colors.silver;
         case 'Bronze': return colors.bronze;
@@ -51,6 +53,34 @@ const parseSponsoredAmount = (value?: string) => {
     const parsed = parseFloat(numberPart);
 
     return Number.isFinite(parsed) ? parsed * multiplier : 0;
+};
+
+const toAssetUrl = (rawPath?: string | null): string => {
+    const raw = String(rawPath || '').trim();
+    if (!raw) return '';
+
+    if (/^https?:\/\//i.test(raw)) {
+        try {
+            const parsed = new URL(raw);
+            if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+                return `${window.location.origin}${parsed.pathname}`;
+            }
+        } catch {
+            // If parsing fails, return the original value.
+        }
+        return raw;
+    }
+
+    const noQuery = raw.split('?')[0].split('#')[0];
+    const localPath = noQuery.replace(/\\/g, '/').replace(/^\/+/, '');
+    const filename = (localPath.split('/').pop() || '').trim();
+    const hasExtension = /\.[a-z0-9]{2,5}$/i.test(filename);
+    if (localPath.startsWith('uploads/') && !hasExtension) {
+        return '';
+    }
+
+    const normalized = raw.replace(/\\/g, '/').replace(/^\/+/, '');
+    return `/${normalized}`;
 };
 
 // --- Styled Components ---
@@ -432,7 +462,7 @@ const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSp
                         <CardContent>
                             <LargeLogo>
                                 {sponsor.logoUrl ? (
-                                    <img src={sponsor.logoUrl} alt={sponsor.name} />
+                                    <img src={toAssetUrl(sponsor.logoUrl)} alt={sponsor.name} />
                                 ) : sponsor.logo}
                             </LargeLogo>
                             <SponsorName $isDarkMode={isDarkMode}>{sponsor.name}</SponsorName>
@@ -473,7 +503,7 @@ const SponsorsDisplayView: React.FC<SponsorsDisplayViewProps> = ({ leaderboardSp
                                 <SponsorInfoGroup>
                                     <LogoCircle>
                                         {sponsor.logoUrl ? (
-                                            <img src={sponsor.logoUrl} alt={sponsor.name} />
+                                            <img src={toAssetUrl(sponsor.logoUrl)} alt={sponsor.name} />
                                         ) : sponsor.logo}
                                     </LogoCircle>
                                     <NameTierGroup>

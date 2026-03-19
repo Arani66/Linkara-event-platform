@@ -39,6 +39,9 @@ interface AdminApprovalsPageProps {
   notifications?: { id: number; name: string; email: string; role?: string }[]
   onNotificationClick?: (id: number) => void
   highlightRequestId?: number | null
+  highlightTrigger?: number
+  isSidebarOpen?: boolean
+  onSidebarToggle?: () => void
 }
 
 const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
@@ -60,16 +63,57 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
   notifications = [],
   onNotificationClick,
   highlightRequestId = null,
+  highlightTrigger = 0,
+  isSidebarOpen = false,
+  onSidebarToggle = () => {},
 }) => {
   const { isDarkMode } = useTheme();
   const requestRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   // Scroll to and highlight a specific request when highlightRequestId changes
   useEffect(() => {
-    if (highlightRequestId != null && requestRefs.current[highlightRequestId]) {
-      requestRefs.current[highlightRequestId]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (highlightRequestId == null) return;
+    const normalizedTargetId = Number(highlightRequestId);
+
+    const scrollToTarget = () => {
+      const byRef = requestRefs.current[normalizedTargetId];
+      const byDom = document.querySelector(`[data-request-id="${normalizedTargetId}"]`) as HTMLDivElement | null;
+      const target = byRef || byDom;
+
+      if (!target) return false;
+
+      const findScrollableParent = (el: HTMLElement | null): HTMLElement | null => {
+        let current = el?.parentElement || null;
+        while (current) {
+          const style = window.getComputedStyle(current);
+          const canScrollY = /(auto|scroll)/.test(style.overflowY || '');
+          if (canScrollY && current.scrollHeight > current.clientHeight) {
+            return current;
+          }
+          current = current.parentElement;
+        }
+        return null;
+      };
+
+      const scrollParent = findScrollableParent(target);
+      if (scrollParent) {
+        const parentRect = scrollParent.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const currentTop = scrollParent.scrollTop;
+        const offset = targetRect.top - parentRect.top;
+        const desiredTop = currentTop + offset - (scrollParent.clientHeight / 2) + (target.clientHeight / 2);
+        scrollParent.scrollTo({ top: Math.max(0, desiredTop), behavior: 'smooth' });
+      }
+
+      target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      return true;
+    };
+
+    if (!scrollToTarget()) {
+      const timer = setTimeout(scrollToTarget, 180);
+      return () => clearTimeout(timer);
     }
-  }, [highlightRequestId]);
+  }, [highlightRequestId, highlightTrigger, filteredRequests, loading]);
 
   return (
     <>
@@ -83,6 +127,8 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
         onSettings={onSettings}
         notifications={notifications}
         onNotificationClick={onNotificationClick}
+        isSidebarOpen={isSidebarOpen}
+        onSidebarToggle={onSidebarToggle}
       />
 
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
@@ -114,12 +160,15 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
           )}
           {!loading && filteredRequests.length > 0 && (
             <div className="space-y-4">
-              {filteredRequests.map((request) => (
+              {filteredRequests.map((request) => {
+                const requestId = Number(request.id);
+                return (
                 <div
-                  key={request.id}
-                  ref={el => { requestRefs.current[request.id] = el; }}
+                  key={requestId}
+                  ref={el => { requestRefs.current[requestId] = el; }}
+                  data-request-id={requestId}
                   className={`rounded-xl border p-6 shadow-sm transition-all duration-500 ${
-                    highlightRequestId === request.id
+                    Number(highlightRequestId) === requestId
                       ? 'ring-2 ring-blue-500 border-blue-500 bg-blue-50 dark:bg-blue-950/30'
                       : isDarkMode ? 'border-slate-700 bg-slate-900' : 'border-gray-200 bg-white'
                   }`}
@@ -151,15 +200,15 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                       <div className="flex gap-2">
                         <button
                           className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50"
-                          onClick={() => onApprove(request.id)}
-                          disabled={processing === request.id}
+                          onClick={() => onApprove(requestId)}
+                          disabled={processing === requestId}
                         >
                           Approve
                         </button>
                         <button
                           className="rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-600 disabled:opacity-50"
-                          onClick={() => onReject(request.id)}
-                          disabled={processing === request.id}
+                          onClick={() => onReject(requestId)}
+                          disabled={processing === requestId}
                         >
                           Reject
                         </button>
@@ -291,7 +340,8 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                     </div>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>

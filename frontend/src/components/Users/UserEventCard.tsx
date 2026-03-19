@@ -54,10 +54,32 @@ const UserSmallEventCard: React.FC<UserEventCardProps> = ({
     if (!url || url === "null" || url === "undefined") {
       return "https://images.pexels.com/photos/1763075/pexels-photo-1763075.jpeg";
     }
-    if (url.startsWith("http")) return url;
-    // Fix Windows backslash paths
-    const cleanUrl = url.replace(/\\/g, "/");
-    return `http://localhost:5001/${cleanUrl}`;
+
+    if (/^https?:\/\//i.test(url)) {
+      try {
+        const parsed = new URL(url);
+        const pathFilename = (parsed.pathname.split('/').pop() || '').trim();
+        const hasPathExtension = /\.[a-z0-9]{2,5}$/i.test(pathFilename);
+        if (parsed.pathname.startsWith('/uploads/') && !hasPathExtension) {
+          return "https://images.pexels.com/photos/1763075/pexels-photo-1763075.jpeg";
+        }
+        if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
+          return `${window.location.origin}${parsed.pathname}`;
+        }
+      } catch {
+        // If parsing fails, fall back to original string.
+      }
+      return url;
+    }
+
+    // Fix Windows backslash paths and force an absolute same-origin path.
+    const cleanUrl = url.replace(/\\/g, "/").replace(/^\/+/, "");
+    const filename = (cleanUrl.split('/').pop() || '').trim();
+    const hasExtension = /\.[a-z0-9]{2,5}$/i.test(filename);
+    if (cleanUrl.startsWith('uploads/') && !hasExtension) {
+      return "https://images.pexels.com/photos/1763075/pexels-photo-1763075.jpeg";
+    }
+    return `/${cleanUrl}`;
   };
 
   return (

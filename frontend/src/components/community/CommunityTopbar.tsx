@@ -93,6 +93,7 @@ const NotificationPanel: React.FC<{
   onMarkRead?: (id: number) => void;
   isDarkMode: boolean;
   unreadCount: number;
+  disableJoinRequestActions?: boolean;
 }> = ({
   notifications,
   sysNotifications,
@@ -100,6 +101,7 @@ const NotificationPanel: React.FC<{
   onReject,
   onMarkRead,
   isDarkMode,
+  disableJoinRequestActions = false,
 }) => (
   <motion.div
     initial={{ opacity: 0, y: 10 }}
@@ -153,22 +155,24 @@ const NotificationPanel: React.FC<{
                   <span className="text-[10px] text-gray-500 mt-1 block">
                     {n.email}
                   </span>
-                  <div className="flex gap-2 mt-3">
-                    <button
-                      onClick={() => onAccept?.(n.id)}
-                      className="flex-1 px-3 py-1.5 bg-green-600 text-white text-xs font-bold rounded-lg hover:bg-green-700 transition-colors"
-                    >
-                      <CheckCircle2 size={12} className="inline mr-1" />
-                      Accept
-                    </button>
-                    <button
-                      onClick={() => onReject?.(n.id)}
-                      className="flex-1 px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 transition-colors"
-                    >
-                      <XCircle size={12} className="inline mr-1" />
-                      Reject
-                    </button>
-                  </div>
+                  {!disableJoinRequestActions && (
+                    <div className="flex gap-2 mt-3">
+                      <button
+                        onClick={() => onAccept?.(n.id)}
+                        className="flex-1 px-3 py-1.5 bg-green-600 text-white text-xs font-bold rounded-lg hover:bg-green-700 transition-colors"
+                      >
+                        <CheckCircle2 size={12} className="inline mr-1" />
+                        Accept
+                      </button>
+                      <button
+                        onClick={() => onReject?.(n.id)}
+                        className="flex-1 px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 transition-colors"
+                      >
+                        <XCircle size={12} className="inline mr-1" />
+                        Reject
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -765,6 +769,7 @@ const CommunityTopBar = forwardRef(
                     onMarkRead={handleMarkRead}
                     isDarkMode={isDarkMode}
                     unreadCount={unreadCount}
+                    disableJoinRequestActions={disableJoinRequestActions}
                   />
                 )}
               </AnimatePresence>
@@ -895,6 +900,7 @@ const CommunityTopBar = forwardRef(
                         onMarkRead={handleMarkRead}
                         isDarkMode={isDarkMode}
                         unreadCount={unreadCount}
+                        disableJoinRequestActions={disableJoinRequestActions}
                       />
                     </div>
                   </motion.div>

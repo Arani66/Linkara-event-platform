@@ -8,6 +8,13 @@ import { upsertSponsorFromRegistration } from '../services/sponsorProfile.servic
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || "dev_secret_change_me";
 
+function tierFromAmount(amount: number): 'bronze' | 'silver' | 'gold' | 'platinum' {
+  if (amount >= 20_000_000) return 'platinum';
+  if (amount >= 5_000_000) return 'gold';
+  if (amount >= 1_000_000) return 'silver';
+  return 'bronze';
+}
+
 // Auto-migrate: ensure logo_url column exists
 db.query("ALTER TABLE sponsors ADD COLUMN IF NOT EXISTS logo_url TEXT").catch(() => {});
 // Auto-migrate: keep approval_requests compatible with newer signup payloads
@@ -16,6 +23,7 @@ db.query("ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS vision_mission 
 db.query("ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS proof_document_url TEXT").catch(() => {});
 db.query("ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS psychographic JSONB").catch(() => {});
 db.query("ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS interests JSONB").catch(() => {});
+db.query("ALTER TABLE communities ADD COLUMN IF NOT EXISTS monitoring_status TEXT CHECK (monitoring_status IN ('monitored', 'good'))").catch(() => {});
 
 // Middleware to verify admin
 async function verifyAdmin(req: Request, res: Response, next: Function) {
@@ -436,6 +444,7 @@ router.get("/communities", verifyAdmin, async (req: Request, res: Response) => {
         c.name, 
         c.description, 
         c.logo_url, 
+        c.monitoring_status,
         c.admin_id,
         c.member_count,
         c.created_at,
@@ -452,6 +461,7 @@ router.get("/communities", verifyAdmin, async (req: Request, res: Response) => {
       description: row.description,
       institution: 'Informatics Institute of Technology', // You can add this field to communities table if needed
       logo: row.logo_url,
+      monitoringStatus: row.monitoring_status,
       adminId: row.admin_id,
       adminEmail: row.admin_email,
       adminName: row.admin_name,
@@ -466,6 +476,47 @@ router.get("/communities", verifyAdmin, async (req: Request, res: Response) => {
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Failed to fetch communities" });
+  }
+});
+
+// Update a community monitoring status
+router.patch('/communities/:id/status', verifyAdmin, async (req: Request, res: Response) => {
+  try {
+    const communityId = parseInt(req.params.id, 10);
+    const { status } = req.body as { status?: string };
+
+    if (!Number.isFinite(communityId)) {
+      return res.status(400).json({ error: 'Invalid community id' });
+    }
+
+    if (status !== 'monitored' && status !== 'good') {
+      return res.status(400).json({ error: "Status must be 'monitored' or 'good'" });
+    }
+
+    const result = await db.query(
+      `UPDATE communities
+       SET monitoring_status = $1,
+           updated_at = NOW()
+       WHERE id = $2
+       RETURNING id, name, monitoring_status`,
+      [status, communityId],
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Community not found' });
+    }
+
+    return res.json({
+      success: true,
+      community: {
+        id: result.rows[0].id,
+        name: result.rows[0].name,
+        monitoringStatus: result.rows[0].monitoring_status,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Failed to update community status' });
   }
 });
 
@@ -485,21 +536,22 @@ router.post("/sponsors-public/seed", async (req: Request, res: Response) => {
     `);
 
     const defaults = [
-      { company_name: 'WS02', tier: 'gold', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
-      { company_name: 'Virtusa', tier: 'silver', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
-      { company_name: 'HNB Bank', tier: 'bronze', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
-      { company_name: 'Nolimit', tier: 'bronze', total_sponsored_amount: 450000, events: 12, people_reached: '350K' },
-      { company_name: 'Abans', tier: 'gold', total_sponsored_amount: 450000, events: 12, people_reached: '350K' },
+      { company_name: 'WS02', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
+      { company_name: 'Virtusa', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
+      { company_name: 'HNB Bank', total_sponsored_amount: 1800000, events: 32, people_reached: '950K' },
+      { company_name: 'Nolimit', total_sponsored_amount: 450000, events: 12, people_reached: '350K' },
+      { company_name: 'Abans', total_sponsored_amount: 450000, events: 12, people_reached: '350K' },
     ];
 
     let seeded = 0;
     for (const d of defaults) {
       const exists = await db.query('SELECT id FROM sponsors WHERE LOWER(company_name) = LOWER($1)', [d.company_name]);
       if (exists.rows.length === 0) {
+        const computedTier = tierFromAmount(Number(d.total_sponsored_amount) || 0);
         await db.query(
           `INSERT INTO sponsors (user_id, company_name, tier, total_sponsored_amount, events, people_reached)
            VALUES (1, $1, $2, $3, $4, $5)`,
-          [d.company_name, d.tier, d.total_sponsored_amount, d.events, d.people_reached]
+          [d.company_name, computedTier, d.total_sponsored_amount, d.events, d.people_reached]
         );
         seeded++;
       }
@@ -515,7 +567,7 @@ router.post("/sponsors-public/seed", async (req: Request, res: Response) => {
 // ✅ PUBLIC: Create a new sponsor (with optional logo upload)
 router.post("/sponsors-public", upload.single('logo'), async (req: Request, res: Response) => {
   try {
-    const { company_name, tier, total_sponsored_amount, events, people_reached } = req.body;
+    const { company_name, total_sponsored_amount, events, people_reached } = req.body;
 
     if (!company_name) {
       return res.status(400).json({ error: 'company_name is required' });
@@ -523,14 +575,17 @@ router.post("/sponsors-public", upload.single('logo'), async (req: Request, res:
 
     const logo_url = req.file ? `/uploads/logos/${req.file.filename}` : null;
 
+    const normalizedAmount = Number(total_sponsored_amount) || 0;
+    const computedTier = tierFromAmount(normalizedAmount);
+
     const result = await db.query(
       `INSERT INTO sponsors (user_id, company_name, tier, total_sponsored_amount, events, people_reached, logo_url)
        VALUES (1, $1, $2, $3, $4, $5, $6)
        RETURNING *`,
       [
         company_name,
-        (tier || 'bronze').toLowerCase(),
-        total_sponsored_amount || 0,
+        computedTier,
+        normalizedAmount,
         events || 0,
         people_reached || '0',
         logo_url
@@ -573,7 +628,12 @@ router.get("/sponsors-public", async (req: Request, res: Response) => {
         id, 
         user_id, 
         company_name, 
-        tier, 
+        CASE
+          WHEN COALESCE(total_sponsored_amount, 0) >= 20000000 THEN 'platinum'
+          WHEN COALESCE(total_sponsored_amount, 0) >= 5000000 THEN 'gold'
+          WHEN COALESCE(total_sponsored_amount, 0) >= 1000000 THEN 'silver'
+          ELSE 'bronze'
+        END AS tier,
         total_sponsored_amount,
         events,
         people_reached,
@@ -619,7 +679,12 @@ router.get("/sponsors", verifyAdmin, async (req: Request, res: Response) => {
         id, 
         user_id, 
         company_name, 
-        tier, 
+        CASE
+          WHEN COALESCE(total_sponsored_amount, 0) >= 20000000 THEN 'platinum'
+          WHEN COALESCE(total_sponsored_amount, 0) >= 5000000 THEN 'gold'
+          WHEN COALESCE(total_sponsored_amount, 0) >= 1000000 THEN 'silver'
+          ELSE 'bronze'
+        END AS tier,
         total_sponsored_amount,
         events,
         people_reached,
@@ -657,11 +722,11 @@ router.get("/sponsors", verifyAdmin, async (req: Request, res: Response) => {
 router.put("/sponsors-public/:id", async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { total_sponsored_amount, events, people_reached, tier } = req.body;
+    const { total_sponsored_amount, events, people_reached } = req.body;
 
     console.log('[SPONSOR_UPDATE_PUBLIC] Request received:', {
       sponsorId: id,
-      payload: { total_sponsored_amount, events, people_reached, tier },
+      payload: { total_sponsored_amount, events, people_reached },
       timestamp: new Date().toISOString()
     });
 
@@ -687,16 +752,19 @@ router.put("/sponsors-public/:id", async (req: Request, res: Response) => {
       paramIndex++;
     }
 
-    if (tier !== undefined) {
-      updates.push(`tier = $${paramIndex}`);
-      params.push(String(tier).toLowerCase());
-      paramIndex++;
-    }
-
     if (updates.length === 0) {
       console.log('[SPONSOR_UPDATE_PUBLIC] No fields to update');
       return res.status(400).json({ error: 'No fields to update' });
     }
+
+    updates.push(
+      `tier = CASE
+         WHEN COALESCE(total_sponsored_amount, 0) >= 20000000 THEN 'platinum'
+         WHEN COALESCE(total_sponsored_amount, 0) >= 5000000 THEN 'gold'
+         WHEN COALESCE(total_sponsored_amount, 0) >= 1000000 THEN 'silver'
+         ELSE 'bronze'
+       END`
+    );
 
     updates.push(`updated_at = CURRENT_TIMESTAMP`);
     params.push(id);
@@ -731,11 +799,11 @@ router.put("/sponsors-public/:id", async (req: Request, res: Response) => {
 router.put("/sponsors/:id", verifyAdmin, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { total_sponsored_amount, events, people_reached, tier } = req.body;
+    const { total_sponsored_amount, events, people_reached } = req.body;
 
     console.log('[SPONSOR_UPDATE] Request received:', {
       sponsorId: id,
-      payload: { total_sponsored_amount, events, people_reached, tier },
+      payload: { total_sponsored_amount, events, people_reached },
       timestamp: new Date().toISOString()
     });
 
@@ -764,17 +832,19 @@ router.put("/sponsors/:id", verifyAdmin, async (req: Request, res: Response) => 
       paramIndex++;
     }
 
-    if (tier !== undefined) {
-      console.log('[SPONSOR_UPDATE] Adding tier to update:', tier);
-      updates.push(`tier = $${paramIndex}`);
-      params.push(String(tier).toLowerCase());
-      paramIndex++;
-    }
-
     if (updates.length === 0) {
       console.log('[SPONSOR_UPDATE] No fields to update - returning 400');
       return res.status(400).json({ error: 'No fields to update' });
     }
+
+    updates.push(
+      `tier = CASE
+         WHEN COALESCE(total_sponsored_amount, 0) >= 20000000 THEN 'platinum'
+         WHEN COALESCE(total_sponsored_amount, 0) >= 5000000 THEN 'gold'
+         WHEN COALESCE(total_sponsored_amount, 0) >= 1000000 THEN 'silver'
+         ELSE 'bronze'
+       END`
+    );
 
     updates.push(`updated_at = CURRENT_TIMESTAMP`);
     params.push(id);

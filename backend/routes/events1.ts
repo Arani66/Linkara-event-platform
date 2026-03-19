@@ -93,6 +93,31 @@ router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
   }
 });
 
+// GET: All events across all communities (main admin only)
+router.get('/admin/all', authenticate, async (req: AuthRequest, res) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+
+    const result = await pool.query(
+      `SELECT e.id, e.heading, e.event_date, e.event_time,
+              e.location, e.access_type, e.category, e.description,
+              e.image_urls, e.document_urls, e.community_id, e.created_at,
+              e.field_name, e.field_link,
+              c.name as community_name
+       FROM events1 e
+       LEFT JOIN communities c ON e.community_id = c.id
+       ORDER BY e.event_date DESC, e.event_time DESC NULLS LAST, e.created_at DESC`
+    );
+
+    return res.json({ success: true, data: result.rows });
+  } catch (err) {
+    console.error('Failed to fetch admin events:', err);
+    return res.status(500).json({ error: 'Failed to fetch events' });
+  }
+});
+
 router.post(
   "/",
   authenticate,

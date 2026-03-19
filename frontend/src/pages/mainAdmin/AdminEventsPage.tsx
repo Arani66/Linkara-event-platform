@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import AdminTopbar from '../../components/mainAdmin/AdminTopbar';
 import AdminRightPanel from '../../components/mainAdmin/AdminRightPanel';
-import EventCard from '../../components/mainAdmin/EventCard';
+import UserSmallEventCard from '../../components/Users/UserEventCard';
 import { useTheme } from '../../App';
+import AutoCarousel from '../../components/Users/Slider';
+import bankBanner from '../../assets/bankBanner.jpg';
+import bussinesBanner from '../../assets/BussinessBanner.jpg';
+import shopbanner from '../../assets/shopbanner.jpg';
 
 interface Event {
   id: number;
@@ -11,6 +15,9 @@ interface Event {
   location: string;
   imageUrl: string;
   category: string;
+  clubName?: string;
+  institute?: string;
+  visibility?: 'Public' | 'Private';
 }
 
 interface AdminEventsPageProps {
@@ -27,6 +34,8 @@ interface AdminEventsPageProps {
   isRightPanelOpen: boolean;
   notifications?: { id: number; name: string; email: string; role?: string }[];
   onNotificationClick?: (id: number) => void;
+  isSidebarOpen?: boolean;
+  onSidebarToggle?: () => void;
 }
 
 const AdminEventsPage: React.FC<AdminEventsPageProps> = ({
@@ -43,8 +52,43 @@ const AdminEventsPage: React.FC<AdminEventsPageProps> = ({
   isRightPanelOpen,
   notifications = [],
   onNotificationClick,
+  isSidebarOpen = false,
+  onSidebarToggle = () => {},
 }) => {
   const { isDarkMode } = useTheme();
+  const banners: string[] = [bankBanner, bussinesBanner, shopbanner];
+  const [filterInstitute, setFilterInstitute] = useState('');
+  const [filterClub, setFilterClub] = useState('');
+  const [filterCategory, setFilterCategory] = useState('');
+
+  const visibleEvents = useMemo(() => {
+    return filteredEvents.filter((event) => {
+      const normalizedCategory = (event.category || '').toLowerCase();
+      const normalizedClub = (event.clubName || '').toLowerCase();
+      const normalizedInstitute = (event.institute || '').toLowerCase();
+
+      const matchesCategory =
+        filterCategory === '' || normalizedCategory.includes(filterCategory.toLowerCase());
+      const matchesClub =
+        filterClub === '' || normalizedClub.includes(filterClub.toLowerCase());
+      const matchesInstitute =
+        filterInstitute === '' || normalizedInstitute.includes(filterInstitute.toLowerCase());
+
+      return matchesCategory && matchesClub && matchesInstitute;
+    });
+  }, [filteredEvents, filterCategory, filterClub, filterInstitute]);
+
+  const getEventDateParts = (raw: string): { eventDate?: string; eventTime?: string } => {
+    if (!raw) return {};
+    const parts = raw.split('-').map((part) => part.trim());
+    if (parts.length >= 2) {
+      return {
+        eventDate: parts[0],
+        eventTime: parts.slice(1).join(' - '),
+      };
+    }
+    return { eventDate: raw };
+  };
 
   return (
     <>
@@ -58,54 +102,59 @@ const AdminEventsPage: React.FC<AdminEventsPageProps> = ({
         onSettings={onSettings}
         onCreate={onCreate}
         setIsRightPanelOpen={onRightPanelOpen}
+        showCalendarOption={true}
         notifications={notifications}
         onNotificationClick={onNotificationClick}
+        isSidebarOpen={isSidebarOpen}
+        onSidebarToggle={onSidebarToggle}
       />
 
-      <div className="flex flex-1 overflow-hidden bg-inherit">
-        <main className="flex-1 overflow-y-auto">
-          <div className="p-8">
-            <div className="space-y-8">
-              <div>
-                <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-slate-100' : 'text-[#04445F]'}`}>Ongoing Events</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredEvents.slice(0, 3).map((event) => (
-                    <EventCard
-                      key={event.id}
-                      id={event.id}
-                      title={event.title}
-                      eventDate={event.date}
-                      location={event.location}
-                      imageUrl={event.imageUrl}
-                      category={event.category}
-                      onDelete={(id) => onEventDelete(id)}
-                      onEdit={(id) => console.log('Edit', id)}
-                      onHide={(id) => console.log('Hide', id)}
-                    />
-                  ))}
-                </div>
+      <div className="flex flex-1 min-h-0 overflow-hidden bg-inherit">
+        <main
+          className={`flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:rounded-full ${
+            isDarkMode
+              ? '[scrollbar-color:#64748b_#0f172a] [&::-webkit-scrollbar-track]:bg-slate-900/90 [&::-webkit-scrollbar-thumb]:bg-slate-500/90 [&::-webkit-scrollbar-thumb:hover]:bg-slate-400'
+              : '[scrollbar-color:#94a3b8_#e2e8f0] [&::-webkit-scrollbar-track]:bg-slate-200 [&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-thumb:hover]:bg-slate-500'
+          }`}
+        >
+          <div className={`p-6 md:p-8 flex flex-col gap-6 ${isDarkMode ? 'bg-gray-900' : 'bg-white'}`}>
+            <AutoCarousel images={banners} interval={3000} />
+
+            <section>
+              <div className="flex items-center gap-3 mb-6">
+                <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                  Ongoing Events
+                </h2>
               </div>
 
-              <div>
-                <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-slate-100' : 'text-[#04445F]'}`}>Past Events</h3>
+              {visibleEvents.length === 0 ? (
+                <div className={`flex items-center justify-center py-10 rounded-2xl border-2 border-dashed ${
+                  isDarkMode ? 'border-slate-700 text-slate-500' : 'border-gray-200 text-gray-400'
+                }`}>
+                  <p className="text-sm italic">No events match the selected filters.</p>
+                </div>
+              ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredEvents.slice(3).map((event) => (
-                    <EventCard
+                  {visibleEvents.map((event) => {
+                    const { eventDate, eventTime } = getEventDateParts(event.date);
+                    return (
+                    <UserSmallEventCard
                       key={event.id}
                       id={event.id}
                       title={event.title}
-                      eventDate={event.date}
+                      eventDate={eventDate}
+                      eventTime={eventTime}
                       location={event.location}
                       imageUrl={event.imageUrl}
-                      category={event.category}
+                      clubName={event.clubName || 'Community Event'}
+                      visibility={event.visibility || 'Public'}
                       onDelete={(id) => onEventDelete(id)}
                       onEdit={(id) => console.log('Edit', id)}
-                      onHide={(id) => console.log('Hide', id)}
                     />
-                  ))}
+                  )})}
                 </div>
-              </div>
-            </div>
+              )}
+            </section>
           </div>
         </main>
 
@@ -113,6 +162,12 @@ const AdminEventsPage: React.FC<AdminEventsPageProps> = ({
           isDarkMode={isDarkMode}
           isMobileOpen={isRightPanelOpen}
           onClose={() => onRightPanelOpen(false)}
+          filterInstitute={filterInstitute}
+          filterClub={filterClub}
+          filterCategory={filterCategory}
+          onInstituteChange={setFilterInstitute}
+          onClubChange={setFilterClub}
+          onCategoryChange={setFilterCategory}
         />
       </div>
     </>

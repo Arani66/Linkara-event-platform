@@ -370,6 +370,12 @@ router.delete('/:id/leave', authenticate, async (req: AuthRequest, res: Response
 // DELETE: Admin removes a member
 router.delete('/members/:userId', authenticate, async (req: AuthRequest, res: Response) => {
   try {
+    if (req.user?.isAdmin) {
+      return res.status(403).json({
+        error: 'Main administrator cannot remove community members from this list',
+      });
+    }
+
     const community_id = req.query.community_id
       ? parseInt(req.query.community_id as string)
       : (req.user?.community_ids?.[0] || req.user?.community_id);

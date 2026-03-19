@@ -1,13 +1,19 @@
 import React from "react";
 import { X, Filter as FilterIcon } from "lucide-react";
 import Calendar from "./Calendar";
-import Filter from "./Filter";
+import UserFilter from "../Users/UserFilter";
 
 interface AdminRightPanelProps {
   onDateClick?: (date: Date) => void;
   isDarkMode?: boolean;
   isMobileOpen?: boolean;
   onClose?: () => void;
+  filterInstitute: string;
+  filterClub: string;
+  filterCategory: string;
+  onInstituteChange: (value: string) => void;
+  onClubChange: (value: string) => void;
+  onCategoryChange: (value: string) => void;
 }
 
 const AdminRightPanel: React.FC<AdminRightPanelProps> = ({
@@ -15,6 +21,12 @@ const AdminRightPanel: React.FC<AdminRightPanelProps> = ({
   isDarkMode = false,
   isMobileOpen = false,
   onClose = () => {},
+  filterInstitute,
+  filterClub,
+  filterCategory,
+  onInstituteChange,
+  onClubChange,
+  onCategoryChange,
 }) => {
   const bg       = isDarkMode ? "bg-slate-900"    : "bg-white";
   const border   = isDarkMode ? "border-gray-700" : "border-gray-200";
@@ -30,13 +42,24 @@ const AdminRightPanel: React.FC<AdminRightPanelProps> = ({
   return (
     <>
       {/* DESKTOP */}
-      <aside className={`hidden lg:flex flex-col flex-shrink-0 w-80 h-full overflow-y-auto border-l ${border} ${bg} pt-4 px-4`}>
-        <div className="flex flex-col gap-4 mb-8">
+      <aside className={`hidden lg:flex flex-col flex-shrink-0 w-80 border-l ${border} ${bg} overflow-hidden`}>
+        <div className={`flex flex-col gap-3 p-3 overflow-y-auto h-full [scrollbar-width:thin] ${
+          isDarkMode
+            ? '[scrollbar-color:#64748b_#0f172a] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-slate-900 [&::-webkit-scrollbar-thumb]:bg-slate-500 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-slate-400'
+            : '[scrollbar-color:#94a3b8_#e2e8f0] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-slate-100 [&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-slate-500'
+        }`}>
           <div className={`rounded-xl border p-4 ${sectionBg} ${sectionBorder}`}>
             <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${labelColor}`}>
               Filters
             </p>
-            <Filter />
+            <UserFilter
+              filterInstitute={filterInstitute}
+              filterClub={filterClub}
+              filterCategory={filterCategory}
+              onInstituteChange={onInstituteChange}
+              onClubChange={onClubChange}
+              onCategoryChange={onCategoryChange}
+            />
           </div>
 
           {/* Calendar section */}
@@ -66,13 +89,25 @@ const AdminRightPanel: React.FC<AdminRightPanelProps> = ({
             <X size={20} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-hidden">
+          <div className={`flex flex-col gap-3 p-3 overflow-y-auto h-full [scrollbar-width:thin] ${
+            isDarkMode
+              ? '[scrollbar-color:#64748b_#0f172a] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-slate-900 [&::-webkit-scrollbar-thumb]:bg-slate-500 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-slate-400'
+              : '[scrollbar-color:#94a3b8_#e2e8f0] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-slate-100 [&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-slate-500'
+          }`}>
           {/* Filter section */}
           <div className={`rounded-xl border p-4 ${sectionBg} ${sectionBorder}`}>
             <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${labelColor}`}>
               Filters
             </p>
-            <Filter />
+            <UserFilter
+              filterInstitute={filterInstitute}
+              filterClub={filterClub}
+              filterCategory={filterCategory}
+              onInstituteChange={onInstituteChange}
+              onClubChange={onClubChange}
+              onCategoryChange={onCategoryChange}
+            />
           </div>
 
           {/* Calendar section */}
@@ -81,6 +116,7 @@ const AdminRightPanel: React.FC<AdminRightPanelProps> = ({
               Calendar
             </p>
             <Calendar onDateClick={onDateClick} />
+          </div>
           </div>
         </div>
       </aside>

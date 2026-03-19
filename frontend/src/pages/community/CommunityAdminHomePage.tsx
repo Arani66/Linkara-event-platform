@@ -90,6 +90,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   /* ---------- Data State ---------- */
   const userString = localStorage.getItem('user');
   const currentUser = userString ? JSON.parse(userString) : {};
+  const isMainAdmin = Boolean(currentUser?.isAdmin) || currentUser?.role === 'platform_admin' || currentUser?.role === 'admin';
   const currentCommunityId = currentUser.community_id || currentUser.communityId;
   const [searchText, setSearchText] = useState("");
   const [events, setEvents] = useState<Event[]>([]);
@@ -198,8 +199,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   /* ---------- ✅ Fetch Meetings ---------- */
   const fetchMeetings = async () => {
     try {
-      const res = await meetingAPI.getBooked();
-      const data: Meeting[] = Array.isArray(res) ? res : (res?.data || []);
+      const data = await meetingAPI.getBooked();
       setMeetings(data);
     } catch (err) {
       console.error("Failed to fetch meetings:", err);
@@ -429,6 +429,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
           notifications={joinRequests}
           onAccept={handleAcceptRequest}
           onReject={handleRejectRequest}
+          disableJoinRequestActions={isMainAdmin}
           setIsRightPanelOpen={() => setIsRightPanelOpen(true)}
           isSidebarOpen={isSidebarOpen}
           onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -509,6 +510,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
                         memberCount={memberCount}
                         onMemberRemoved={(newCount) => setMemberCount(newCount)}
                         previewCommunityId={previewCommunityId}
+                        allowRemove={!isMainAdmin}
                       />
                     </div>
                   </div>
