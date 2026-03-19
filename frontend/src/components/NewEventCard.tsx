@@ -183,7 +183,7 @@ const NewEventCard: React.FC<EventCardProps> = ({
         {document_urls.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
             {document_urls.map((doc, index) => {
-              const docLink = doc.startsWith('http') ? doc : `http://localhost:5001/${doc.replace(/^\//, '')}`;
+              const docLink = doc.startsWith('http') ? doc : `/${doc.replace(/^\//, '')}`;
               return (
                 <a
                   key={index}

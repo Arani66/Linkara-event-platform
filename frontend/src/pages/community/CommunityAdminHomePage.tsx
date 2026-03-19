@@ -90,8 +90,9 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   /* ---------- Data State ---------- */
   const userString = localStorage.getItem('user');
   const currentUser = userString ? JSON.parse(userString) : {};
-  const isMainAdmin = Boolean(currentUser?.isAdmin) || currentUser?.role === 'platform_admin' || currentUser?.role === 'admin';
+  const isPreviewMode = typeof previewCommunityId === 'number';
   const currentCommunityId = currentUser.community_id || currentUser.communityId;
+  const effectiveCommunityId = isPreviewMode ? previewCommunityId : currentCommunityId;
   const [searchText, setSearchText] = useState("");
   const [events, setEvents] = useState<Event[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -122,6 +123,11 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   }, [location.pathname]);
 
   const handleSetActiveForm = (form: "post" | "event" | null) => {
+    if (isPreviewMode && form !== null) {
+      alert("Main admin preview is read-only. Creating or editing content is disabled in this view.");
+      return;
+    }
+
     setActiveForm(form);
     if (form === "post") {
       navigate("/communityadmin/home/create-post");
@@ -139,7 +145,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
       setLoading(true);
       setError("");
 
-      const API_BASE_URL = 'http://localhost:5001';
+      const API_BASE_URL = '';
 
       const stats = await communityAPI.getStats(previewCommunityId);
       setMemberCount(stats.member_count);
@@ -301,9 +307,14 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   const handleEditEvent = (id: number) => { setEditingItem({ type: 'event', id }); handleSetActiveForm('event'); };
 
   const handleDeletePost = async (id: number) => {
+    if (isPreviewMode) {
+      alert("Main admin preview is read-only. Deleting posts is disabled in this view.");
+      return;
+    }
+
     try {
       const token = localStorage.getItem('token') || currentUser?.token;
-      await fetch(`http://localhost:5001/api/posts1/${id}`, {
+      await fetch(`/api/posts1/${id}`, {
         method: "DELETE",
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -314,9 +325,14 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
   };
 
   const handleDeleteEvent = async (id: number) => {
+    if (isPreviewMode) {
+      alert("Main admin preview is read-only. Deleting events is disabled in this view.");
+      return;
+    }
+
     try {
       const token = localStorage.getItem('token') || currentUser?.token;
-      await fetch(`http://localhost:5001/api/events1/${id}`, {
+      await fetch(`/api/events1/${id}`, {
         method: "DELETE",
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -429,7 +445,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
           notifications={joinRequests}
           onAccept={handleAcceptRequest}
           onReject={handleRejectRequest}
-          disableJoinRequestActions={isMainAdmin}
+          disableJoinRequestActions={isPreviewMode}
           setIsRightPanelOpen={() => setIsRightPanelOpen(true)}
           isSidebarOpen={isSidebarOpen}
           onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -510,7 +526,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
                         memberCount={memberCount}
                         onMemberRemoved={(newCount) => setMemberCount(newCount)}
                         previewCommunityId={previewCommunityId}
-                        allowRemove={!isMainAdmin}
+                        allowRemove={!isPreviewMode}
                       />
                     </div>
                   </div>
@@ -548,10 +564,10 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
             }}
             onCancel={() => handleSetActiveForm(null)}
             isOpen={activeForm === "post"}
-            communityId={currentCommunityId}
+            communityId={effectiveCommunityId}
             initialData={currentPost ? {
               id: currentPost.id,
-              caption: currentPost.heading,
+              caption: currentPost.description,
               label: currentPost.label,
               link: currentPost.link,
               heading: currentPost.heading,
@@ -567,7 +583,7 @@ const CommunityAdminDashboard: React.FC<{ previewCommunityId?: number }> = ({ pr
             }}
             onCancel={() => handleSetActiveForm(null)}
             isOpen={activeForm === "event"}
-            communityId={currentCommunityId}
+            communityId={effectiveCommunityId}
             initialData={currentEvent ? {
               id: currentEvent.id,
               heading: currentEvent.eventName,

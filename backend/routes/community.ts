@@ -4,8 +4,49 @@ import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { requireAdmin } from '../middleware/roleCheck';
 import {upload} from '../config/cloudinary';
+import cloudinary from '../config/cloudinary';
 
 const router = Router();
+
+function normalizeAssetUrl(url: string, type: 'image' | 'raw' = 'image'): string {
+  if (!url) return url;
+
+  const trimmed = String(url).trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+
+  // Legacy records may store Cloudinary public IDs as /uploads/<id>.
+  if (trimmed.startsWith('/uploads/')) {
+    const publicId = trimmed.replace(/^\/uploads\//, '');
+    const hasExtension = /\.[a-z0-9]+$/i.test(publicId);
+
+    if (!hasExtension) {
+      const folder = type === 'raw' ? 'linkara_documents' : 'linkara_images';
+      return cloudinary.url(`${folder}/${publicId}`, {
+        secure: true,
+        resource_type: type,
+      });
+    }
+
+    // Keep old static-file paths untouched for environments that still serve local uploads.
+    return trimmed;
+  }
+
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+}
+
+function normalizeMediaRow(row: any) {
+  return {
+    ...row,
+    image_urls: Array.isArray(row.image_urls)
+      ? row.image_urls.map((u: string) => normalizeAssetUrl(u, 'image'))
+      : row.image_urls,
+    document_urls: Array.isArray(row.document_urls)
+      ? row.document_urls.map((u: string) => normalizeAssetUrl(u, 'raw'))
+      : row.document_urls,
+  };
+}
 
 // Get all communities (public)
 router.get('/', async (req, res: Response) => {
@@ -134,7 +175,10 @@ router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
     const eventsResult = await db.query(eventsQuery + ' ORDER BY created_at DESC', params);
     const postsResult  = await db.query(postsQuery  + ' ORDER BY created_at DESC', params);
 
-    return res.json({ success: true, data: { events: eventsResult.rows, posts: postsResult.rows } });
+    const normalizedEvents = eventsResult.rows.map(normalizeMediaRow);
+    const normalizedPosts = postsResult.rows.map(normalizeMediaRow);
+
+    return res.json({ success: true, data: { events: normalizedEvents, posts: normalizedPosts } });
   } catch (error) {
     console.error('Get feed error:', error);
     return res.status(500).json({ error: 'Failed to fetch community feed' });
@@ -241,7 +285,10 @@ router.get('/:id/feed', authenticate, async (req: AuthRequest, res: Response) =>
     const eventsResult = await db.query(eventsQuery + ' ORDER BY created_at DESC', params);
     const postsResult  = await db.query(postsQuery  + ' ORDER BY created_at DESC', params);
 
-    return res.json({ success: true, data: { events: eventsResult.rows, posts: postsResult.rows } });
+    const normalizedEvents = eventsResult.rows.map(normalizeMediaRow);
+    const normalizedPosts = postsResult.rows.map(normalizeMediaRow);
+
+    return res.json({ success: true, data: { events: normalizedEvents, posts: normalizedPosts } });
   } catch (error) {
     console.error('Get feed by ID error:', error);
     return res.status(500).json({ error: 'Failed to fetch community feed' });

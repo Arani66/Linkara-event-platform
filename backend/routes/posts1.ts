@@ -41,9 +41,12 @@ router.put("/:id", upload.fields([
 
     const result = await pool.query(
       `UPDATE posts1 
-       SET caption = $1, label = $2, link = $3,
-           image_urls = CASE WHEN $4::text[] <> '{}' THEN $4 ELSE image_urls END,
-           document_urls = CASE WHEN $5::text[] <> '{}' THEN $5 ELSE document_urls END
+       SET caption = $1,
+           label = $2,
+           link = $3,
+           heading = $4,
+           image_urls = CASE WHEN $5::text[] <> '{}' THEN $5 ELSE image_urls END,
+           document_urls = CASE WHEN $6::text[] <> '{}' THEN $6 ELSE document_urls END
        WHERE id = $7
        RETURNING *`,
       [caption, label, link, heading || null, images, docs, id]
