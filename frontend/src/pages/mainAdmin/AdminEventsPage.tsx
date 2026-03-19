@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import AdminTopbar from '../../components/mainAdmin/AdminTopbar';
 import AdminRightPanel from '../../components/mainAdmin/AdminRightPanel';
 import UserSmallEventCard from '../../components/Users/UserEventCard';
+import UserEventCard from '../../components/UserEventCard';
 import { useTheme } from '../../App';
 import AutoCarousel from '../../components/Users/Slider';
 import bankBanner from '../../assets/bankBanner.jpg';
@@ -15,6 +16,11 @@ interface Event {
   location: string;
   imageUrl: string;
   category: string;
+  description?: string;
+  field_name?: string;
+  field_link?: string;
+  eventDate?: string;
+  eventTime?: string;
   clubName?: string;
   institute?: string;
   visibility?: 'Public' | 'Private';
@@ -60,6 +66,7 @@ const AdminEventsPage: React.FC<AdminEventsPageProps> = ({
   const [filterInstitute, setFilterInstitute] = useState('');
   const [filterClub, setFilterClub] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
 
   const visibleEvents = useMemo(() => {
     return filteredEvents.filter((event) => {
@@ -148,6 +155,7 @@ const AdminEventsPage: React.FC<AdminEventsPageProps> = ({
                       imageUrl={event.imageUrl}
                       clubName={event.clubName || 'Community Event'}
                       visibility={event.visibility || 'Public'}
+                      onClick={() => setSelectedEvent(event)}
                       onDelete={(id) => onEventDelete(id)}
                       onEdit={(id) => console.log('Edit', id)}
                     />
@@ -170,6 +178,29 @@ const AdminEventsPage: React.FC<AdminEventsPageProps> = ({
           onCategoryChange={setFilterCategory}
         />
       </div>
+
+      {selectedEvent && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+          onClick={() => setSelectedEvent(null)}
+        >
+          <div onClick={(e) => e.stopPropagation()} className="mx-4 w-full max-w-3xl">
+            <UserEventCard
+              id={selectedEvent.id}
+              title={selectedEvent.title}
+              description={selectedEvent.description}
+              date={selectedEvent.eventDate || selectedEvent.date}
+              time={selectedEvent.eventTime}
+              location={selectedEvent.location}
+              clubName={selectedEvent.clubName}
+              imageUrl={selectedEvent.imageUrl}
+              field_name={selectedEvent.field_name}
+              field_link={selectedEvent.field_link}
+              onClose={() => setSelectedEvent(null)}
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 };

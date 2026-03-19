@@ -153,6 +153,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           id: e.id,
           title: e.heading,
           date,
+          eventDate: eventDate,
+          eventTime: eventTime,
           location: e.location || 'TBD',
           imageUrl,
           category: e.category || 'General',
@@ -161,6 +163,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           communityId: e.community_id,
           visibility: e.access_type === 'Public' ? 'Public' : 'Private',
           description: e.description || '',
+          field_name: e.field_name || '',
+          field_link: e.field_link || '',
         }
       })
 

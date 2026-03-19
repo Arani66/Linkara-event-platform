@@ -70,6 +70,12 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
   const { isDarkMode } = useTheme();
   const requestRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
+  const getProofDocumentUrl = (url?: string) => {
+    const normalized = (url || '').trim() || '/uploads/proofs/blank-proof.pdf';
+    if (/^https?:\/\//i.test(normalized)) return normalized;
+    return normalized.startsWith('/') ? normalized : `/${normalized}`;
+  };
+
   // Scroll to and highlight a specific request when highlightRequestId changes
   useEffect(() => {
     if (highlightRequestId == null) return;
@@ -249,23 +255,19 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                           </div>
                           <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-blue-900/30' : 'bg-blue-50'}`}>
                             <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-blue-300' : 'text-blue-900'}`}>Proof Document</div>
-                            {request.proof_document_url ? (
-                              <a
-                                href={request.proof_document_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={`inline-flex items-center gap-2 mt-1 px-4 py-2 text-sm font-medium rounded-lg transition ${
-                                  isDarkMode
-                                    ? 'bg-blue-700 hover:bg-blue-600 text-white'
-                                    : 'bg-blue-600 hover:bg-blue-700 text-white'
-                                }`}
-                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
-                                Download Proof
-                              </a>
-                            ) : (
-                              <div className={`italic opacity-50 ${isDarkMode ? 'text-blue-200' : 'text-blue-800'}`}>No document uploaded</div>
-                            )}
+                            <a
+                              href={getProofDocumentUrl(request.proof_document_url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`inline-flex items-center gap-2 mt-1 px-4 py-2 text-sm font-medium rounded-lg transition ${
+                                isDarkMode
+                                  ? 'bg-blue-700 hover:bg-blue-600 text-white'
+                                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+                              }`}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
+                              Download Proof
+                            </a>
                           </div>
                         </div>
                       )}
@@ -287,23 +289,19 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                           </div>
                           <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-purple-900/30' : 'bg-purple-50'}`}>
                             <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-purple-300' : 'text-purple-900'}`}>Proof Document</div>
-                            {request.proof_document_url ? (
-                              <a
-                                href={request.proof_document_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={`inline-flex items-center gap-2 mt-1 px-4 py-2 text-sm font-medium rounded-lg transition ${
-                                  isDarkMode
-                                    ? 'bg-purple-700 hover:bg-purple-600 text-white'
-                                    : 'bg-purple-600 hover:bg-purple-700 text-white'
-                                }`}
-                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
-                                Download Proof Document
-                              </a>
-                            ) : (
-                              <div className={`italic opacity-50 ${isDarkMode ? 'text-purple-200' : 'text-purple-800'}`}>No document uploaded</div>
-                            )}
+                            <a
+                              href={getProofDocumentUrl(request.proof_document_url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`inline-flex items-center gap-2 mt-1 px-4 py-2 text-sm font-medium rounded-lg transition ${
+                                isDarkMode
+                                  ? 'bg-purple-700 hover:bg-purple-600 text-white'
+                                  : 'bg-purple-600 hover:bg-purple-700 text-white'
+                              }`}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
+                              Download Proof Document
+                            </a>
                           </div>
                         </div>
                       )}
