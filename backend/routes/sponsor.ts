@@ -321,7 +321,7 @@ router.get('/:id(\\d+)', authenticate, async (req: AuthRequest, res: Response) =
     const id = Number(req.params.id);
 
     const result = await db.query(
-      `SELECT s.*, u.email, u.full_name
+      `SELECT s.*, u.email, u.full_name, COALESCE(u.profile_image_url, s.logo_url) AS logo_url
        FROM sponsors s
        JOIN users u ON s.user_id = u.id
        WHERE s.id = $1`,

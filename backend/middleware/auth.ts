@@ -9,6 +9,8 @@ export interface AuthRequest extends Request {
   user?: {
     id: number;
     email: string;
+    full_name?: string | null;
+    profile_image_url?: string | null;
     role: 'volunteer' | 'user' | 'sponsor' | 'community_admin' | 'platform_admin';
     is_approved: boolean;
     community_id?: number;
@@ -34,7 +36,7 @@ export const authenticate = async (
 // ✅ FIX: Dynamically fetch community_id from the new junction table or communities table!
     const result = await db.query(
       `SELECT 
-        u.id, u.email, u.role, u.is_approved, u.is_admin,
+        u.id, u.email, u.full_name, u.profile_image_url, u.role, u.is_approved, u.is_admin,
         COALESCE(
           (SELECT id FROM communities WHERE admin_id = u.id LIMIT 1),
           (SELECT community_id FROM community_members WHERE user_id = u.id LIMIT 1)
@@ -53,6 +55,8 @@ export const authenticate = async (
     req.user = {
       id: user.id,
       email: user.email,
+      full_name: user.full_name,
+      profile_image_url: user.profile_image_url,
       role: user.role,
       is_approved: user.is_approved,
       community_id: user.community_id, // ✅ Already in database!

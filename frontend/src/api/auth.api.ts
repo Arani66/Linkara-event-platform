@@ -18,12 +18,42 @@ export interface User {
   id: number;
   email: string;
   full_name?: string;
+  company_name?: string | null;
+  tier?: string | null;
+  club_name?: string | null;
+  profile_image_url?: string | null;
   role: 'volunteer' | 'sponsor' | 'community_admin' | 'platform_admin';
   is_approved: boolean;
   community_id?: number;
   community_ids?: number[]; // Added for users who belong to multiple communities
   isAdmin?: boolean;
 }
+
+export const USER_UPDATED_EVENT = 'app:user-updated';
+
+const readStoredUser = (): User | null => {
+  const userStr = localStorage.getItem('user');
+  if (!userStr) return null;
+
+  try {
+    return JSON.parse(userStr);
+  } catch {
+    return null;
+  }
+};
+
+const writeStoredUser = (nextUser: User): User => {
+  localStorage.setItem('user', JSON.stringify(nextUser));
+  window.dispatchEvent(new CustomEvent(USER_UPDATED_EVENT, { detail: nextUser }));
+  return nextUser;
+};
+
+export const syncStoredUser = (partial: Partial<User>): User | null => {
+  const existing = readStoredUser();
+  if (!existing) return null;
+  const merged = { ...existing, ...partial } as User;
+  return writeStoredUser(merged);
+};
 
 export interface AuthResponse {
   success: boolean;
@@ -53,7 +83,7 @@ export const authAPI = {
     // Store token and user in localStorage
     if (response.data?.token) {
       localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
+      writeStoredUser(response.data.user);
     }
     
     return response;
@@ -66,7 +96,7 @@ export const authAPI = {
     // Store token and user in localStorage
     if (response.data?.token) {
       localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
+      writeStoredUser(response.data.user);
     }
     
     return response;
@@ -78,7 +108,7 @@ export const authAPI = {
     
     // Update user in localStorage
     if (response.data) {
-      localStorage.setItem('user', JSON.stringify(response.data));
+      syncStoredUser(response.data);
     }
     
     return response.data;
@@ -90,9 +120,25 @@ export const authAPI = {
     
     // Update user in localStorage
     if (response.data) {
-      localStorage.setItem('user', JSON.stringify(response.data));
+      syncStoredUser(response.data);
     }
     
+    return response.data;
+  },
+
+  // Update profile image
+  uploadProfileImage: async (file: File): Promise<User> => {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const response: { success: boolean; data: User } = await apiClient.post('/auth/profile-image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+
+    if (response.data) {
+      syncStoredUser(response.data);
+    }
+
     return response.data;
   },
 
@@ -121,13 +167,6 @@ export const authAPI = {
 
   // Get stored user from localStorage
   getStoredUser: (): User | null => {
-    const userStr = localStorage.getItem('user');
-    if (!userStr) return null;
-    
-    try {
-      return JSON.parse(userStr);
-    } catch {
-      return null;
-    }
+    return readStoredUser();
   },
 };

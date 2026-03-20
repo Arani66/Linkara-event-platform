@@ -5,7 +5,8 @@ import jwt from 'jsonwebtoken';
 import { createClient } from '@supabase/supabase-js';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
-import { upload } from '../middleware/upload';
+import { upload as localUpload } from '../middleware/upload';
+import { upload as cloudinaryUpload } from '../config/cloudinary';
 import { upsertSponsorFromRegistration } from '../services/sponsorProfile.service';
 import { updateVolunteerInterestsByUserId } from '../services/volunteerProfile.service';
 
@@ -48,7 +49,7 @@ const supabase = supabaseUrl && supabaseAnonKey
 // ============================================================
 // EXISTING SIGNUP (KEPT AS-IS, JUST ENHANCED RESPONSE)
 // ============================================================
-router.post('/signup', upload.single('proof_document'), async (req: Request<{}, {}, SignupBody>, res: Response) => {
+router.post('/signup', localUpload.single('proof_document'), async (req: Request<{}, {}, SignupBody>, res: Response) => {
   const {
     email,
     password,
@@ -214,7 +215,7 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
 
   try {
     const result = await db.query(
-      'SELECT id, email, password_hash, full_name, is_admin, role, is_approved FROM users WHERE email = $1',
+      'SELECT id, email, password_hash, full_name, club_name, profile_image_url, is_admin, role, is_approved FROM users WHERE email = $1',
       [email]
     );
     const user = result.rows[0];
@@ -233,9 +234,20 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
     // ✅ FIXED: Get ALL community IDs for the user!
     let communityIds: number[] = [];
     const communityResult = await db.query(`
-      SELECT community_id FROM community_members WHERE user_id = $1
-      UNION
-      SELECT id as community_id FROM communities WHERE admin_id = $1
+      SELECT community_id
+      FROM (
+        SELECT id AS community_id, 0 AS priority
+        FROM communities
+        WHERE admin_id = $1
+
+        UNION ALL
+
+        SELECT community_id, 1 AS priority
+        FROM community_members
+        WHERE user_id = $1
+      ) AS ranked_communities
+      GROUP BY community_id
+      ORDER BY MIN(priority), community_id
     `, [user.id]);
 
     communityIds = communityResult.rows.map(row => row.community_id);
@@ -248,6 +260,8 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
           id: user.id, 
           email: user.email,
           full_name: user.full_name,
+          club_name: user.club_name,
+          profile_image_url: user.profile_image_url,
           isAdmin: user.is_admin || false,
           role: user.role,
           is_approved: user.is_approved,
@@ -356,7 +370,7 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
     }
 
     const result = await db.query(
-      `SELECT id, email, full_name, role, is_approved, is_admin, created_at 
+      `SELECT id, email, full_name, club_name, profile_image_url, role, is_approved, is_admin, created_at 
        FROM users WHERE id = $1`,
       [req.user.id]
     );
@@ -368,9 +382,20 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
 
 // ✅ FIXED: Get ALL community IDs for the user (Memberships + Admin roles)!
     const communityResult = await db.query(`
-      SELECT community_id FROM community_members WHERE user_id = $1
-      UNION
-      SELECT id as community_id FROM communities WHERE admin_id = $1
+      SELECT community_id
+      FROM (
+        SELECT id AS community_id, 0 AS priority
+        FROM communities
+        WHERE admin_id = $1
+
+        UNION ALL
+
+        SELECT community_id, 1 AS priority
+        FROM community_members
+        WHERE user_id = $1
+      ) AS ranked_communities
+      GROUP BY community_id
+      ORDER BY MIN(priority), community_id
     `, [user.id]);
 
     // Map the combined rows into a simple array of numbers: [1, 5]
@@ -382,6 +407,8 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
         id: user.id,
         email: user.email,
         full_name: user.full_name,
+        club_name: user.club_name,
+        profile_image_url: user.profile_image_url,
         role: user.role,
         is_approved: user.is_approved,
         isAdmin: user.is_admin || false,
@@ -426,7 +453,7 @@ router.put('/profile', authenticate, async (req: AuthRequest, res: Response) => 
     params.push(req.user!.id);
 
     const result = await db.query(
-      `UPDATE users SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING id, email, full_name, role, is_approved, is_admin`,
+      `UPDATE users SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING id, email, full_name, club_name, profile_image_url, role, is_approved, is_admin`,
       params
     );
 
@@ -486,6 +513,59 @@ router.post('/change-password', authenticate, async (req: AuthRequest, res: Resp
     return res.status(500).json({ error: 'Internal server error' });
   }
 });
+
+
+// ============================================================
+// NEW: UPDATE PROFILE IMAGE
+// ============================================================
+router.post('/profile-image', authenticate, cloudinaryUpload.single('image'), async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ error: 'Profile image file is required' });
+    }
+
+    const profileImageUrl = req.file.path;
+
+    const result = await db.query(
+      `UPDATE users
+       SET profile_image_url = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING id, email, full_name, club_name, profile_image_url, role, is_approved, is_admin`,
+      [profileImageUrl, req.user.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const updatedUser = result.rows[0];
+
+    if (updatedUser.role === 'community_admin') {
+      await db.query(
+        `UPDATE communities
+         SET logo_url = $1,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE admin_id = $2`,
+        [profileImageUrl, req.user.id]
+      );
+    }
+
+    return res.json({
+      success: true,
+      data: updatedUser,
+      message: 'Profile image updated successfully',
+    });
+  } catch (error) {
+    console.error('Update profile image error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+
 
 // ============================================================
 // NEW: LOGOUT (optional - mainly client-side token removal)

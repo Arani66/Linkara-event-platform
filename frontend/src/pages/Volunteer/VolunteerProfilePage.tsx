@@ -79,14 +79,18 @@ export default function VolunteerProfilePage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingInterests, setSavingInterests] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [avatarVersion, setAvatarVersion] = useState(0);
 
-  const uploadsBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5001/api').replace(/\/api\/?$/, '');
+  const uploadsBaseUrl = (import.meta.env.VITE_API_URL || '/api').replace(/\/api\/?$/, '');
 
   const profileImageSrc = useMemo(() => {
     if (!profile?.profileImageUrl) return null;
-    if (profile.profileImageUrl.startsWith('http')) return profile.profileImageUrl;
-    return `${uploadsBaseUrl}${profile.profileImageUrl}`;
-  }, [profile?.profileImageUrl, uploadsBaseUrl]);
+    const baseUrl = profile.profileImageUrl.startsWith('http')
+      ? profile.profileImageUrl
+      : `${uploadsBaseUrl}${profile.profileImageUrl}`;
+    const separator = baseUrl.includes('?') ? '&' : '?';
+    return `${baseUrl}${separator}v=${avatarVersion}`;
+  }, [profile?.profileImageUrl, uploadsBaseUrl, avatarVersion]);
 
   const availableInterests = useMemo(() => {
     const fromProfile = profile?.interests || [];
@@ -200,8 +204,10 @@ export default function VolunteerProfilePage() {
       setUploadingPhoto(true);
       setError(null);
 
-      const updated = await volunteerProfileAPI.updateVolunteerAvatar(selectedPhoto);
-      setProfile(updated);
+      await volunteerProfileAPI.updateVolunteerAvatar(selectedPhoto);
+      const refreshed = await volunteerProfileAPI.getVolunteerProfile();
+      setProfile(refreshed);
+      setAvatarVersion(Date.now());
       setPhotoModalOpen(false);
     } catch (apiError: any) {
       setError(apiError?.message || 'Failed to update profile image');

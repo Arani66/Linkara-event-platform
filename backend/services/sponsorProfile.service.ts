@@ -26,6 +26,7 @@ interface UserRow {
   email: string;
   full_name: string | null;
   company_name: string | null;
+  profile_image_url: string | null;
 }
 
 interface InterestRow {
@@ -326,7 +327,7 @@ export const getSponsorProfileByUserId = async (userId: number): Promise<Sponsor
   }
 
   const sponsor = await ensureSponsorRowForUser(userId, {
-    companyName: user.company_name,
+    companyName: undefined,
     contactEmail: user.email,
   });
 
@@ -334,7 +335,7 @@ export const getSponsorProfileByUserId = async (userId: number): Promise<Sponsor
 
   return mapSponsorProfile(
     sponsor,
-    user.full_name || sponsor.company_name || user.email,
+    user.full_name || user.email,
     user.email,
     interests
   );
@@ -347,10 +348,11 @@ export const upsertSponsorFromRegistration = async (
   await ensureSponsorProfileSchema();
 
   const normalizedInterests = normalizeInterests(input.interests);
+  const normalizedCompanyName = normalizeText(input.companyName);
   const derivedIndustry = normalizeText(input.industry) || normalizedInterests[0] || null;
 
   const sponsor = await ensureSponsorRowForUser(userId, {
-    companyName: normalizeText(input.companyName),
+    companyName: normalizedCompanyName,
     contactEmail: normalizeText(input.contactEmail),
   });
 
@@ -421,8 +423,10 @@ export const updateSponsorProfileByUserId = async (
     updates.push(`${column} = $${params.length}`);
   };
 
+  let normalizedCompanyName: string | null | undefined;
   if (Object.prototype.hasOwnProperty.call(input, 'companyName')) {
-    pushUpdate('company_name', normalizeText(input.companyName));
+    normalizedCompanyName = normalizeText(input.companyName);
+    pushUpdate('company_name', normalizedCompanyName);
   }
   if (Object.prototype.hasOwnProperty.call(input, 'industry')) {
     pushUpdate('industry', normalizeText(input.industry));
@@ -520,6 +524,14 @@ export const updateSponsorLogoByUserId = async (
          updated_at = CURRENT_TIMESTAMP
      WHERE id = $2`,
     [logoUrl, sponsor.id]
+  );
+
+  await db.query(
+    `UPDATE users
+     SET profile_image_url = $1,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $2`,
+    [logoUrl, userId]
   );
 
   return getSponsorProfileByUserId(userId);

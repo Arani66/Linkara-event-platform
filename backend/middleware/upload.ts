@@ -32,7 +32,7 @@ const storage = multer.diskStorage({
       folder += 'logos';
     } else if (routePath.includes('sponsorship-listing')) {
       folder += 'listings';
-    } else if (routePath.includes('volunteer-profile')) {
+    } else if (routePath.includes('volunteer-profile') || routePath.includes('profile-image')) {
       folder += 'profiles';
     }
     
