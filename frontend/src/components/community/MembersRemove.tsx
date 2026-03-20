@@ -84,6 +84,13 @@ const MembersRemove: React.FC<MembersRemoveProps> = ({
   const getInitials = (name: string) =>
     name ? name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2) : "?";
 
+  const toAssetUrl = (url?: string | null) => {
+    if (!url) return null;
+    if (url.startsWith("http")) return url;
+    const uploadsBase = (import.meta.env.VITE_API_URL || "/api").replace(/\/api\/?$/, "");
+    return `${uploadsBase}${url}`;
+  };
+
   const avatarColors = [
     "bg-blue-500", "bg-emerald-500", "bg-violet-500",
     "bg-amber-500", "bg-rose-500", "bg-cyan-500", "bg-pink-500",
@@ -204,9 +211,17 @@ const MembersRemove: React.FC<MembersRemoveProps> = ({
                       }`}
                     >
                       {/* Avatar */}
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 ${getAvatarColor(member.id)}`}>
-                        {getInitials(member.full_name)}
-                      </div>
+                      {toAssetUrl(member.profile_image_url) ? (
+                        <img
+                          src={toAssetUrl(member.profile_image_url) || ""}
+                          alt={member.full_name || "Member"}
+                          className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+                        />
+                      ) : (
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 ${getAvatarColor(member.id)}`}>
+                          {getInitials(member.full_name)}
+                        </div>
+                      )}
 
                       {/* Info */}
                       <div className="flex-1 min-w-0">

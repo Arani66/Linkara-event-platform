@@ -107,7 +107,7 @@ router.get('/members', authenticate, async (req: AuthRequest, res: Response) => 
     if (!community_id) return res.status(400).json({ error: 'Community ID required' });
 
     const result = await db.query(`
-      SELECT u.id, u.full_name, u.email, cm.joined_at
+      SELECT u.id, u.full_name, u.email, u.profile_image_url, cm.joined_at
       FROM users u
       JOIN community_members cm ON u.id = cm.user_id
       WHERE cm.community_id = $1
@@ -219,7 +219,7 @@ router.get('/:id/members', authenticate, async (req: AuthRequest, res: Response)
     const community_id = parseInt(req.params.id);
 
     const result = await db.query(`
-      SELECT u.id, u.full_name, u.email, cm.joined_at
+      SELECT u.id, u.full_name, u.email, u.profile_image_url, cm.joined_at
       FROM users u
       JOIN community_members cm ON u.id = cm.user_id
       WHERE cm.community_id = $1

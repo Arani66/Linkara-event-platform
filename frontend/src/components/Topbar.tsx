@@ -15,6 +15,7 @@ import { useTheme } from "../App";
 import NotificationDropdown from "./community/notification/NotificationDropdown";
 import type { JoinRequest } from "../types/notification";
 import { useNavigate } from "react-router-dom";
+import { USER_UPDATED_EVENT } from "../api/auth.api";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -86,9 +87,33 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
     const navigate = useNavigate();
     const [notifOpen, setNotifOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
+    const [userInfo, setUserInfo] = useState({
+      name: "User",
+      profileImageUrl: "",
+    });
 
     const notifRef = useRef<HTMLDivElement>(null);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      const refreshUserInfo = () => {
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        setUserInfo({
+          name: user.full_name || user.first_name || "User",
+          profileImageUrl: user.profile_image_url || "",
+        });
+        setAvatarLoadFailed(false);
+      };
+
+      refreshUserInfo();
+      window.addEventListener(USER_UPDATED_EVENT, refreshUserInfo);
+      window.addEventListener("storage", refreshUserInfo);
+      return () => {
+        window.removeEventListener(USER_UPDATED_EVENT, refreshUserInfo);
+        window.removeEventListener("storage", refreshUserInfo);
+      };
+    }, []);
 
     const getCurrentUserRole = () => {
       try {
@@ -244,7 +269,27 @@ const TopBar = forwardRef<HTMLDivElement, TopBarProps>(
             </div>
 
             <IconButton icon={Settings} onClick={onSettings} />
-            <IconButton icon={CircleUser} onClick={handleProfileNavigation} />
+            <button
+              onClick={handleProfileNavigation}
+              className={`p-2 rounded-full transition-all duration-200 ${
+                isDarkMode
+                  ? "text-gray-200 hover:bg-gray-700"
+                  : "text-[#04445F] hover:bg-[#E2E8F0]"
+              }`}
+              aria-label="Open profile"
+              title={userInfo.name}
+            >
+              {userInfo.profileImageUrl && !avatarLoadFailed ? (
+                <img
+                  src={userInfo.profileImageUrl}
+                  alt={userInfo.name}
+                  className="w-6 h-6 rounded-full object-cover"
+                  onError={() => setAvatarLoadFailed(true)}
+                />
+              ) : (
+                <CircleUser size={24} />
+              )}
+            </button>
           </div>
 
           {/* Mobile Menu */}

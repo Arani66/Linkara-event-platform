@@ -1,5 +1,6 @@
 // src/api/sponsor.api.ts
 import apiClient from './client';
+import { syncStoredUser } from './auth.api';
 
 export interface Sponsor {
   id: number;
@@ -85,6 +86,11 @@ const updateSponsorLogo = async (file: File): Promise<SponsorProfileResponse> =>
   const response: { success: boolean; data: SponsorProfileResponse } = await apiClient.post('/sponsors/logo', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
+
+  if (response.data?.logoUrl) {
+    syncStoredUser({ profile_image_url: response.data.logoUrl });
+  }
+
   return response.data;
 };
 

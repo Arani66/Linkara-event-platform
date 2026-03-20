@@ -23,6 +23,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import StandardNotificationDropdown, {
   StandardNotification,
 } from "../StandardNotificationDropdown";
+import { USER_UPDATED_EVENT } from "../../api/auth.api";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -291,15 +292,26 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
     const [userInfo, setUserInfo] = useState({
       name: "User",
       role: "Volunteer",
+      profileImageUrl: "",
     });
 
     useEffect(() => {
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
-      setUserInfo({
-        name: user.full_name || "Linkara Member",
-        // Fallback to "Volunteer" if they don't have a specific tier
-        role: user.role === "volunteer" ? "Volunteer/Delegate" : "Member",
-      });
+      const refreshUserInfo = () => {
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        setUserInfo({
+          name: user.full_name || "Linkara Member",
+          role: user.role === "volunteer" ? "Volunteer/Delegate" : "Member",
+          profileImageUrl: user.profile_image_url || "",
+        });
+      };
+
+      refreshUserInfo();
+      window.addEventListener(USER_UPDATED_EVENT, refreshUserInfo);
+      window.addEventListener("storage", refreshUserInfo);
+      return () => {
+        window.removeEventListener(USER_UPDATED_EVENT, refreshUserInfo);
+        window.removeEventListener("storage", refreshUserInfo);
+      };
     }, []);
 
     useEffect(() => {
@@ -377,6 +389,12 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
     };
 
     const unreadCount = notifications.filter((n) => !n.read).length;
+    const avatarUrl = (() => {
+      if (!userInfo.profileImageUrl) return "";
+      if (userInfo.profileImageUrl.startsWith("http")) return userInfo.profileImageUrl;
+      const uploadsBase = (import.meta.env.VITE_API_URL || "/api").replace(/\/api\/?$/, "");
+      return `${uploadsBase}${userInfo.profileImageUrl}`;
+    })();
 
     return (
       <div
@@ -539,7 +557,15 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
                     : "border-slate-200 text-[#04445F] hover:border-slate-300"
                 }`}
               >
-                <CircleUser size={24} className="lg:w-7 lg:h-7" />
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={userInfo.name}
+                    className="w-6 h-6 lg:w-7 lg:h-7 rounded-full object-cover"
+                  />
+                ) : (
+                  <CircleUser size={24} className="lg:w-7 lg:h-7" />
+                )}
               </button>
               <AnimatePresence>
                 {profileOpen && (

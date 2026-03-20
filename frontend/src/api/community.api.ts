@@ -22,6 +22,7 @@ export interface CommunityMember {
   id: number;
   full_name: string;
   email: string;
+  profile_image_url?: string | null;
   joined_at: string;
 }
 

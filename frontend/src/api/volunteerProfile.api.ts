@@ -1,4 +1,5 @@
 import apiClient from './client';
+import { syncStoredUser } from './auth.api';
 
 export interface BookmarkedEvent {
   id: number;
@@ -64,6 +65,11 @@ export const volunteerProfileAPI = {
     const response: UpdateProfileResponse = await apiClient.post('/volunteer-profile/avatar', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+
+    if (response.data?.profileImageUrl) {
+      syncStoredUser({ profile_image_url: response.data.profileImageUrl });
+    }
+
     return response.data;
   },
 

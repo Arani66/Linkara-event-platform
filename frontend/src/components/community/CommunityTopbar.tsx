@@ -25,6 +25,8 @@ import { joinRequestAPI } from "../../api/joinRequest.api";
 import { notificationAPI } from "../../api/notification.api";
 import { useNavigate, useLocation } from "react-router-dom";
 import MeetingSettingsModal from "./MeetingSettingsModal";
+import CommunityProfileModal from "./CommunityProfileModal";
+import { authAPI, USER_UPDATED_EVENT } from "../../api/auth.api";
 
 interface IconButtonProps {
   icon: React.ElementType;
@@ -248,7 +250,8 @@ const ProfileDropdown: React.FC<{
   isDarkMode: boolean;
   onLogout: () => void;
   onOpenMeeting: () => void;
-}> = ({ isDarkMode, onLogout, onOpenMeeting }) => (
+  onOpenProfile: () => void;
+}> = ({ isDarkMode, onLogout, onOpenMeeting, onOpenProfile }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -259,6 +262,7 @@ const ProfileDropdown: React.FC<{
   >
     <div className="py-2">
       <button
+        onClick={onOpenProfile}
         className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
           isDarkMode
             ? "hover:bg-gray-700 text-gray-200"
@@ -304,6 +308,7 @@ const MobileMenu: React.FC<{
   onLogout: () => void;
   currentPage: string;
   onOpenMeeting: () => void;
+  onOpenProfile: () => void;
 }> = ({
   isDarkMode,
   unreadCount,
@@ -314,6 +319,7 @@ const MobileMenu: React.FC<{
   onLogout,
   currentPage,
   onOpenMeeting,
+  onOpenProfile,
 }) => {
   const navigate = useNavigate();
 
@@ -378,6 +384,7 @@ const MobileMenu: React.FC<{
           <span className="font-bold">Calendar</span>
         </button>
         <button
+          onClick={onOpenProfile}
           className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
             isDarkMode
               ? "hover:bg-gray-700 text-gray-200"
@@ -474,6 +481,10 @@ const CommunityTopBar = forwardRef(
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
     const [meetingOpen, setMeetingOpen] = useState(false);
+    const [profileModalOpen, setProfileModalOpen] = useState(false);
+    const [profileUploadError, setProfileUploadError] = useState<string | null>(null);
+    const [profileUploadSuccess, setProfileUploadSuccess] = useState<string | null>(null);
+    const [isProfileUploading, setIsProfileUploading] = useState(false);
 
     const [joinRequests, setJoinRequests] =
       useState<JoinRequest[]>(notifications);
@@ -609,15 +620,91 @@ const CommunityTopBar = forwardRef(
     const [userInfo, setUserInfo] = useState({
       name: "Community Admin",
       community: "IEEE Branch",
+      clubName: "",
+      email: "",
+      profileImageUrl: "",
     });
 
     useEffect(() => {
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
-      setUserInfo({
-        name: user.full_name || user.first_name || "Community Admin",
-        community: user.club_name || user.community_name || "IEEE Branch",
-      });
+      const refreshUserInfo = () => {
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        setUserInfo({
+          name: user.full_name || user.first_name || "Community Admin",
+          community: user.club_name || user.community_name || "IEEE Branch",
+          clubName: user.club_name || "",
+          email: user.email || "",
+          profileImageUrl: user.profile_image_url || "",
+        });
+      };
+
+      refreshUserInfo();
+
+      window.addEventListener(USER_UPDATED_EVENT, refreshUserInfo);
+      window.addEventListener("storage", refreshUserInfo);
+      return () => {
+        window.removeEventListener(USER_UPDATED_EVENT, refreshUserInfo);
+        window.removeEventListener("storage", refreshUserInfo);
+      };
     }, []);
+
+    const handleOpenProfile = async () => {
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const role = String(user.role || "").toLowerCase();
+
+      if (role !== "community_admin") {
+        setProfileOpen(false);
+        setMobileMenuOpen(false);
+        return;
+      }
+
+      setProfileUploadError(null);
+      setProfileUploadSuccess(null);
+
+      try {
+        const currentUser = await authAPI.getCurrentUser();
+        const stored = JSON.parse(localStorage.getItem("user") || "{}");
+        const mergedUser = { ...stored, ...currentUser };
+        localStorage.setItem("user", JSON.stringify(mergedUser));
+
+        setUserInfo((prev) => ({
+          ...prev,
+          name: mergedUser.full_name || mergedUser.first_name || prev.name,
+          clubName: mergedUser.club_name || prev.clubName,
+          community: mergedUser.club_name || mergedUser.community_name || prev.community,
+          email: mergedUser.email || prev.email,
+          profileImageUrl: mergedUser.profile_image_url || "",
+        }));
+      } catch (error) {
+        console.error("Failed to refresh current user before opening profile", error);
+      }
+
+      setProfileOpen(false);
+      setMobileMenuOpen(false);
+      setProfileModalOpen(true);
+    };
+
+    const handleProfileImageUpload = async (file: File) => {
+      try {
+        setProfileUploadError(null);
+        setProfileUploadSuccess(null);
+        setIsProfileUploading(true);
+
+        const updatedUser = await authAPI.uploadProfileImage(file);
+        setUserInfo((prev) => ({
+          ...prev,
+          name: updatedUser.full_name || prev.name,
+          clubName: updatedUser.club_name || prev.clubName,
+          community: updatedUser.club_name || prev.community,
+          email: updatedUser.email || prev.email,
+          profileImageUrl: updatedUser.profile_image_url || "",
+        }));
+        setProfileUploadSuccess("Profile image updated successfully");
+      } catch (error: any) {
+        setProfileUploadError(error?.message || "Failed to upload profile image");
+      } finally {
+        setIsProfileUploading(false);
+      }
+    };
 
     const handleNotificationAction = (
       id: number,
@@ -631,6 +718,12 @@ const CommunityTopBar = forwardRef(
     };
 
     const unreadCount = joinRequests.length + sysUnreadCount;
+    const avatarUrl = (() => {
+      if (!userInfo.profileImageUrl) return "";
+      if (userInfo.profileImageUrl.startsWith("http")) return userInfo.profileImageUrl;
+      const uploadsBase = (import.meta.env.VITE_API_URL || "/api").replace(/\/api\/?$/, "");
+      return `${uploadsBase}${userInfo.profileImageUrl}`;
+    })();
 
     return (
       <div
@@ -802,13 +895,22 @@ const CommunityTopBar = forwardRef(
                     : "border-slate-200 text-[#04445F] hover:border-slate-300"
                 }`}
               >
-                <CircleUser size={24} className="lg:w-7 lg:h-7" />
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={userInfo.name}
+                    className="w-6 h-6 lg:w-7 lg:h-7 rounded-full object-cover"
+                  />
+                ) : (
+                  <CircleUser size={24} className="lg:w-7 lg:h-7" />
+                )}
               </button>
               <AnimatePresence>
                 {profileOpen && (
                   <ProfileDropdown
                     isDarkMode={isDarkMode}
                     onLogout={handleLogout}
+                    onOpenProfile={handleOpenProfile}
                     onOpenMeeting={() => {
                       setProfileOpen(false);
                       setMeetingOpen(true);
@@ -849,6 +951,7 @@ const CommunityTopBar = forwardRef(
                     setMobileMenuOpen(false);
                     setMeetingOpen(true);
                   }}
+                  onOpenProfile={handleOpenProfile}
                 />
               )}
             </AnimatePresence>
@@ -913,6 +1016,21 @@ const CommunityTopBar = forwardRef(
         <MeetingSettingsModal
           open={meetingOpen}
           onClose={() => setMeetingOpen(false)}
+        />
+
+        <CommunityProfileModal
+          open={profileModalOpen}
+          onClose={() => setProfileModalOpen(false)}
+          user={{
+            full_name: userInfo.name,
+            email: userInfo.email,
+            club_name: userInfo.clubName,
+            profile_image_url: userInfo.profileImageUrl,
+          }}
+          onImageUpload={handleProfileImageUpload}
+          isUploading={isProfileUploading}
+          uploadError={profileUploadError}
+          uploadSuccess={profileUploadSuccess}
         />
       </div>
     );
