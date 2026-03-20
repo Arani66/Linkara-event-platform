@@ -1,6 +1,6 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
-import { upload } from '../middleware/upload';
+import { upload } from '../config/cloudinary';
 import {
   getVolunteerProfileByUserId,
   isVolunteerRole,
@@ -205,7 +205,7 @@ const handlePhotoUpdate = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Profile image file is required' });
     }
 
-    const profileImageUrl = `/uploads/profiles/${req.file.filename}`;
+    const profileImageUrl = req.file.path;
     const profile = await updateVolunteerAvatarByUserId(userId, profileImageUrl);
 
     return res.json({

@@ -3,7 +3,7 @@ import { Router, Response } from 'express';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { requireRole, requireApproval } from '../middleware/roleCheck';
-import { upload } from '../middleware/upload';
+import { upload } from '../config/cloudinary';
 import {
   ensureSponsorProfileSchema,
   getSponsorProfileByUserId,
@@ -263,7 +263,7 @@ router.post('/logo', authenticate, requireRole('sponsor'), requireApproval, uplo
       return res.status(400).json({ error: 'Logo file is required' });
     }
 
-    const logoUrl = `/uploads/logos/${req.file.filename}`;
+    const logoUrl = req.file.path;
     const profile = await updateSponsorLogoByUserId(userId, logoUrl);
 
     return res.status(201).json({
