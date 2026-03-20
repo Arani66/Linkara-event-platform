@@ -24,6 +24,20 @@ import UserSponsorPage from "./pages/User/UserSponsorPage";
 import UserEventDashboard from "./pages/UserEventDashboard";
 import AuthCallback from "./pages/AuthCallback";
 
+/* ---------- Protected Route ---------- */
+const ProtectedRoute: React.FC<{ allowedRoles: string[]; children: React.ReactNode }> = ({ allowedRoles, children }) => {
+  try {
+    const raw = localStorage.getItem("user");
+    if (!raw || raw === "undefined") return <Navigate to="/" />;
+    const user = JSON.parse(raw);
+    const role = (user?.role || "").toLowerCase();
+    if (!role || !allowedRoles.includes(role)) return <Navigate to="/" />;
+    return <>{children}</>;
+  } catch {
+    return <Navigate to="/" />;
+  }
+};
+
 /* ---------- Types ---------- */
 type View =
   | "landing"
@@ -210,28 +224,28 @@ export default function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
 
           {/* COMMUNITY ADMIN PROTECTED ROUTES */}
-          <Route path="/communityadmin/home" element={<CommunityAdminHomePage />} />
-          <Route path="/communityadmin/home/create-post" element={<CommunityAdminHomePage />} />
-          <Route path="/communityadmin/home/create-event" element={<CommunityAdminHomePage />} />
-          <Route path="/communityadmin/proposal" element={<CommunityAdminProposalRepository />} />
-          <Route path="/communityadmin/proposal/create-proposal" element={<CommunityAdminProposalRepository />} />
-          <Route path="/communityadmin/sponsorship" element={<CommunityAdminSponsorship />} />
-          <Route path="/communityadmin/sponsors" element={<CommunityAdminsSponsors/>} />
-          <Route path="/communityadmin/createsponsorevent" element={<CreateSponsorEvent isOpen={true} onSubmit={() => {}} onCancel={() => {}}/>} />
+          <Route path="/communityadmin/home" element={<ProtectedRoute allowedRoles={["community_admin"]}><CommunityAdminHomePage /></ProtectedRoute>} />
+          <Route path="/communityadmin/home/create-post" element={<ProtectedRoute allowedRoles={["community_admin"]}><CommunityAdminHomePage /></ProtectedRoute>} />
+          <Route path="/communityadmin/home/create-event" element={<ProtectedRoute allowedRoles={["community_admin"]}><CommunityAdminHomePage /></ProtectedRoute>} />
+          <Route path="/communityadmin/proposal" element={<ProtectedRoute allowedRoles={["community_admin"]}><CommunityAdminProposalRepository /></ProtectedRoute>} />
+          <Route path="/communityadmin/proposal/create-proposal" element={<ProtectedRoute allowedRoles={["community_admin"]}><CommunityAdminProposalRepository /></ProtectedRoute>} />
+          <Route path="/communityadmin/sponsorship" element={<ProtectedRoute allowedRoles={["community_admin"]}><CommunityAdminSponsorship /></ProtectedRoute>} />
+          <Route path="/communityadmin/sponsors" element={<ProtectedRoute allowedRoles={["community_admin"]}><CommunityAdminsSponsors /></ProtectedRoute>} />
+          <Route path="/communityadmin/createsponsorevent" element={<ProtectedRoute allowedRoles={["community_admin"]}><CreateSponsorEvent isOpen={true} onSubmit={() => {}} onCancel={() => {}} /></ProtectedRoute>} />
 
           {/* SPONSOR PROTECTED ROUTES */}
-          <Route path="/sponsor/proposals" element={<SponsorProposalRepository />} />
-          <Route path="/sponsor/sponsorships" element={<SponsorshipDashboardSponsorship />} />
-          <Route path="/sponsor/profile" element={<SponsorProfilePage />} />
-          <Route path="/sponsor/sponsors" element={<SponsorDashboard />} />
+          <Route path="/sponsor/proposals" element={<ProtectedRoute allowedRoles={["sponsor"]}><SponsorProposalRepository /></ProtectedRoute>} />
+          <Route path="/sponsor/sponsorships" element={<ProtectedRoute allowedRoles={["sponsor"]}><SponsorshipDashboardSponsorship /></ProtectedRoute>} />
+          <Route path="/sponsor/profile" element={<ProtectedRoute allowedRoles={["sponsor"]}><SponsorProfilePage /></ProtectedRoute>} />
+          <Route path="/sponsor/sponsors" element={<ProtectedRoute allowedRoles={["sponsor"]}><SponsorDashboard /></ProtectedRoute>} />
 
           {/*USER ROUTES */}
-          <Route path="/user/home" element={<UserHomePage/>} />  
-          <Route path="/user/communities" element={<UserDashboardCommunities1/>} />  
-          <Route path="/user/communities2" element={<UserDashboardCommunities2 />} />
-          <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />
-          <Route path="/user/sponsors" element={<UserSponsorPage/>} /> 
-          <Route path="/user/userevents" element={<UserEventDashboard />} />
+          <Route path="/user/home" element={<ProtectedRoute allowedRoles={["volunteer", "user"]}><UserHomePage /></ProtectedRoute>} />
+          <Route path="/user/communities" element={<ProtectedRoute allowedRoles={["volunteer", "user"]}><UserDashboardCommunities1 /></ProtectedRoute>} />
+          <Route path="/user/communities2" element={<ProtectedRoute allowedRoles={["volunteer", "user"]}><UserDashboardCommunities2 /></ProtectedRoute>} />
+          <Route path="/volunteer/profile" element={<ProtectedRoute allowedRoles={["volunteer", "user"]}><VolunteerProfilePage /></ProtectedRoute>} />
+          <Route path="/user/sponsors" element={<ProtectedRoute allowedRoles={["volunteer", "user"]}><UserSponsorPage /></ProtectedRoute>} />
+          <Route path="/user/userevents" element={<ProtectedRoute allowedRoles={["volunteer", "user"]}><UserEventDashboard /></ProtectedRoute>} />
 
           {/* PLATFORM ADMIN ROUTE */}
           <Route path="/admin" element={<AdminDashboard onLogout={handleLogout} />} />
