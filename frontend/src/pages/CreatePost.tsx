@@ -236,7 +236,7 @@ function CreatePost({ isOpen, onSubmit,onCancel,initialData, communityId }: Crea
     alert("Please enter a link for the post");
     return;
   }
-  if (!image[0]) {
+  if (!initialData?.id && !image[0]) {
     alert("Please upload an image for the post");
     return;
   }
@@ -263,8 +263,8 @@ function CreatePost({ isOpen, onSubmit,onCancel,initialData, communityId }: Crea
 
   try {
   const url = initialData?.id
-    ? `http://localhost:5001/api/posts1/${initialData.id}`
-    : "http://localhost:5001/api/posts1";
+    ? `/api/posts1/${initialData.id}`
+    : "/api/posts1";
 
   const method = initialData?.id ? "PUT" : "POST";
 

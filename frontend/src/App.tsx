@@ -22,6 +22,7 @@ import CommunityAdminSponsorship from "./pages/community/CommunityAdminSponsorsh
 import CommunityAdminsSponsors from "./pages/community/CommunityAdminSponsors";
 import UserSponsorPage from "./pages/User/UserSponsorPage";
 import UserEventDashboard from "./pages/UserEventDashboard";
+import AuthCallback from "./pages/AuthCallback";
 
 /* ---------- Protected Route ---------- */
 const ProtectedRoute: React.FC<{ allowedRoles: string[]; children: React.ReactNode }> = ({ allowedRoles, children }) => {
@@ -219,6 +220,8 @@ export default function App() {
               <Landing onLogin={() => setView("signin")} onSignup={(role) => { setSelectedRole(role); setView("signupflow"); }} />
             )
           } />
+
+          <Route path="/auth/callback" element={<AuthCallback />} />
 
           {/* COMMUNITY ADMIN PROTECTED ROUTES */}
           <Route path="/communityadmin/home" element={<ProtectedRoute allowedRoles={["community_admin"]}><CommunityAdminHomePage /></ProtectedRoute>} />

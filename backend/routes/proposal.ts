@@ -18,25 +18,14 @@ router.post(
   upload.single('pdf'),
   async (req: AuthRequest, res: Response) => {
     try {
-      console.log('🔍 User:', req.user);
-      console.log('📦 Request Body:', req.body);
-      console.log('📎 File:', req.file);
-
       const { event_name, category, budget, deadline, sponsor_id, sponsor_name, status } = req.body;
       const community_id = req.user?.community_id;
-
-      console.log('📋 Extracted values:', { event_name, category, budget, community_id });
 
       if (!community_id) {
         return res.status(400).json({ error: 'Community admin must be assigned to a community' });
       }
 
       if (!event_name || !category || !budget || parseFloat(budget) <= 0) {
-        console.log('❌ Validation failed - Missing fields:', {
-          has_event_name: !!event_name,
-          has_category: !!category,
-          has_budget: !!budget,
-        });
         return res.status(400).json({ error: 'Event name, category, and a valid budget are required' });
       }
 
@@ -69,19 +58,15 @@ router.post(
         ]
       );
 
-      console.log('✅ Proposal created:', result.rows[0]);
-
       // ✅ Send notification to sponsor if proposal is submitted (not draft)
       if (status === 'sent' && actualSponsorId) {
         try {
-          // Get sponsor's user_id
           const sponsorUserResult = await db.query(
             'SELECT user_id FROM sponsors WHERE id = $1',
             [actualSponsorId]
           );
           const sponsorUserId = sponsorUserResult.rows[0]?.user_id;
 
-          // Get community name
           const communityResult = await db.query(
             'SELECT name FROM communities WHERE id = $1',
             [community_id]
@@ -98,10 +83,8 @@ router.post(
                 result.rows[0].id,
               ]
             );
-            console.log('🔔 Notification sent to sponsor user_id:', sponsorUserId);
           }
         } catch (notifError) {
-          // Don't fail the whole request if notification fails
           console.error('Failed to send notification:', notifError);
         }
       }
@@ -193,10 +176,7 @@ router.get('/:id(\\d+)', authenticate, async (req: AuthRequest, res: Response) =
       return res.status(403).json({ error: 'Access denied' });
     }
 
-    return res.json({
-      success: true,
-      data: proposal,
-    });
+    return res.json({ success: true, data: proposal });
   } catch (error) {
     console.error('Get proposal error:', error);
     return res.status(500).json({ error: 'Failed to fetch proposal' });
@@ -225,56 +205,22 @@ router.put(
       }
 
       const previousStatus = checkResult.rows[0].status;
-
       const pdf_file_url = req.file ? req.file.path : undefined;
 
       const updates: string[] = [];
       const params: any[] = [];
       let paramIndex = 1;
 
-      if (event_name) {
-        updates.push(`event_name = $${paramIndex}`);
-        params.push(event_name);
-        paramIndex++;
-      }
-      if (category) {
-        updates.push(`category = $${paramIndex}`);
-        params.push(category);
-        paramIndex++;
-      }
-      if (budget) {
-        updates.push(`budget = $${paramIndex}`);
-        params.push(parseFloat(budget));
-        paramIndex++;
-      }
-      if (deadline !== undefined) {
-        updates.push(`deadline = $${paramIndex}`);
-        params.push(deadline || null);
-        paramIndex++;
-      }
-      if (sponsor_id !== undefined) {
-        updates.push(`sponsor_id = $${paramIndex}`);
-        params.push(sponsor_id || null);
-        paramIndex++;
-      }
-      if (sponsor_name !== undefined) {
-        updates.push(`sponsor_name = $${paramIndex}`);
-        params.push(sponsor_name);
-        paramIndex++;
-      }
-      if (status) {
-        updates.push(`status = $${paramIndex}`);
-        params.push(status);
-        paramIndex++;
-      }
-      if (pdf_file_url) {
-        updates.push(`pdf_file_url = $${paramIndex}`);
-        params.push(pdf_file_url);
-        paramIndex++;
-      }
+      if (event_name)            { updates.push(`event_name = $${paramIndex}`);  params.push(event_name);          paramIndex++; }
+      if (category)              { updates.push(`category = $${paramIndex}`);     params.push(category);            paramIndex++; }
+      if (budget)                { updates.push(`budget = $${paramIndex}`);       params.push(parseFloat(budget));  paramIndex++; }
+      if (deadline !== undefined){ updates.push(`deadline = $${paramIndex}`);     params.push(deadline || null);    paramIndex++; }
+      if (sponsor_id !== undefined){ updates.push(`sponsor_id = $${paramIndex}`); params.push(sponsor_id || null);  paramIndex++; }
+      if (sponsor_name !== undefined){ updates.push(`sponsor_name = $${paramIndex}`); params.push(sponsor_name);   paramIndex++; }
+      if (status)                { updates.push(`status = $${paramIndex}`);       params.push(status);              paramIndex++; }
+      if (pdf_file_url)          { updates.push(`pdf_file_url = $${paramIndex}`); params.push(pdf_file_url);        paramIndex++; }
 
       updates.push(`last_edited = CURRENT_TIMESTAMP`);
-
       params.push(id);
 
       const result = await db.query(
@@ -282,19 +228,15 @@ router.put(
         params
       );
 
-      console.log('✅ Proposal updated:', result.rows[0]);
-
-      // ✅ Send notification to sponsor if proposal status just changed from draft → sent
+      // ✅ Send notification if status changed from draft → sent
       if (status === 'sent' && previousStatus !== 'sent' && result.rows[0].sponsor_id) {
         try {
-          // Get sponsor's user_id
           const sponsorUserResult = await db.query(
             'SELECT user_id FROM sponsors WHERE id = $1',
             [result.rows[0].sponsor_id]
           );
           const sponsorUserId = sponsorUserResult.rows[0]?.user_id;
 
-          // Get community name
           const communityResult = await db.query(
             'SELECT name FROM communities WHERE id = $1',
             [community_id]
@@ -311,10 +253,8 @@ router.put(
                 result.rows[0].id,
               ]
             );
-            console.log('🔔 Notification sent to sponsor user_id:', sponsorUserId);
           }
         } catch (notifError) {
-          // Don't fail the whole request if notification fails
           console.error('Failed to send notification:', notifError);
         }
       }
@@ -351,73 +291,13 @@ router.delete(
         return res.status(404).json({ error: 'Proposal not found or access denied' });
       }
 
-      return res.json({
-        success: true,
-        message: 'Proposal deleted successfully',
-      });
+      return res.json({ success: true, message: 'Proposal deleted successfully' });
     } catch (error) {
       console.error('Delete proposal error:', error);
       return res.status(500).json({ error: 'Failed to delete proposal' });
     }
   }
 );
-
-// AI sponsor matching
-router.post('/ai-match', authenticate, requireRole('community_admin'), async (req: AuthRequest, res: Response) => {
-  try {
-    const { event_name, category, budget } = req.body;
-
-    if (!category || !budget) {
-      return res.status(400).json({ error: 'Category and budget are required' });
-    }
-
-    const result = await db.query(`
-      SELECT s.id, s.company_name as name, s.preferred_categories, s.min_budget, s.max_budget, s.past_categories
-      FROM sponsors s
-      JOIN users u ON s.user_id = u.id
-      WHERE u.is_approved = true AND u.role = 'sponsor'
-    `);
-
-    const sponsors = result.rows;
-
-    const matches = sponsors.map((sponsor: any) => {
-      let score = 0;
-      if (sponsor.preferred_categories && Array.isArray(sponsor.preferred_categories)) {
-        if (sponsor.preferred_categories.includes(category)) {
-          score += 40;
-        }
-      }
-      const budgetNum = parseFloat(budget);
-      if (sponsor.min_budget && sponsor.max_budget) {
-        if (budgetNum >= sponsor.min_budget && budgetNum <= sponsor.max_budget) {
-          score += 30;
-        }
-      }
-      if (sponsor.past_categories && Array.isArray(sponsor.past_categories)) {
-        if (sponsor.past_categories.includes(category)) {
-          score += 20;
-        }
-      }
-      score += Math.random() * 10;
-
-      return {
-        id: sponsor.id,
-        name: sponsor.name,
-        score: Math.min(100, Math.floor(score)),
-      };
-    });
-
-    const topMatches = matches.sort((a: any, b: any) => b.score - a.score).slice(0, 5);
-
-    return res.json({
-      success: true,
-      data: topMatches,
-    });
-  } catch (error) {
-    console.error('AI match error:', error);
-    return res.status(500).json({ error: 'Failed to match sponsors' });
-  }
-});
 
 // ===== SPONSOR ROUTES =====
 
@@ -460,10 +340,7 @@ router.get(
 
       const result = await db.query(query, params);
 
-      return res.json({
-        success: true,
-        data: result.rows,
-      });
+      return res.json({ success: true, data: result.rows });
     } catch (error) {
       console.error('Get received proposals error:', error);
       return res.status(500).json({ error: 'Failed to fetch proposals' });
@@ -485,10 +362,7 @@ router.put(
       if (!sponsor_id) return res.json({ success: true, data: [] });
 
       const result = await db.query(
-        `UPDATE proposals 
-         SET sponsor_decision = 'accepted' 
-         WHERE id = $1 AND sponsor_id = $2 
-         RETURNING *`,
+        `UPDATE proposals SET sponsor_decision = 'accepted' WHERE id = $1 AND sponsor_id = $2 RETURNING *`,
         [id, sponsor_id]
       );
 
@@ -496,11 +370,7 @@ router.put(
         return res.status(404).json({ error: 'Proposal not found or access denied' });
       }
 
-      return res.json({
-        success: true,
-        data: result.rows[0],
-        message: 'Proposal accepted',
-      });
+      return res.json({ success: true, data: result.rows[0], message: 'Proposal accepted' });
     } catch (error) {
       console.error('Accept proposal error:', error);
       return res.status(500).json({ error: 'Failed to accept proposal' });
@@ -522,10 +392,7 @@ router.put(
       if (!sponsor_id) return res.json({ success: true, data: [] });
 
       const result = await db.query(
-        `UPDATE proposals 
-         SET sponsor_decision = 'rejected' 
-         WHERE id = $1 AND sponsor_id = $2 
-         RETURNING *`,
+        `UPDATE proposals SET sponsor_decision = 'rejected' WHERE id = $1 AND sponsor_id = $2 RETURNING *`,
         [id, sponsor_id]
       );
 
@@ -533,11 +400,7 @@ router.put(
         return res.status(404).json({ error: 'Proposal not found or access denied' });
       }
 
-      return res.json({
-        success: true,
-        data: result.rows[0],
-        message: 'Proposal rejected',
-      });
+      return res.json({ success: true, data: result.rows[0], message: 'Proposal rejected' });
     } catch (error) {
       console.error('Reject proposal error:', error);
       return res.status(500).json({ error: 'Failed to reject proposal' });
@@ -563,18 +426,11 @@ router.put(
       }
 
       const result = await db.query(
-        `UPDATE proposals 
-         SET sponsor_decision = 'accepted' 
-         WHERE id = ANY($1::int[]) AND sponsor_id = $2
-         RETURNING id`,
+        `UPDATE proposals SET sponsor_decision = 'accepted' WHERE id = ANY($1::int[]) AND sponsor_id = $2 RETURNING id`,
         [ids, sponsor_id]
       );
 
-      return res.json({
-        success: true,
-        message: `${result.rows.length} proposals accepted`,
-        count: result.rows.length,
-      });
+      return res.json({ success: true, message: `${result.rows.length} proposals accepted`, count: result.rows.length });
     } catch (error) {
       console.error('Bulk accept error:', error);
       return res.status(500).json({ error: 'Failed to accept proposals' });
@@ -600,18 +456,11 @@ router.put(
       }
 
       const result = await db.query(
-        `UPDATE proposals 
-         SET sponsor_decision = 'rejected' 
-         WHERE id = ANY($1::int[]) AND sponsor_id = $2
-         RETURNING id`,
+        `UPDATE proposals SET sponsor_decision = 'rejected' WHERE id = ANY($1::int[]) AND sponsor_id = $2 RETURNING id`,
         [ids, sponsor_id]
       );
 
-      return res.json({
-        success: true,
-        message: `${result.rows.length} proposals rejected`,
-        count: result.rows.length,
-      });
+      return res.json({ success: true, message: `${result.rows.length} proposals rejected`, count: result.rows.length });
     } catch (error) {
       console.error('Bulk reject error:', error);
       return res.status(500).json({ error: 'Failed to reject proposals' });
@@ -633,8 +482,7 @@ router.get('/:id(\\d+)/pdf', authenticate, async (req: AuthRequest, res: Respons
     }
 
     const proposal = result.rows[0];
-    const isCommunityAdmin =
-      req.user?.role === 'community_admin' && req.user.community_id === proposal.community_id;
+    const isCommunityAdmin = req.user?.role === 'community_admin' && req.user.community_id === proposal.community_id;
     const isSponsor = req.user?.role === 'sponsor' && proposal.sponsor_id === req.user.id;
     const isAdmin = req.user?.isAdmin;
 
@@ -666,8 +514,7 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
           COUNT(*) FILTER (WHERE sponsor_decision = 'pending') as pending,
           COUNT(*) FILTER (WHERE sponsor_decision = 'accepted') as accepted,
           COUNT(*) FILTER (WHERE sponsor_decision = 'rejected') as rejected
-        FROM proposals
-        WHERE community_id = $1
+        FROM proposals WHERE community_id = $1
       `;
       params = [req.user.community_id];
     } else if (req.user?.role === 'sponsor') {
@@ -677,8 +524,7 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
           COUNT(*) FILTER (WHERE sponsor_decision = 'pending') as pending,
           COUNT(*) FILTER (WHERE sponsor_decision = 'accepted') as accepted,
           COUNT(*) FILTER (WHERE sponsor_decision = 'rejected') as rejected
-        FROM proposals
-        WHERE sponsor_id = $1
+        FROM proposals WHERE sponsor_id = $1
       `;
       const userResult = await db.query('SELECT id FROM sponsors WHERE user_id = $1', [req.user.id]);
       params = [userResult.rows[0]?.id];
@@ -687,11 +533,7 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
     }
 
     const result = await db.query(query, params);
-
-    return res.json({
-      success: true,
-      data: result.rows[0],
-    });
+    return res.json({ success: true, data: result.rows[0] });
   } catch (error) {
     console.error('Stats error:', error);
     return res.status(500).json({ error: 'Failed to fetch stats' });

@@ -478,8 +478,8 @@ function CreateEvent({ isOpen, onSubmit, onCancel, initialData, communityId }: C
 
     try {
       const url = initialData?.id
-        ? `http://localhost:5001/api/events1/${initialData.id}`
-        : "http://localhost:5001/api/events1";
+        ? `/api/events1/${initialData.id}`
+        : "/api/events1";
 
       const method = initialData?.id ? "PUT" : "POST";
 

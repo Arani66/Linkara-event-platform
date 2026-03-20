@@ -16,9 +16,21 @@ interface Props {
 const AdminNotificationItem: React.FC<Props> = ({ request, onClick }) => {
   const { isDarkMode } = useTheme();
 
+  const handleActivate = () => {
+    onClick?.(request.id);
+  };
+
   return (
     <div
-      onClick={() => onClick?.(request.id)}
+      role="button"
+      tabIndex={0}
+      onMouseDown={handleActivate}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleActivate();
+        }
+      }}
       className={`p-3 flex items-center gap-3 border-b last:border-none cursor-pointer transition
         ${isDarkMode ? "border-gray-700 hover:bg-gray-800" : "border-gray-200 hover:bg-gray-50"}`}
     >

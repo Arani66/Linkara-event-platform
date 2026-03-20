@@ -14,8 +14,8 @@ interface AdminCommunitiesPageProps {
   communities: Community[];
   approvalSearchQuery: string;
   setApprovalSearchQuery: (query: string) => void;
-  communityStatuses: Record<string, 'monitored' | 'good' | null>;
-  onStatusChange: (community: string, status: 'monitored' | 'good') => void;
+  communityStatuses: Record<number, 'monitored' | 'good' | null>;
+  onStatusChange: (communityId: number, status: 'monitored' | 'good') => void;
   onSearch: (query: string) => void;
   onHelp: () => void;
   onNotifications: () => void;
@@ -23,6 +23,8 @@ interface AdminCommunitiesPageProps {
   communityFallbackLogo: string;
   notifications?: { id: number; name: string; email: string; role?: string }[];
   onNotificationClick?: (id: number) => void;
+  isSidebarOpen?: boolean;
+  onSidebarToggle?: () => void;
 }
 
 const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
@@ -38,6 +40,8 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
   communityFallbackLogo,
   notifications = [],
   onNotificationClick,
+  isSidebarOpen = false,
+  onSidebarToggle = () => {},
 }) => {
   const { isDarkMode } = useTheme();
   const [selectedCommunity, setSelectedCommunity] = useState<{ id: number; name: string } | null>(null);
@@ -54,6 +58,8 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
         onSettings={onSettings}
         notifications={notifications}
         onNotificationClick={onNotificationClick}
+        isSidebarOpen={isSidebarOpen}
+        onSidebarToggle={onSidebarToggle}
       />
 
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
@@ -90,7 +96,7 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
             <h2 className={`text-2xl font-bold mb-6 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Communities</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
               {communities.map((community) => {
-                const status = communityStatuses[community.name] || null
+                const status = communityStatuses[community.id] || null
                 const statusLabel = status === 'monitored' ? 'Monitored' : status === 'good' ? 'Good' : ''
 
                 return (
@@ -133,7 +139,7 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
                           type="button"
                           onClick={(event) => {
                             event.stopPropagation()
-                            onStatusChange(community.name, 'monitored')
+                            onStatusChange(community.id, 'monitored')
                           }}
                           className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition ${isDarkMode
                               ? 'border-slate-700 text-slate-200 hover:border-emerald-400'
@@ -146,7 +152,7 @@ const AdminCommunitiesPage: React.FC<AdminCommunitiesPageProps> = ({
                           type="button"
                           onClick={(event) => {
                             event.stopPropagation()
-                            onStatusChange(community.name, 'good')
+                            onStatusChange(community.id, 'good')
                           }}
                           className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition ${isDarkMode
                               ? 'border-slate-700 text-slate-200 hover:border-emerald-400'

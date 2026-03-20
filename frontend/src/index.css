@@ -327,7 +327,7 @@ body {
 }
 
 .role-option-desc {
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.94);
   font-size: 0.85rem;
 }
 
@@ -955,7 +955,7 @@ textarea:focus { box-shadow: 0 0 0 3px rgba(16,185,129,0.1); border-color: var(-
   margin-bottom: 4px;
 }
 
-.role-option-desc {
+.role-option-card .role-option-desc {
   font-size: 0.875rem;
   color: #64748b;
 }

@@ -30,6 +30,7 @@ interface AdminTopbarProps {
   setSearchText?: (text: string) => void;
   onSearch?: (query: string) => void;
   showCreateButton?: boolean;
+  showCalendarOption?: boolean;
   onCreateClick?: () => void;
   onCreate?: () => void;
   createBtnRef?: React.Ref<HTMLButtonElement>;
@@ -134,6 +135,7 @@ const ProfileDropdown: React.FC<{
 const MobileMenu: React.FC<{
   isDarkMode: boolean;
   showCreateButton: boolean;
+  showCalendarOption: boolean;
   unreadCount: number;
   onCreateClick: () => void;
   onNotificationsClick: () => void;
@@ -146,6 +148,7 @@ const MobileMenu: React.FC<{
 }> = ({
   isDarkMode,
   showCreateButton,
+  showCalendarOption,
   unreadCount,
   onCreateClick,
   onNotificationsClick,
@@ -229,17 +232,19 @@ const MobileMenu: React.FC<{
         <Settings size={18} />
         <span>Settings</span>
       </button>
-      <button
-        onClick={onRightPanelClick}
-        className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
-          isDarkMode
-            ? "hover:bg-gray-700 text-gray-200"
-            : "hover:bg-gray-100 text-gray-800"
-        }`}
-      >
-        <Calendar size={18} />
-        <span>Calendar</span>
-      </button>
+      {showCalendarOption && (
+        <button
+          onClick={onRightPanelClick}
+          className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+            isDarkMode
+              ? "hover:bg-gray-700 text-gray-200"
+              : "hover:bg-gray-100 text-gray-800"
+          }`}
+        >
+          <Calendar size={18} />
+          <span>Calendar</span>
+        </button>
+      )}
       <button
         onClick={onHelpClick}
         className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
@@ -320,6 +325,7 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
       isSidebarOpen = false,
       onSidebarToggle = () => {},
       onUserSuspended,
+      showCalendarOption = false,
     },
     ref,
   ) => {
@@ -548,7 +554,10 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
                       type="text"
                       placeholder="Search..."
                       value={searchText}
-                      onChange={(e) => setSearchText(e.target.value)}
+                      onChange={(e) => {
+                        setSearchText(e.target.value);
+                        onSearch?.(e.target.value);
+                      }}
                       autoFocus
                       className={`ml-3 w-full h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
                         isDarkMode
@@ -821,6 +830,20 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
                               {u.email}
                             </div>
                           </div>
+                          <button
+                            onClick={() => handleSuspendUser(u.id)}
+                            disabled={suspending === u.id}
+                            className={`p-1.5 rounded-lg transition-colors flex-shrink-0 ${
+                              suspending === u.id
+                                ? "opacity-50 cursor-not-allowed"
+                                : isDarkMode
+                                  ? "text-red-400 hover:bg-red-500/20"
+                                  : "text-red-500 hover:bg-red-50"
+                            }`}
+                            title="Suspend account"
+                          >
+                            <Trash2 size={16} />
+                          </button>
                         </div>
                       ))
                     )}
@@ -843,6 +866,7 @@ const AdminTopbar = forwardRef<HTMLDivElement, AdminTopbarProps>(
                 <MobileMenu
                   isDarkMode={isDarkMode}
                   showCreateButton={showCreateButton}
+                  showCalendarOption={showCalendarOption}
                   unreadCount={unreadCount}
                   onCreateClick={() => {
                     (onCreate || onCreateClick)?.();

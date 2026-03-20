@@ -10,7 +10,6 @@ router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
-    // Step 1: Get current user's interests from users table
     const userResult = await pool.query(
       `SELECT interests FROM users WHERE id = $1`,
       [userId]
@@ -18,7 +17,6 @@ router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
     const userInterests: string[] = userResult.rows[0]?.interests || [];
 
     if (userInterests.length === 0) {
-      // No interests — return all public events as fallback
       const fallback = await pool.query(
         `SELECT e.id, e.heading, e.event_date, e.event_time,
                 e.location, e.access_type, e.category, e.description,
@@ -34,7 +32,6 @@ router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
       return res.json({ success: true, data: fallback.rows });
     }
 
-    // Step 2: Find similar users from users table
     const similarUsersResult = await pool.query(
       `SELECT id FROM users
        WHERE id != $1
@@ -45,7 +42,6 @@ router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
 
     let suggestedEvents: any[] = [];
 
-    // Step 3: Collaborative filtering — events registered by similar users
     if (similarUserIds.length > 0) {
       const result = await pool.query(
         `SELECT DISTINCT e.id, e.heading, e.event_date, e.event_time,
@@ -67,7 +63,6 @@ router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
       suggestedEvents = result.rows;
     }
 
-    // Step 4: Fallback — category matching based on interests
     if (suggestedEvents.length < 5) {
       const excludeIds = suggestedEvents.length > 0
         ? suggestedEvents.map((e) => e.id)
@@ -98,6 +93,31 @@ router.get("/suggested", authenticate, async (req: AuthRequest, res) => {
   }
 });
 
+// GET: All events across all communities (main admin only)
+router.get('/admin/all', authenticate, async (req: AuthRequest, res) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+
+    const result = await pool.query(
+      `SELECT e.id, e.heading, e.event_date, e.event_time,
+              e.location, e.access_type, e.category, e.description,
+              e.image_urls, e.document_urls, e.community_id, e.created_at,
+              e.field_name, e.field_link,
+              c.name as community_name
+       FROM events1 e
+       LEFT JOIN communities c ON e.community_id = c.id
+       ORDER BY e.event_date DESC, e.event_time DESC NULLS LAST, e.created_at DESC`
+    );
+
+    return res.json({ success: true, data: result.rows });
+  } catch (err) {
+    console.error('Failed to fetch admin events:', err);
+    return res.status(500).json({ error: 'Failed to fetch events' });
+  }
+});
+
 router.post(
   "/",
   authenticate,
@@ -108,16 +128,8 @@ router.post(
   async (req: AuthRequest, res) => {
     try {
       const {
-        heading,
-        event_date,
-        event_time,
-        location,
-        access_type,
-        category,
-        description,
-        field_name,
-        field_link,
-        community_id
+        heading, event_date, event_time, location, access_type,
+        category, description, field_name, field_link, community_id
       } = req.body;
 
       const images = (req.files as any)?.image?.map((f: any) => f.path) || [];
@@ -159,7 +171,6 @@ router.put("/:id", authenticate, upload.fields([
            document_urls = CASE WHEN $11::text[] <> '{}' THEN $11 ELSE document_urls END
        WHERE id = $12
        RETURNING *`,
-      // ✅ $1  $2          $3                  $4       $5           $6        $7           $8                  $9                  $10     $11   $12
       [heading, event_date, event_time || null, location, access_type, category, description, field_name || null, field_link || null, images, docs, id]
     );
 
@@ -193,16 +204,12 @@ router.delete("/:id", authenticate, async (req: AuthRequest, res) => {
   }
 });
 
-
-
-// POST: Register for an event
 router.post("/:id/register", authenticate, async (req: AuthRequest, res) => {
   try {
     const userId = req.user?.id;
     const eventId = parseInt(req.params.id);
     if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
-    // Check if already registered
     const existing = await pool.query(
       `SELECT id FROM event_registrations WHERE user_id = $1 AND event_id = $2`,
       [userId, eventId]
@@ -223,7 +230,6 @@ router.post("/:id/register", authenticate, async (req: AuthRequest, res) => {
   }
 });
 
-// DELETE: Unregister from an event
 router.delete("/:id/register", authenticate, async (req: AuthRequest, res) => {
   try {
     const userId = req.user?.id;
@@ -242,29 +248,46 @@ router.delete("/:id/register", authenticate, async (req: AuthRequest, res) => {
   }
 });
 
-// GET /month - Calendar Highlights
+// ✅ GET /month - Returns own community events + other communities' public events
 router.get('/month', authenticate, async (req: AuthRequest, res) => {
   try {
     const { year, month } = req.query;
     const userId = req.user?.id;
-    const communityId = req.user?.community_id || (req.user as any)?.communityId; // ensure backward compat
+    const communityId = req.user?.community_id || (req.user as any)?.communityId;
 
     if (!year || !month) return res.status(400).json({ error: 'Year and month required' });
 
     const result = await pool.query(
-      `SELECT e.id, e.heading as "eventName", e.description, TO_CHAR(e.event_date, 'YYYY-MM-DD') as "eventDate", e.event_time as "eventTime", e.access_type,
-              e.created_by, u.full_name as creator_name,
-              (e.created_by = $4) AS is_own_event
+      `SELECT
+         e.id,
+         e.heading as "eventName",
+         e.description,
+         TO_CHAR(e.event_date, 'YYYY-MM-DD') as "eventDate",
+         e.event_time as "eventTime",
+         e.access_type,
+         e.location,
+         e.community_id,
+         e.created_by,
+         u.full_name as creator_name,
+         c.name as community_name,
+         (e.community_id = $1) AS is_own_event
        FROM events1 e
        LEFT JOIN users u ON e.created_by = u.id
-       WHERE e.community_id = $1
-         AND EXTRACT(YEAR FROM e.event_date) = $2
-         AND EXTRACT(MONTH FROM e.event_date) = $3
+       LEFT JOIN communities c ON e.community_id = c.id
+       WHERE (
+         -- ✅ Own community: show all events
+         e.community_id = $1
+         OR
+         -- ✅ Other communities: show only public events
+         (e.community_id != $1 AND e.access_type = 'Public')
+       )
+       AND EXTRACT(YEAR FROM e.event_date) = $2
+       AND EXTRACT(MONTH FROM e.event_date) = $3
        ORDER BY e.event_date ASC, e.event_time ASC`,
-      [communityId, year, month, userId]
+      [communityId, year, month]
     );
 
-    const dates = [...new Set(result.rows.map(r => new Date(r.eventDate).toISOString().split('T')[0]))];
+    const dates = [...new Set(result.rows.map((r: any) => r.eventDate))];
 
     return res.json({
       success: true,
@@ -279,7 +302,7 @@ router.get('/month', authenticate, async (req: AuthRequest, res) => {
   }
 });
 
-// GET /date - specific day's events
+// ✅ GET /date - Returns own community events + other communities' public events for a specific date
 router.get('/date', authenticate, async (req: AuthRequest, res) => {
   try {
     const { date } = req.query;
@@ -289,15 +312,32 @@ router.get('/date', authenticate, async (req: AuthRequest, res) => {
     if (!date) return res.status(400).json({ error: 'Date required' });
 
     const result = await pool.query(
-      `SELECT e.id, e.heading as "eventName", e.description, TO_CHAR(e.event_date, 'YYYY-MM-DD') as "eventDate", e.event_time as "eventTime", e.access_type,
-              e.created_by, u.full_name as creator_name,
-              (e.created_by = $3) AS is_own_event
+      `SELECT
+         e.id,
+         e.heading as "eventName",
+         e.description,
+         TO_CHAR(e.event_date, 'YYYY-MM-DD') as "eventDate",
+         e.event_time as "eventTime",
+         e.access_type,
+         e.location,
+         e.community_id,
+         e.created_by,
+         u.full_name as creator_name,
+         c.name as community_name,
+         (e.community_id = $1) AS is_own_event
        FROM events1 e
        LEFT JOIN users u ON e.created_by = u.id
-       WHERE e.community_id = $1
-         AND e.event_date = $2
+       LEFT JOIN communities c ON e.community_id = c.id
+       WHERE (
+         -- ✅ Own community: show all events
+         e.community_id = $1
+         OR
+         -- ✅ Other communities: show only public events
+         (e.community_id != $1 AND e.access_type = 'Public')
+       )
+       AND e.event_date = $2
        ORDER BY e.event_time ASC`,
-      [communityId, date, userId]
+      [communityId, date]
     );
 
     return res.json({

@@ -9,6 +9,9 @@ interface AdminSidebarProps {
   active: AdminNavKey;
   onSelect: (key: AdminNavKey) => void;
   onLogout?: () => void;
+  isMobileOpen?: boolean;
+  onMobileToggle?: () => void;
+  showMobileToggleButton?: boolean;
 }
 
 
@@ -19,31 +22,52 @@ const navItems: { key: AdminNavKey; label: string; icon: React.ElementType }[] =
   { key: "communities", label: "Communities", icon: Users },
 ];
 
-const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout }) => {
+const AdminSidebar: React.FC<AdminSidebarProps> = ({
+  active,
+  onSelect,
+  onLogout,
+  isMobileOpen,
+  onMobileToggle,
+  showMobileToggleButton = true,
+}) => {
   const themeContext = useContext(ThemeContext)
   const isDarkMode = themeContext?.isDarkMode ?? false
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [internalMobileOpen, setInternalMobileOpen] = useState(false);
+
+  const mobileOpen = isMobileOpen ?? internalMobileOpen;
 
   const textColor = isDarkMode ? "text-gray-200" : "text-primary";
   const hoverBg = isDarkMode ? "hover:bg-gray-800" : "hover:bg-primary";
   const activeBg = isDarkMode ? "bg-gray-800" : "bg-primary";
 
-  const toggleMobile = () => setMobileOpen((prev) => !prev);
+  const toggleMobile = () => {
+    if (typeof isMobileOpen === 'boolean') {
+      onMobileToggle?.();
+      return;
+    }
+    setInternalMobileOpen((prev) => !prev);
+  };
 
   const handleSelect = (key: AdminNavKey) => {
     onSelect(key);
-    setMobileOpen(false);
+    if (typeof isMobileOpen === 'boolean') {
+      if (mobileOpen) onMobileToggle?.();
+      return;
+    }
+    setInternalMobileOpen(false);
   };
 
   return (
     <>
-      <button
-        className="md:hidden fixed top-4 left-4 z-50 rounded-lg bg-primary p-2 text-white shadow-lg"
-        onClick={toggleMobile}
-        aria-label="Toggle sidebar"
-      >
-        {mobileOpen ? <X /> : <Menu />}
-      </button>
+      {showMobileToggleButton && (
+        <button
+          className="md:hidden fixed top-4 left-4 z-50 rounded-lg bg-primary p-2 text-white shadow-lg"
+          onClick={toggleMobile}
+          aria-label="Toggle sidebar"
+        >
+          {mobileOpen ? <X /> : <Menu />}
+        </button>
+      )}
 
       {mobileOpen && <div className="fixed inset-0 z-40 bg-black/30 md:hidden" onClick={toggleMobile} />}
 
@@ -53,7 +77,8 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ active, onSelect, onLogout 
           transition-all duration-300 ease-in-out
           ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
           md:translate-x-0
-          ${isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'}
+          border-r
+          ${isDarkMode ? 'bg-gray-900 border-gray-700/55' : 'bg-white border-[#04445F]/15'}
         `}
       >
         <div className={`flex items-center border-b px-4 h-14 sm:h-16 ${isDarkMode ? 'border-gray-700' : 'border-slate-200'}`}>

@@ -92,6 +92,12 @@ router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
 // CREATE POST (Community Admin only)
 router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, res: Response) => {
   try {
+    if (req.user?.isAdmin) {
+      return res.status(403).json({
+        error: 'Main administrator cannot create posts for communities',
+      });
+    }
+
     const { caption, description } = req.body;
     const community_id = req.user?.community_id;
 
@@ -208,10 +214,11 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const user_community_id = req.user?.community_id;
+    const isMainAdmin = !!req.user?.isAdmin;
 
     // Check ownership
     const checkResult = await db.query(
-      'SELECT community_id FROM posts WHERE id = $1',
+      'SELECT id, community_id, caption FROM posts WHERE id = $1',
       [id]
     );
 
@@ -221,6 +228,27 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
 
     if (checkResult.rows[0].community_id !== user_community_id && !req.user?.isAdmin) {
       return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const post = checkResult.rows[0];
+
+    if (isMainAdmin) {
+      const adminResult = await db.query(
+        'SELECT admin_id FROM communities WHERE id = $1',
+        [post.community_id]
+      );
+      const communityAdminId = adminResult.rows[0]?.admin_id;
+
+      if (communityAdminId) {
+        await db.query(
+          `INSERT INTO notifications (user_id, type, message)
+           VALUES ($1, 'SYSTEM', $2)`,
+          [
+            communityAdminId,
+            `A main administrator removed a post in your community${post.caption ? `: ${post.caption}` : '.'}`,
+          ]
+        );
+      }
     }
 
     await db.query('DELETE FROM posts WHERE id = $1', [id]);

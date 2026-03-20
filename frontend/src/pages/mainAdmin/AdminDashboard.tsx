@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react'
+import React, { useState, useEffect, useContext, useRef } from 'react'
 // CSS for hiding vertical scrollbar (Webkit, Firefox, IE)
 const hideScrollbarStyle = `
   .hide-vertical-scrollbar {
@@ -19,9 +19,11 @@ import AdminApprovalsPage from './AdminApprovalsPage'
 import AdminEventsPage from './AdminEventsPage'
 import AdminSponsorsPage from './AdminSponsorsPage'
 import AdminCommunitiesPage from './AdminCommunitiesPage'
+import CreateEvent from '../CreateEvent'
 import { ThemeContext } from '../../App'
 import { useNavigate } from 'react-router-dom'
 import { notificationAPI } from '../../api/notification.api'
+import { eventsAPI } from '../../api/events.api'
 import type { AppNotification as Notification } from '../../types/notification'
 
 type ApprovalRequest = {
@@ -47,6 +49,36 @@ interface AdminDashboardProps {
 }
 
 export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
+  const toAssetUrl = (rawPath: string | null | undefined): string => {
+    const raw = String(rawPath || '').trim()
+    if (!raw) return ''
+
+    if (/^https?:\/\//i.test(raw)) {
+      // Force current origin for localhost-hosted assets to avoid HTTPS mixed-content warnings.
+      try {
+        const parsed = new URL(raw)
+        if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+          return `${window.location.origin}${parsed.pathname}`
+        }
+      } catch {
+        // Fall through and return raw if URL parsing fails
+      }
+      return raw
+    }
+
+    // Ignore stale local upload refs like "/uploads/<hash>" that have no extension.
+    const rawNoQuery = raw.split('?')[0].split('#')[0]
+    const localBase = rawNoQuery.replace(/\\\\/g, '/').replace(/^\/+/, '')
+    const filename = localBase.split('/').pop() || ''
+    const hasExtension = /\.[a-z0-9]{2,5}$/i.test(filename)
+    if (localBase.startsWith('uploads/') && !hasExtension) {
+      return ''
+    }
+
+    const normalized = raw.replace(/\\\\/g, '/').replace(/^\/+/, '')
+    return `/${normalized}`
+  }
+
   // Inject style tag for scrollbar hiding
   useEffect(() => {
     const style = document.createElement('style');
@@ -67,47 +99,19 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [unreadApprovalCount, setUnreadApprovalCount] = useState(0)
   const [highlightRequestId, setHighlightRequestId] = useState<number | null>(null)
+  const [highlightTrigger, setHighlightTrigger] = useState(0)
+  const clearHighlightTimerRef = useRef<number | null>(null)
 
   const [events, setEvents] = useState<any[]>([
-    {
-      id: 1,
-      title: 'IT SPORTS MEET 2025',
-      date: 'Dec 19 - 1:15pm',
-      location: 'Sports Ground',
-      imageUrl: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=500&h=300&fit=crop',
-      category: 'sports'
-    },
-    {
-      id: 4,
-      title: 'INNOVATION EXPO 2025',
-      date: 'Dec 15 - 10:00am',
-      location: 'Main Auditorium',
-      imageUrl: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800&h=500&fit=crop',
-      category: 'tech'
-    },
-    {
-      id: 2,
-      title: 'CHRISTMAS CAROLS',
-      date: 'Dec 10 - 5:30pm',
-      location: 'Broadcast Club',
-      imageUrl: 'https://images.unsplash.com/photo-1482517967863-00e15c9b44be?w=800&h=500&fit=crop',
-      category: 'entertainment'
-    },
-    {
-      id: 3,
-      title: "SALLY'S MANOR 2025",
-      date: 'Feb 12 - 1:30pm',
-      location: 'Broadcast Club',
-      imageUrl: 'https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=500&h=300&fit=crop',
-      category: 'entertainment'
-    }
-  ])
+    ])
   const [filteredEvents, setFilteredEvents] = useState<any[]>(events)
   const [eventsSearchQuery, setEventsSearchQuery] = useState('')
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false)
-  const [communityStatuses, setCommunityStatuses] = useState<Record<string, 'monitored' | 'good' | null>>({})
+  const [communityStatuses, setCommunityStatuses] = useState<Record<number, 'monitored' | 'good' | null>>({})
   const [selectedCommunity, setSelectedCommunity] = useState<string | null>(null)
   const [adminCommunities, setAdminCommunities] = useState<any[]>([])
+  const [isCreateEventOpen, setIsCreateEventOpen] = useState(false)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
   const communityFallbackLogo = ieeeLogo
 
@@ -115,8 +119,63 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     fetchRequests()
     fetchNotifications()
     fetchCommunities()
-    setFilteredEvents(events)
+    fetchEvents()
   }, [])
+
+  useEffect(() => {
+    setFilteredEvents(events)
+  }, [events])
+
+  useEffect(() => {
+    if (activeTab === 'approvals') {
+      fetchRequests()
+    }
+  }, [activeTab])
+
+  async function fetchEvents() {
+    try {
+      const allEvents = await eventsAPI.getAdminAllEvents()
+
+      const mapped = (allEvents || []).map((e: any) => {
+        const eventDate = e.event_date ? new Date(e.event_date).toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: 'short'
+        }) : ''
+        const eventTime = e.event_time ? String(e.event_time).slice(0, 5) : ''
+        const date = eventTime ? `${eventDate} - ${eventTime}` : eventDate
+
+        let imageUrl = ''
+        if (Array.isArray(e.image_urls) && e.image_urls.length > 0) {
+          imageUrl = toAssetUrl(e.image_urls[0])
+        }
+
+        return {
+          id: e.id,
+          title: e.heading,
+          date,
+          eventDate: eventDate,
+          eventTime: eventTime,
+          location: e.location || 'TBD',
+          imageUrl,
+          category: e.category || 'General',
+          clubName: e.community_name || 'Community',
+          institute: e.community_name || '',
+          communityId: e.community_id,
+          visibility: e.access_type === 'Public' ? 'Public' : 'Private',
+          description: e.description || '',
+          field_name: e.field_name || '',
+          field_link: e.field_link || '',
+        }
+      })
+
+      setEvents(mapped)
+      setFilteredEvents(mapped)
+    } catch (err) {
+      console.error('Failed to fetch events:', err)
+      setEvents([])
+      setFilteredEvents([])
+    }
+  }
 
   // Fetch communities from API
   async function fetchCommunities() {
@@ -131,11 +190,49 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       if (!res.ok) throw new Error('Failed to fetch communities')
 
       const data = await res.json()
-      setAdminCommunities(data.communities || [])
+      const communities = data.communities || []
+      setAdminCommunities(communities)
+
+      const initialStatuses = communities.reduce(
+        (acc: Record<number, 'monitored' | 'good' | null>, community: any) => {
+          acc[community.id] = (community.monitoringStatus as 'monitored' | 'good' | null) || null
+          return acc
+        },
+        {},
+      )
+      setCommunityStatuses(initialStatuses)
     } catch (err) {
       console.error('Failed to fetch communities:', err)
       // Fallback to empty array on error
       setAdminCommunities([])
+    }
+  }
+
+  async function handleCommunityStatusChange(communityId: number, status: 'monitored' | 'good') {
+    const previous = communityStatuses[communityId] ?? null
+    setCommunityStatuses(prev => ({ ...prev, [communityId]: status }))
+
+    try {
+      const token = localStorage.getItem('token')
+      if (!token) throw new Error('Not authenticated')
+
+      const res = await fetch(`/api/admin/communities/${communityId}/status`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status }),
+      })
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || 'Failed to update community status')
+      }
+    } catch (err) {
+      console.error('Failed to persist community status:', err)
+      setCommunityStatuses(prev => ({ ...prev, [communityId]: previous }))
+      alert(err instanceof Error ? err.message : 'Failed to update status')
     }
   }
 
@@ -179,7 +276,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       return (
         event.title.toLowerCase().includes(searchLower) ||
         event.location.toLowerCase().includes(searchLower) ||
-        event.category.toLowerCase().includes(searchLower)
+        event.category.toLowerCase().includes(searchLower) ||
+        (event.clubName || '').toLowerCase().includes(searchLower)
       )
     })
     setFilteredEvents(filtered)
@@ -187,8 +285,15 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   // Button handlers
   const handleCreateEvent = () => {
-    alert('Create event functionality - coming soon!')
-    // TODO: Open create event modal
+    const fallbackCommunityId =
+      adminCommunities[0]?.id ?? events.find(e => e.communityId)?.communityId
+
+    if (!fallbackCommunityId) {
+      alert('No community found to attach this event. Please create a community first.')
+      return
+    }
+
+    setIsCreateEventOpen(true)
   }
 
   const handleHelp = () => {
@@ -213,21 +318,45 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   }
 
   const handleNotifications = () => {
-    if (unreadApprovalCount > 0) {
-      alert(`You have ${unreadApprovalCount} new approval request${unreadApprovalCount > 1 ? 's' : ''}!`)
-      setActiveTab('approvals')
-    } else {
-      alert('No new notifications')
-    }
+    setActiveTab('approvals')
   }
 
   // When clicking a specific notification item, navigate to approvals tab and highlight that request
   const handleNotificationClick = (requestId: number) => {
+    const normalizedId = Number(requestId)
     setActiveTab('approvals')
-    setHighlightRequestId(requestId)
+    // Reset search/filter so the requested card is guaranteed to be present.
+    setApprovalSearchQuery('')
+    setFilteredRequests(requests)
+
+    // Reset first so clicking the same request repeatedly always retriggers effects.
+    setHighlightRequestId(null)
+
+    // Allow tab content to mount before attempting highlight/scroll.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setHighlightRequestId(normalizedId)
+        setHighlightTrigger(prev => prev + 1)
+      })
+    })
+
+    if (clearHighlightTimerRef.current) {
+      window.clearTimeout(clearHighlightTimerRef.current)
+    }
     // Clear highlight after animation
-    setTimeout(() => setHighlightRequestId(null), 3000)
+    clearHighlightTimerRef.current = window.setTimeout(() => {
+      setHighlightRequestId(null)
+      clearHighlightTimerRef.current = null
+    }, 5000)
   }
+
+  useEffect(() => {
+    return () => {
+      if (clearHighlightTimerRef.current) {
+        window.clearTimeout(clearHighlightTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleSettings = () => {
     const token = localStorage.getItem('token')
@@ -376,6 +505,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       notifications={approvalNotifications}
       onNotificationClick={handleNotificationClick}
       highlightRequestId={highlightRequestId}
+      highlightTrigger={highlightTrigger}
+      isSidebarOpen={isSidebarOpen}
+      onSidebarToggle={() => setIsSidebarOpen(prev => !prev)}
     />
   )
 
@@ -389,11 +521,26 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       onHelp={handleHelp}
       onNotifications={handleNotifications}
       onSettings={handleSettings}
-      onEventDelete={(id) => setEvents(events.filter(e => e.id !== id))}
+      onEventDelete={async (id) => {
+        try {
+          const token = localStorage.getItem('token')
+          await fetch(`/api/events1/${id}`, {
+            method: 'DELETE',
+            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          })
+          const next = events.filter(e => e.id !== id)
+          setEvents(next)
+          setFilteredEvents(prev => prev.filter(e => e.id !== id))
+        } catch (err) {
+          console.error('Failed to delete event:', err)
+        }
+      }}
       onRightPanelOpen={setIsRightPanelOpen}
       isRightPanelOpen={isRightPanelOpen}
       notifications={approvalNotifications}
       onNotificationClick={handleNotificationClick}
+      isSidebarOpen={isSidebarOpen}
+      onSidebarToggle={() => setIsSidebarOpen(prev => !prev)}
     />
   )
 
@@ -402,6 +549,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       <AdminSponsorsPage
         notifications={approvalNotifications}
         onNotificationClick={handleNotificationClick}
+        isSidebarOpen={isSidebarOpen}
+        onSidebarToggle={() => setIsSidebarOpen(prev => !prev)}
       />
     </>
   )
@@ -412,7 +561,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       approvalSearchQuery={approvalSearchQuery}
       setApprovalSearchQuery={setApprovalSearchQuery}
       communityStatuses={communityStatuses}
-      onStatusChange={(community, status) => setCommunityStatuses((prev) => ({ ...prev, [community]: status }))}
+      onStatusChange={handleCommunityStatusChange}
       onSearch={handleApprovalSearch}
       onHelp={handleHelp}
       onNotifications={handleNotifications}
@@ -420,22 +569,35 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       communityFallbackLogo={communityFallbackLogo}
       notifications={approvalNotifications}
       onNotificationClick={handleNotificationClick}
+      isSidebarOpen={isSidebarOpen}
+      onSidebarToggle={() => setIsSidebarOpen(prev => !prev)}
     />
   )
 
   return (
     <div className={`h-screen w-screen flex overflow-hidden ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}>
-      <AdminSidebar active={activeTab} onSelect={setActiveTab} onLogout={onLogout} />
+      <AdminSidebar
+        active={activeTab}
+        onSelect={setActiveTab}
+        onLogout={onLogout}
+        isMobileOpen={isSidebarOpen}
+        onMobileToggle={() => setIsSidebarOpen(prev => !prev)}
+        showMobileToggleButton={false}
+      />
 
       <div
-        className="flex-1 h-full overflow-y-auto overscroll-contain overflow-x-hidden hide-vertical-scrollbar md:ml-64"
+        className={`flex-1 h-full overscroll-contain overflow-x-hidden md:ml-64 md:border-l ${
+          activeTab === 'events'
+            ? 'overflow-hidden'
+            : 'overflow-y-auto hide-vertical-scrollbar'
+        } ${isDarkMode ? 'md:border-gray-700/55' : 'md:border-[#04445F]/15'}`}
       >
         {activeTab === 'approvals' ? (
           <div className="w-full h-full">
             {approvalsContent}
           </div>
         ) : activeTab === 'events' ? (
-          <div className="w-full h-full">
+          <div className="w-full h-full flex flex-col">
             {eventsContent}
           </div>
         ) : activeTab === 'sponsors' ? (
@@ -452,6 +614,16 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </div>
         )}
       </div>
+
+      <CreateEvent
+        isOpen={isCreateEventOpen}
+        communityId={adminCommunities[0]?.id ?? events.find(e => e.communityId)?.communityId ?? 0}
+        onCancel={() => setIsCreateEventOpen(false)}
+        onSubmit={async () => {
+          await fetchEvents()
+          setIsCreateEventOpen(false)
+        }}
+      />
     </div>
   )
 }

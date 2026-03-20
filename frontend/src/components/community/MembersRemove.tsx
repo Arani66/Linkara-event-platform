@@ -8,9 +8,15 @@ type MembersRemoveProps = {
   memberCount: number;
   onMemberRemoved: (newCount: number) => void;
   previewCommunityId?: number;
+  allowRemove?: boolean;
 };
 
-const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount, onMemberRemoved, previewCommunityId }) => {
+const MembersRemove: React.FC<MembersRemoveProps> = ({
+  memberCount,
+  onMemberRemoved,
+  previewCommunityId,
+  allowRemove = true,
+}) => {
   const { isDarkMode } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [members, setMembers] = useState<CommunityMember[]>([]);
@@ -217,22 +223,24 @@ const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount, onMemberRemo
                       </div>
 
                       {/* Remove button — visible on hover */}
-                      <button
-                        onClick={() => handleRemove(member.id, member.full_name)}
-                        disabled={removingId === member.id}
-                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all opacity-0 group-hover:opacity-100 ${
-                          removingId === member.id
-                            ? "opacity-100 cursor-not-allowed bg-gray-100 text-gray-400"
-                            : "bg-red-50 text-red-500 hover:bg-red-100 border border-red-100"
-                        }`}
-                      >
-                        {removingId === member.id ? (
-                          <Loader2 size={11} className="animate-spin" />
-                        ) : (
-                          <UserMinus size={11} />
-                        )}
-                        <span>{removingId === member.id ? "Removing..." : "Remove"}</span>
-                      </button>
+                      {allowRemove && (
+                        <button
+                          onClick={() => handleRemove(member.id, member.full_name)}
+                          disabled={removingId === member.id}
+                          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all opacity-0 group-hover:opacity-100 ${
+                            removingId === member.id
+                              ? "opacity-100 cursor-not-allowed bg-gray-100 text-gray-400"
+                              : "bg-red-50 text-red-500 hover:bg-red-100 border border-red-100"
+                          }`}
+                        >
+                          {removingId === member.id ? (
+                            <Loader2 size={11} className="animate-spin" />
+                          ) : (
+                            <UserMinus size={11} />
+                          )}
+                          <span>{removingId === member.id ? "Removing..." : "Remove"}</span>
+                        </button>
+                      )}
                     </motion.div>
                   ))}
                 </div>
@@ -240,7 +248,7 @@ const MembersRemove: React.FC<MembersRemoveProps> = ({ memberCount, onMemberRemo
             </div>
 
             {/* Footer hint */}
-            {!loading && !error && filtered.length > 0 && (
+            {!loading && !error && filtered.length > 0 && allowRemove && (
               <div className={`px-4 py-2.5 border-t text-center ${
                 isDarkMode ? "border-gray-800" : "border-gray-100"
               }`}>

@@ -39,6 +39,9 @@ interface AdminApprovalsPageProps {
   notifications?: { id: number; name: string; email: string; role?: string }[]
   onNotificationClick?: (id: number) => void
   highlightRequestId?: number | null
+  highlightTrigger?: number
+  isSidebarOpen?: boolean
+  onSidebarToggle?: () => void
 }
 
 const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
@@ -60,16 +63,63 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
   notifications = [],
   onNotificationClick,
   highlightRequestId = null,
+  highlightTrigger = 0,
+  isSidebarOpen = false,
+  onSidebarToggle = () => {},
 }) => {
   const { isDarkMode } = useTheme();
   const requestRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
+  const getProofDocumentUrl = (url?: string) => {
+    const normalized = (url || '').trim() || '/uploads/proofs/blank-proof.pdf';
+    if (/^https?:\/\//i.test(normalized)) return normalized;
+    return normalized.startsWith('/') ? normalized : `/${normalized}`;
+  };
+
   // Scroll to and highlight a specific request when highlightRequestId changes
   useEffect(() => {
-    if (highlightRequestId != null && requestRefs.current[highlightRequestId]) {
-      requestRefs.current[highlightRequestId]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (highlightRequestId == null) return;
+    const normalizedTargetId = Number(highlightRequestId);
+
+    const scrollToTarget = () => {
+      const byRef = requestRefs.current[normalizedTargetId];
+      const byDom = document.querySelector(`[data-request-id="${normalizedTargetId}"]`) as HTMLDivElement | null;
+      const target = byRef || byDom;
+
+      if (!target) return false;
+
+      const findScrollableParent = (el: HTMLElement | null): HTMLElement | null => {
+        let current = el?.parentElement || null;
+        while (current) {
+          const style = window.getComputedStyle(current);
+          const canScrollY = /(auto|scroll)/.test(style.overflowY || '');
+          if (canScrollY && current.scrollHeight > current.clientHeight) {
+            return current;
+          }
+          current = current.parentElement;
+        }
+        return null;
+      };
+
+      const scrollParent = findScrollableParent(target);
+      if (scrollParent) {
+        const parentRect = scrollParent.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const currentTop = scrollParent.scrollTop;
+        const offset = targetRect.top - parentRect.top;
+        const desiredTop = currentTop + offset - (scrollParent.clientHeight / 2) + (target.clientHeight / 2);
+        scrollParent.scrollTo({ top: Math.max(0, desiredTop), behavior: 'smooth' });
+      }
+
+      target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      return true;
+    };
+
+    if (!scrollToTarget()) {
+      const timer = setTimeout(scrollToTarget, 180);
+      return () => clearTimeout(timer);
     }
-  }, [highlightRequestId]);
+  }, [highlightRequestId, highlightTrigger, filteredRequests, loading]);
 
   return (
     <>
@@ -83,6 +133,8 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
         onSettings={onSettings}
         notifications={notifications}
         onNotificationClick={onNotificationClick}
+        isSidebarOpen={isSidebarOpen}
+        onSidebarToggle={onSidebarToggle}
       />
 
       <div className={`px-4 sm:px-6 lg:px-12 py-6 pb-10 ${isDarkMode ? 'bg-slate-950' : ''}`}>
@@ -114,12 +166,15 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
           )}
           {!loading && filteredRequests.length > 0 && (
             <div className="space-y-4">
-              {filteredRequests.map((request) => (
+              {filteredRequests.map((request) => {
+                const requestId = Number(request.id);
+                return (
                 <div
-                  key={request.id}
-                  ref={el => { requestRefs.current[request.id] = el; }}
+                  key={requestId}
+                  ref={el => { requestRefs.current[requestId] = el; }}
+                  data-request-id={requestId}
                   className={`rounded-xl border p-6 shadow-sm transition-all duration-500 ${
-                    highlightRequestId === request.id
+                    Number(highlightRequestId) === requestId
                       ? 'ring-2 ring-blue-500 border-blue-500 bg-blue-50 dark:bg-blue-950/30'
                       : isDarkMode ? 'border-slate-700 bg-slate-900' : 'border-gray-200 bg-white'
                   }`}
@@ -151,15 +206,15 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                       <div className="flex gap-2">
                         <button
                           className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50"
-                          onClick={() => onApprove(request.id)}
-                          disabled={processing === request.id}
+                          onClick={() => onApprove(requestId)}
+                          disabled={processing === requestId}
                         >
                           Approve
                         </button>
                         <button
                           className="rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-600 disabled:opacity-50"
-                          onClick={() => onReject(request.id)}
-                          disabled={processing === request.id}
+                          onClick={() => onReject(requestId)}
+                          disabled={processing === requestId}
                         >
                           Reject
                         </button>
@@ -200,23 +255,19 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                           </div>
                           <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-blue-900/30' : 'bg-blue-50'}`}>
                             <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-blue-300' : 'text-blue-900'}`}>Proof Document</div>
-                            {request.proof_document_url ? (
-                              <a
-                                href={request.proof_document_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={`inline-flex items-center gap-2 mt-1 px-4 py-2 text-sm font-medium rounded-lg transition ${
-                                  isDarkMode
-                                    ? 'bg-blue-700 hover:bg-blue-600 text-white'
-                                    : 'bg-blue-600 hover:bg-blue-700 text-white'
-                                }`}
-                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
-                                Download Proof
-                              </a>
-                            ) : (
-                              <div className={`italic opacity-50 ${isDarkMode ? 'text-blue-200' : 'text-blue-800'}`}>No document uploaded</div>
-                            )}
+                            <a
+                              href={getProofDocumentUrl(request.proof_document_url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`inline-flex items-center gap-2 mt-1 px-4 py-2 text-sm font-medium rounded-lg transition ${
+                                isDarkMode
+                                  ? 'bg-blue-700 hover:bg-blue-600 text-white'
+                                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+                              }`}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
+                              Download Proof
+                            </a>
                           </div>
                         </div>
                       )}
@@ -238,23 +289,19 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                           </div>
                           <div className={`rounded-lg p-3 ${isDarkMode ? 'bg-purple-900/30' : 'bg-purple-50'}`}>
                             <div className={`text-xs font-semibold uppercase tracking-wide mb-1 ${isDarkMode ? 'text-purple-300' : 'text-purple-900'}`}>Proof Document</div>
-                            {request.proof_document_url ? (
-                              <a
-                                href={request.proof_document_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={`inline-flex items-center gap-2 mt-1 px-4 py-2 text-sm font-medium rounded-lg transition ${
-                                  isDarkMode
-                                    ? 'bg-purple-700 hover:bg-purple-600 text-white'
-                                    : 'bg-purple-600 hover:bg-purple-700 text-white'
-                                }`}
-                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
-                                Download Proof Document
-                              </a>
-                            ) : (
-                              <div className={`italic opacity-50 ${isDarkMode ? 'text-purple-200' : 'text-purple-800'}`}>No document uploaded</div>
-                            )}
+                            <a
+                              href={getProofDocumentUrl(request.proof_document_url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`inline-flex items-center gap-2 mt-1 px-4 py-2 text-sm font-medium rounded-lg transition ${
+                                isDarkMode
+                                  ? 'bg-purple-700 hover:bg-purple-600 text-white'
+                                  : 'bg-purple-600 hover:bg-purple-700 text-white'
+                              }`}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
+                              Download Proof Document
+                            </a>
                           </div>
                         </div>
                       )}
@@ -291,7 +338,8 @@ const AdminApprovalsPage: React.FC<AdminApprovalsPageProps> = ({
                     </div>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>

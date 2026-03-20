@@ -1,6 +1,11 @@
 // src/api/meeting.api.ts
 import apiClient from './client';
 
+type ApiListResponse<T> = {
+  success?: boolean;
+  data?: T[];
+};
+
 export interface Meeting {
   id: number;
   sponsor_id: number;
@@ -61,7 +66,9 @@ export const meetingAPI = {
     date?: string;
   }): Promise<Meeting[]> => {
     const response = await apiClient.get('/meetings', { params: filters });
-    return response.data;
+    return Array.isArray(response.data)
+      ? response.data
+      : ((response.data as ApiListResponse<Meeting>)?.data || []);
   },
 
   // Cancel meeting (sponsor)
@@ -84,7 +91,9 @@ export const meetingAPI = {
     date?: string;
   }): Promise<Meeting[]> => {
     const response = await apiClient.get('/meetings/booked', { params: filters });
-    return response.data;
+    return Array.isArray(response.data)
+      ? response.data
+      : ((response.data as ApiListResponse<Meeting>)?.data || []);
   },
 
   // Confirm meeting (admin)

@@ -125,7 +125,11 @@ const PanelContent: React.FC<PanelContentProps> = ({
   const labelColor    = isDarkMode ? "text-slate-400"   : "text-slate-500";
 
   return (
-    <div className="flex flex-col gap-3 p-3 overflow-y-auto h-full">
+    <div className={`flex flex-col gap-3 p-3 overflow-y-auto h-full [scrollbar-width:thin] ${
+      isDarkMode
+        ? '[scrollbar-color:#64748b_#0f172a] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-slate-900 [&::-webkit-scrollbar-thumb]:bg-slate-500 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-slate-400'
+        : '[scrollbar-color:#94a3b8_#e2e8f0] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-slate-100 [&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-slate-500'
+    }`}>
 
       {/* Filter section */}
       <div className={`rounded-xl border p-3 ${sectionBg} ${sectionBorder}`}>

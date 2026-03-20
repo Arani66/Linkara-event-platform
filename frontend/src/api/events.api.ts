@@ -19,6 +19,12 @@ export interface EventItem {
 
 export const eventsAPI = {
 
+  // Get all events for main admin across all communities
+  getAdminAllEvents: async (): Promise<EventItem[]> => {
+    const response = await apiClient.get('/events1/admin/all');
+    return response?.data || [];
+  },
+
   // Get suggested events via collaborative filtering
   getSuggestedEvents: async (): Promise<EventItem[]> => {
     const response = await apiClient.get('/events1/suggested');
