@@ -8,9 +8,6 @@ import {
   Sun,
   Moon,
   MoreVertical,
-  FileText,
-  Clock,
-  CheckCircle2,
   LogOut,
   Menu,
   X,
@@ -84,9 +81,8 @@ const SearchBar: React.FC<{
       placeholder="Search events & communities..."
       value={searchText}
       onChange={(e) => setSearchText(e.target.value)}
-      className={`ml-2 md:ml-3 w-full h-7 md:h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
-        isDarkMode ? "text-gray-200 placeholder-gray-500" : "text-[#04445F]"
-      }`}
+      style={{ color: isDarkMode ? "#e5e7eb" : "#04445F" }} // <-- This guarantees the color
+      className="ml-2 md:ml-3 w-full h-7 md:h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400"
     />
   </div>
 );
@@ -288,7 +284,7 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
       return time.toLocaleDateString();
     };
 
-    // ✅ FIXED: Grab correct user info for volunteers/delegates
+    // Grab correct user info for volunteers/delegates
     const [userInfo, setUserInfo] = useState({
       name: "User",
       role: "Volunteer",
@@ -338,7 +334,7 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
           prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
         );
 
-        // ✅ FIXED: Route standard users to community page on notification click
+        // Route standard users to community page on notification click
         if (type === "COMMUNITY" || type === "SYSTEM") {
           if (!location.pathname.includes("/user/communities")) {
             navigate("/user/communities");
@@ -377,7 +373,8 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
         role = "";
       }
 
-      const isVolunteerRelated = !isAdmin && (role === "volunteer" || role === "user" || role === "");
+      const isVolunteerRelated =
+        !isAdmin && (role === "volunteer" || role === "user" || role === "");
 
       // Restrict Volunteer Profile routing to volunteer-related accounts only.
       if (isVolunteerRelated) {
@@ -470,11 +467,8 @@ const UserTopBar = forwardRef<HTMLDivElement, UserTopBarProps>(
                       value={searchText}
                       onChange={(e) => setSearchText(e.target.value)}
                       autoFocus
-                      className={`ml-3 w-full h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400 ${
-                        isDarkMode
-                          ? "text-gray-200 placeholder-gray-500"
-                          : "text-[#04445F]"
-                      }`}
+                      style={{ color: isDarkMode ? "#e5e7eb" : "#04445F" }} // <-- This guarantees the color
+                      className="ml-2 md:ml-3 w-full h-7 md:h-8 bg-transparent border-none outline-none text-sm placeholder-gray-400"
                     />
                     <button
                       onClick={() => setSearchOpen(false)}

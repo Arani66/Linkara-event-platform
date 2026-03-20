@@ -93,6 +93,7 @@ const NotificationPanel: React.FC<{
   onAccept?: (id: number) => void;
   onReject?: (id: number) => void;
   onMarkRead?: (id: number) => void;
+  onMarkAllRead?: () => void;
   isDarkMode: boolean;
   unreadCount: number;
   disableJoinRequestActions?: boolean;
@@ -102,7 +103,9 @@ const NotificationPanel: React.FC<{
   onAccept,
   onReject,
   onMarkRead,
+  onMarkAllRead,
   isDarkMode,
+  unreadCount,
   disableJoinRequestActions = false,
 }) => (
   <motion.div
@@ -123,6 +126,17 @@ const NotificationPanel: React.FC<{
       <span className="text-xs font-bold uppercase tracking-wider">
         Notifications
       </span>
+      {/* Mark All Read Button */}
+      {unreadCount > 0 && (
+        <button
+          onClick={onMarkAllRead}
+          className={`text-[10px] font-bold hover:underline ${
+            isDarkMode ? "text-blue-400" : "text-blue-600"
+          }`}
+        >
+          Mark all read
+        </button>
+      )}
     </div>
     <div className="max-h-80 overflow-y-auto">
       {notifications.length === 0 && sysNotifications.length === 0 ? (
@@ -554,6 +568,18 @@ const CommunityTopBar = forwardRef(
       }
     };
 
+    const handleMarkAllRead = async () => {
+      try {
+        await notificationAPI.markAllAsRead();
+        setSysNotifications((prev) =>
+          prev.map((n) => ({ ...n, is_read: true }))
+        );
+        setSysUnreadCount(0);
+      } catch (e) {
+        console.error("Failed to mark all notifications read", e);
+      }
+    };
+
     useEffect(() => {
       setJoinRequests(notifications);
     }, [notifications]);
@@ -860,6 +886,7 @@ const CommunityTopBar = forwardRef(
                     onAccept={handleAcceptRequest}
                     onReject={handleRejectRequest}
                     onMarkRead={handleMarkRead}
+                    onMarkAllRead={handleMarkAllRead}
                     isDarkMode={isDarkMode}
                     unreadCount={unreadCount}
                     disableJoinRequestActions={disableJoinRequestActions}
@@ -1001,6 +1028,7 @@ const CommunityTopBar = forwardRef(
                         onAccept={handleAcceptRequest}
                         onReject={handleRejectRequest}
                         onMarkRead={handleMarkRead}
+                        onMarkAllRead={handleMarkAllRead}
                         isDarkMode={isDarkMode}
                         unreadCount={unreadCount}
                         disableJoinRequestActions={disableJoinRequestActions}

@@ -2,6 +2,7 @@
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { createClient } from '@supabase/supabase-js';
 import db from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { upload as localUpload } from '../middleware/upload';
@@ -31,9 +32,19 @@ type SigninBody = {
   password?: string;
 };
 
+type GoogleOAuthBody = {
+  access_token?: string;
+};
+
 const router = Router();
 const yJWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 const SALT_ROUNDS = 10;
+
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+const supabase = supabaseUrl && supabaseAnonKey
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : null;
 
 // ============================================================
 // EXISTING SIGNUP (KEPT AS-IS, JUST ENHANCED RESPONSE)
@@ -266,6 +277,86 @@ router.post('/signin', async (req: Request<{}, {}, SigninBody>, res: Response) =
       console.error('Stack:', err.stack);
     }
     return res.status(500).json({ error: 'Internal server error', details: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+// ============================================================
+// NEW: GOOGLE OAUTH VIA SUPABASE TOKEN EXCHANGE
+// ============================================================
+router.post('/oauth/google', async (req: Request<{}, {}, GoogleOAuthBody>, res: Response) => {
+  const accessToken = req.body?.access_token;
+
+  if (!accessToken) {
+    return res.status(400).json({ error: 'access_token is required' });
+  }
+
+  if (!supabase) {
+    return res.status(500).json({
+      error: 'Supabase OAuth is not configured on backend (SUPABASE_URL / SUPABASE_ANON_KEY missing)'
+    });
+  }
+
+  try {
+    const { data, error } = await supabase.auth.getUser(accessToken);
+    if (error || !data?.user?.email) {
+      return res.status(401).json({ error: 'Invalid Supabase access token' });
+    }
+
+    const email = data.user.email.trim().toLowerCase();
+    const metadata = data.user.user_metadata || {};
+    const fullName = (metadata.full_name || metadata.name || email.split('@')[0]) as string;
+
+    let result = await db.query(
+      'SELECT id, email, full_name, is_admin, role, is_approved FROM users WHERE email = $1',
+      [email]
+    );
+
+    let user = result.rows[0];
+
+    if (!user) {
+      const generatedPassword = `oauth_google_${data.user.id}`;
+      const hash = await bcrypt.hash(generatedPassword, SALT_ROUNDS);
+
+      const insertResult = await db.query(
+        `INSERT INTO users (email, password_hash, full_name, role, is_approved)
+         VALUES ($1, $2, $3, 'volunteer', true)
+         RETURNING id, email, full_name, is_admin, role, is_approved`,
+        [email, hash, fullName]
+      );
+
+      user = insertResult.rows[0];
+    }
+
+    const token = jwt.sign({ userId: user.id, email: user.email }, yJWT_SECRET, { expiresIn: '7d' });
+
+    const communityResult = await db.query(
+      `SELECT community_id FROM community_members WHERE user_id = $1
+       UNION
+       SELECT id as community_id FROM communities WHERE admin_id = $1`,
+      [user.id]
+    );
+
+    const communityIds = communityResult.rows.map((row: { community_id: number }) => row.community_id);
+
+    return res.json({
+      success: true,
+      data: {
+        user: {
+          id: user.id,
+          email: user.email,
+          full_name: user.full_name,
+          isAdmin: user.is_admin || false,
+          role: user.role,
+          is_approved: user.is_approved,
+          community_id: communityIds[0] || null,
+          community_ids: communityIds,
+        },
+        token,
+      },
+    });
+  } catch (err) {
+    console.error('Google OAuth exchange error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
