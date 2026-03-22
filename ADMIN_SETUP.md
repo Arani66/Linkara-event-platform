@@ -16,8 +16,7 @@ This document explains how to set up and use the Main Administrator dashboard fo
 
 This will create:
 - Main admin user with credentials:
-  - Email: `nimsararavindu123@gmail.com`
-  - Password: `123`
+  -
 - Two sample pending approval requests (for testing)
 
 ## How It Works
@@ -30,7 +29,7 @@ This will create:
 
 ### For Main Admin
 
-1. Login with the admin credentials: `nimsararavindu123@gmail.com` / `123`
+1. Login with the admin credentials
 2. After successful login, you'll be automatically redirected to the Admin Dashboard
 3. The dashboard opens with the **Approvals** section by default, showing all pending approval requests with:
    - User's name and email
@@ -94,7 +93,7 @@ New table to track role approval requests:
 3. Login as admin:
    - Navigate to the application
    - Click "Sign In"
-   - Use credentials: `nimsararavindu123@gmail.com` / `123`
+   - Use credentials
    - You should see the Admin Dashboard with sample requests
 
 4. Test approval flow:

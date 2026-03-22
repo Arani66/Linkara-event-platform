@@ -50,9 +50,7 @@ I've successfully created a main administrator dashboard system for managing com
 - `docker-compose.yml` - PostgreSQL database setup on port 5002
 
 ## 🔐 Admin Credentials
-
-**Email**: `nimsararavindu123@gmail.com`  
-**Password**: `123`
+-
 
 ## 🚀 Quick Start
 
@@ -67,8 +65,7 @@ The system is already running! Here's what's active:
 1. Open http://localhost:5000/ in your browser
 2. Click "Sign In"
 3. Enter:
-   - Email: `nimsararavindu123@gmail.com`
-   - Password: `123`
+   -
 4. You'll be automatically redirected to the Admin Dashboard
 5. You should see 2 sample approval requests:
    - One from a community admin (Tech Community Club)

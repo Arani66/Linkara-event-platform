@@ -15,6 +15,15 @@
 
 ## 🖥️ Tech Stack
 
+**Frontend:** React, Vite, TypeScript, Tailwind CSS (deployed on Vercel)
+
+**Backend:** Node.js, Express, TypeScript (deployed on Render)
+
+**AI Backend:** Python, FastAPI, Google Gemini, LLMs
+
+**Database:** PostgreSQL (Supabase or Docker)
+
+**DevOps/Hosting:** Docker, Vercel (Frontend), Render (Backend), Supabase (Cloud DB)
 
 ---
 
