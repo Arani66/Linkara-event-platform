@@ -13,6 +13,26 @@
 - **App:** [https://sdgp-eight.vercel.app](https://sdgp-eight.vercel.app)
 
 
+> **Team Project:** Linkara was built collaboratively by a team of full-stack developers. The section below highlights the specific features, database schemas, and UI components that I personally engineered end-to-end.
+
+## My Key Contributions & Full-Stack Ownership
+
+### 1. UI/UX & Media Management
+* **Figma to Code:** Translated collaborative Figma wireframes into pixel-perfect, responsive React components using Tailwind CSS.
+* **Cloudinary Integration:** Engineered the end-to-end file upload pipeline to securely process, optimize, and serve images and PDFs for events and proposals.
+
+### 2. Sponsorship Management System (End-to-End CRUD)
+* **Database & APIs:** Designed PostgreSQL schemas for sponsorship proposals and built the corresponding Node.js/Express REST APIs.
+* **Community Portal:** Developed full CRUD forms and logic for Community Admins to post and manage sponsorship opportunities.
+* **Sponsor Dashboard:** Architected the discovery portal, featuring dynamic category filtering for sponsors to easily sort through events.
+* **Interactive UI:** Built responsive proposal cards and detailed modals to display budgets, dates, and event reach without page reloads.
+
+### 3. User & Community Feed Integration
+* **User Hub:** Built the primary interface allowing volunteers to toggle between "My Communities" and AI-driven "Suggested Communities."
+* **Feed Synchronization:** Engineered the dynamic routing logic that instantly syncs admin-created posts with the volunteer's live feed.
+
+---
+
 ## 🖥️ Tech Stack
 
 **Frontend:** React, Vite, TypeScript, Tailwind CSS (deployed on Vercel)
