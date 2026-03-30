@@ -13,7 +13,8 @@
 - **App:** [https://sdgp-eight.vercel.app](https://sdgp-eight.vercel.app)
 
 
-> **Team Project:** Linkara was built collaboratively by a team of full-stack developers. The section below highlights the specific features, database schemas, and UI components that I personally engineered end-to-end.
+> **Team Project & Repository Note** 
+> Linkara was built collaboratively by a team of full-stack developers. This repository is a static mirror hosted for portfolio presentation and does not contain the original Git history. To view our collaborative development, pull requests, and the full commit history, please visit the [Original Team Repository](https://github.com/NimsaraRavindu/SDGP.git). The section below highlights the specific features, database schemas, and UI components that I personally engineered end-to-end.
 
 ---
 
